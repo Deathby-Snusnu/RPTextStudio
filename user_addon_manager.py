@@ -18,6 +18,7 @@ class InstalledAddon:
     version: str | None
     interface: str | None
     state: str
+    integrity: str = ""
 
 
 def _validated_names(names: tuple[str, ...] | None) -> tuple[str, ...]:
@@ -63,7 +64,9 @@ def inspect_installed(addons: Path, names: tuple[str, ...] | None = None) -> tup
         except (OSError, UnicodeError) as exc:
             version = interface = None
             state = "Nicht lesbar: " + str(exc)
-        results.append(InstalledAddon(name, version, interface, state))
+        from safe_github_install import inspect_integrity
+        integrity = inspect_integrity(toc.parent, name) if state == "Installiert" else ""
+        results.append(InstalledAddon(name, version, interface, state, integrity))
     return tuple(results)
 
 

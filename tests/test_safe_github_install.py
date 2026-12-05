@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from safe_github_install import preview_safe_install, install_safe
-from addon_manager import rollback
+from safe_github_install import BASELINE, inspect_integrity, preview_safe_install, install_safe
+from addon_manager import InstallError, rollback
 from wow_client_profiles import ClientProfile
 
 
@@ -35,18 +35,21 @@ class SafeGitHubInstallTests(unittest.TestCase):
         plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
         self.assertIn("Core.lua", plan.protected)
         self.assertIn("NewFeature.lua", plan.new_files)
-        backup = install_safe(plan, self.profile)
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
         self.assertEqual((existing / "Core.lua").read_text(), "LOCAL CODE")
+        self.assertFalse((existing / "NewFeature.lua").exists())
+        self.assertIn("0.4.0", (existing / "JaegerRP.toc").read_text())
+        approved = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                        approved_overwrites=("Core.lua",))
+        backup = install_safe(approved, self.profile)
+        self.assertEqual((existing / "Core.lua").read_text(), "NEW ENGINE")
         self.assertEqual((existing / "MyCustom.lua").read_text(), "OWN WORDS")
-        self.assertEqual((existing / "NewFeature.lua").read_text(), "NEW")
-        self.assertIn("## Interface: 11509", (existing / "JaegerRP.toc").read_text())
-        self.assertIn("## Version: 0.5.0", (existing / "JaegerRP.toc").read_text())
-        self.assertIn("Core.lua", (existing / "JaegerRP.toc").read_text())
-        self.assertEqual((backup / "JaegerRP" / "Core.lua").read_text(), "LOCAL CODE")
+        self.assertTrue((existing / "NewFeature.lua").exists())
         rollback(self.target, backup)
         self.assertFalse((existing / "NewFeature.lua").exists())
         self.assertEqual((existing / "Core.lua").read_text(), "LOCAL CODE")
-        self.assertEqual((existing / "JaegerRP.toc").read_text().splitlines()[0], "## Interface: 16001")
+        self.assertIn("0.4.0", (existing / "JaegerRP.toc").read_text())
 
     def test_incomplete_runtime_update_is_explicit_in_plan_and_backup(self):
         """Never report a fully upgraded runtime if a TOC-listed Lua file stays local."""
@@ -66,15 +69,13 @@ class SafeGitHubInstallTests(unittest.TestCase):
         plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
         self.assertEqual(plan.pending_runtime_updates, ("Core.lua",))
         self.assertIn("music/MusicRP.lua", plan.new_files)
-        backup = install_safe(plan, self.profile)
-        manifest = json.loads((backup / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["pending_runtime_updates"], ["Core.lua"])
-        self.assertFalse(manifest["runtime_update_complete"])
+        with self.assertRaisesRegex(InstallError, "erforderliche Dateien"):
+            install_safe(plan, self.profile)
         self.assertEqual((existing / "Core.lua").read_text(), "USER MODIFIED ENGINE")
         self.assertEqual((existing / "MyCustom.lua").read_text(), "UNTOUCHED PERSONAL WORDS")
-        self.assertTrue((existing / "music" / "MusicRP.lua").exists())
-        rollback(self.target, backup)
-        self.assertEqual((existing / "Core.lua").read_text(), "USER MODIFIED ENGINE")
+        self.assertFalse((existing / "music").exists())
+        self.assertIn("0.4.0", (existing / "JaegerRP.toc").read_text())
+        self.assertFalse((self.target / ".addon-backups").exists())
 
     def test_nested_runtime_case_variants_are_reported_and_protected(self):
         """TOC backslashes and Windows casing must not hide a stale runtime file."""
@@ -99,11 +100,9 @@ class SafeGitHubInstallTests(unittest.TestCase):
         plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
         self.assertIn("music/MusicRP.lua", plan.protected)
         self.assertEqual(plan.pending_runtime_updates, ("music/MusicRP.lua",))
-        backup = install_safe(plan, self.profile)
-        manifest = json.loads((backup / "manifest.json").read_text(encoding="utf-8"))
-        self.assertFalse(manifest["runtime_update_complete"])
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
         self.assertEqual((existing / "Music" / "MusicRP.lua").read_text(), "MY CUSTOM SONG POOL")
-        rollback(self.target, backup)
 
         approved = preview_safe_install(
             "JaegerRP", self.source, self.target, self.profile,
@@ -224,7 +223,7 @@ class SafeGitHubInstallTests(unittest.TestCase):
                                     approved_overwrites=("Core.lua",))
         install_safe(plan, self.profile)
         self.assertEqual((existing / "core.lua").read_text(), "NEW ENGINE")
-        self.assertEqual({p.name for p in existing.iterdir()}, {"core.lua", "jaegerRP.TOC"})
+        self.assertEqual({p.name for p in existing.iterdir()}, {"core.lua", "jaegerRP.TOC", BASELINE})
 
     def test_case_only_collisions_preserve_existing_files_and_toc_bytes(self):
         existing = self.target / "JaegerRP"
@@ -239,8 +238,13 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.assertIn("Core.lua", plan.protected)
         self.assertTrue(plan.toc_changed)
 
-        install_safe(plan, self.profile)
-        self.assertEqual((existing / "core.lua").read_bytes(), b"LOCAL CODE")
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
+        self.assertEqual((existing / "jaegerRP.TOC").read_bytes(), toc_bytes)
+        approved = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                        approved_overwrites=("Core.lua",))
+        install_safe(approved, self.profile)
+        self.assertEqual((existing / "core.lua").read_bytes(), b"NEW ENGINE")
         self.assertEqual({path.name for path in existing.iterdir()}, {"core.lua", "jaegerRP.TOC"})
         # Keep upstream line endings (LF on Linux, CRLF on Windows).
         self.assertEqual(
@@ -320,7 +324,8 @@ class SafeGitHubInstallTests(unittest.TestCase):
         }
         for rel, content in original.items():
             (existing / rel).write_bytes(content)
-        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                    approved_overwrites=("Core.lua",))
         rename = Path.rename
 
         def fail_ready(path, destination):
@@ -347,7 +352,8 @@ class SafeGitHubInstallTests(unittest.TestCase):
         }
         for rel, content in original.items():
             (existing / rel).write_bytes(content)
-        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                    approved_overwrites=("Core.lua",))
         write_text = Path.write_text
         writes = 0
 
@@ -387,6 +393,81 @@ class SafeGitHubInstallTests(unittest.TestCase):
         with self.assertRaises(Exception):
             install_safe(plan, self.profile)
         self.assertFalse((self.target / "JaegerRP").exists())
+
+
+    def test_original_baseline_updates_unchanged_files_and_rollback_restores_reference(self):
+        existing = self.target / "JaegerRP"
+        self.source.joinpath("Texts.lua").write_text("original words", encoding="utf-8")
+        self.source.joinpath("JaegerRP.toc").write_text(
+            "## Interface: 16001\n## Version: 0.5.0\nCore.lua\nTexts.lua\n", encoding="utf-8")
+        install_safe(preview_safe_install("JaegerRP", self.source, self.target, self.profile), self.profile)
+        reference = (existing / BASELINE).read_bytes()
+        (existing / "Texts.lua").write_text("my own words", encoding="utf-8")
+        self.source.joinpath("Core.lua").write_text("NEWER ENGINE", encoding="utf-8")
+        self.source.joinpath("Texts.lua").write_text("new upstream words", encoding="utf-8")
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertEqual(plan.original_overwrites, ("Core.lua",))
+        self.assertEqual(plan.protected, ("Texts.lua",))
+        self.assertEqual(plan.pending_runtime_updates, ("Texts.lua",))
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
+        self.assertEqual((existing / BASELINE).read_bytes(), reference)
+        self.assertIn("lokal geändert", inspect_integrity(existing, "JaegerRP"))
+        approved = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                        approved_overwrites=("Texts.lua",))
+        self.assertFalse(approved.toc_changed)  # same-version repair
+        backup = install_safe(approved, self.profile)
+        self.assertEqual((existing / "Core.lua").read_text(), "NEWER ENGINE")
+        self.assertEqual((existing / "Texts.lua").read_text(), "new upstream words")
+        self.assertEqual((backup / "JaegerRP" / "Texts.lua").read_text(), "my own words")
+        self.assertIn("stimmen überein", inspect_integrity(existing, "JaegerRP"))
+        rollback(self.target, backup)
+        self.assertEqual((existing / BASELINE).read_bytes(), reference)
+        self.assertEqual((existing / "Core.lua").read_text(), "NEW ENGINE")
+        self.assertEqual((existing / "Texts.lua").read_text(), "my own words")
+
+    def test_same_version_legacy_repair_and_missing_file(self):
+        existing = self.target / "JaegerRP"
+        existing.mkdir()
+        (existing / "JaegerRP.toc").write_text(
+            "## Interface: 11509\n## Version: 0.5.0\nCore.lua\n", encoding="utf-8")
+        self.assertIn("Reparatur nötig", inspect_integrity(existing, "JaegerRP"))
+        (existing / "Core.lua").write_text("STALE", encoding="utf-8")
+        self.assertIn("keine Referenz", inspect_integrity(existing, "JaegerRP"))
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertFalse(plan.toc_changed)
+        self.assertEqual(plan.original_overwrites, ())
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
+        approved = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
+                                        approved_overwrites=("Core.lua",))
+        install_safe(approved, self.profile)
+        self.assertEqual((existing / "Core.lua").read_text(), "NEW ENGINE")
+        self.assertTrue((existing / BASELINE).exists())
+
+    def test_bad_baseline_and_missing_staged_dependency_fail_closed(self):
+        existing = self.target / "JaegerRP"
+        existing.mkdir()
+        (existing / "Core.lua").write_text("LOCAL", encoding="utf-8")
+        (existing / BASELINE).write_text('{"schema": 1, "addon": "WrongAddon", "files": {}}', encoding="utf-8")
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertEqual(plan.original_overwrites, ())
+        self.assertEqual(plan.pending_runtime_updates, ("Core.lua",))
+        (self.source / "Core.lua").unlink()
+        with self.assertRaisesRegex(InstallError, "fehlende Paketdateien"):
+            preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+
+    def test_xml_includes_require_conservative_review(self):
+        existing = self.target / "JaegerRP"
+        existing.mkdir()
+        (existing / "Core.lua").write_text("old", encoding="utf-8")
+        (self.source / "Load.xml").write_text('<Ui><Script file="Core.lua"/></Ui>', encoding="utf-8")
+        (self.source / "JaegerRP.toc").write_text(
+            "## Interface: 16001\n## Version: 0.5.0\nLoad.xml\n", encoding="utf-8")
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertEqual(plan.pending_runtime_updates, ("Core.lua",))
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
 
 
 if __name__ == "__main__":

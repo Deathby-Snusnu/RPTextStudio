@@ -108,6 +108,7 @@ class UserAddonManagerDialog(QDialog):
         self.channel = QComboBox()
         self.channel.addItem("Stabile Releases", "stable")
         self.channel.addItem("Entwicklungsstand", "development")
+        self.channel.setCurrentIndex(1)  # Addon repos currently publish main, not releases.
         self.check_button = QPushButton("GitHub-Versionen prüfen")
         self.check_button.clicked.connect(lambda: self._start("github"))
         self.check_button.setEnabled(False)
@@ -323,12 +324,13 @@ class UserAddonManagerDialog(QDialog):
     def _choose_overwrites(self, plan):
         """Require affirmative per-file selection; unchecked means preserve."""
         dialog = QDialog(self)
-        dialog.setWindowTitle("Geschützte Dateien gezielt aktualisieren")
+        dialog.setWindowTitle("Update prüfen: lokale Änderungen und unbekannte Originale")
         dialog.resize(690, 430)
         layout = QVBoxLayout(dialog)
         explanation = QLabel(
-            f"GitHub unterscheidet sich bei {len(plan.protected)} vorhandenen Dateien.\n\n"
-            "Alle Dateien bleiben standardmäßig geschützt. Markiere nur Dateien, "
+            f"Unveränderte Originaldateien zur Aktualisierung: {len(plan.original_overwrites)}.\n"
+            f"GitHub unterscheidet sich bei {len(plan.protected)} weiteren vorhandenen Dateien.\n\n"
+            "Diese Dateien bleiben standardmäßig geschützt. Erforderliche Dateien müssen für ein vollständiges Update freigegeben oder vorab zusammengeführt werden. Markiere nur Dateien, "
             "deren lokale Fassung du bewusst durch die geprüfte GitHub-Fassung "
             "ersetzen möchtest. Eventuelle eigene Änderungen in diesen Dateien "
             "sind anschließend nur noch im automatischen Backup vorhanden.\n\n"
@@ -338,11 +340,19 @@ class UserAddonManagerDialog(QDialog):
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
         choices = QListWidget(dialog)
+        required = set(plan.pending_runtime_updates)
         for name in plan.protected:
             item = QListWidgetItem(name, choices)
+            if name in required:
+                item.setToolTip("Für den neuen Programmstand erforderlich")
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
             item.setCheckState(Qt.Unchecked)
         layout.addWidget(choices)
+        select_required = QPushButton("Alle erforderlichen Dateien markieren")
+        select_required.clicked.connect(lambda: [
+            choices.item(i).setCheckState(Qt.Checked)
+            for i in range(choices.count()) if choices.item(i).text() in required])
+        layout.addWidget(select_required)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, parent=dialog)
         buttons.button(QDialogButtonBox.Ok).setText("Auswahl übernehmen")
         buttons.button(QDialogButtonBox.Cancel).setText("Abbrechen")
@@ -394,7 +404,13 @@ class UserAddonManagerDialog(QDialog):
                     )
                     return
                 plan = approved_plan
-        if not plan.new_files and not plan.toc_changed and not plan.approved_overwrites:
+        if plan.pending_runtime_updates:
+            QMessageBox.warning(self, "Update nicht vollständig freigegeben",
+                "Das AddOn bleibt unverändert. Folgende erforderliche Dateien sind noch geschützt:\n"
+                + "\n".join(plan.pending_runtime_updates)
+                + "\n\nEigene Änderungen zuerst sichern/zusammenführen oder bewusst zur Ersetzung freigeben.")
+            return
+        if not plan.new_files and not plan.toc_changed and not plan.approved_overwrites and not plan.original_overwrites:
             details = (
                 f"Für {package.name} gibt es derzeit keine gefahrlos anwendbaren Änderungen.\n\n"
                 f"Neue Dateien: 0\n"
@@ -414,11 +430,12 @@ class UserAddonManagerDialog(QDialog):
             "Geplante Änderungen\n"
             f"  • Neue Dateien: {len(plan.new_files)}\n"
             f"  • Geschützte abweichende Dateien: {len(plan.protected) - len(plan.approved_overwrites)}\n"
+            f"  • Nachweislich unveränderte Originaldateien: {len(plan.original_overwrites)}\n"
             f"  • Ausdrücklich freigegebene Ersetzungen: {len(plan.approved_overwrites)}\n"
             f"  • TOC (Version/Dateiliste/Interface) aktualisieren: {'Ja' if plan.toc_changed else 'Nein'}\n\n"
             "Bestandsschutz\n"
-            "  • Nicht ausgewählte RP-Texte und sonstige Dateien bleiben erhalten.\n"
-            "  • Ausgewählte vorhandene Dateien werden durch GitHub-Versionen ersetzt;\n"
+            "  • Nicht ausgewählte, nicht erforderliche Dateien bleiben erhalten.\n"
+            "  • Unveränderte Originale und freigegebene Dateien werden aktualisiert;\n"
             "    lokale Anpassungen dieser Dateien bleiben nur im Backup.\n"
             "  • Die geprüfte GitHub-TOC ersetzt die bisherige TOC vollständig;\n"
             "    nur die Interface-Nummer wird an dieses WoW-Profil angepasst.\n"
@@ -459,7 +476,7 @@ class UserAddonManagerDialog(QDialog):
             f"{len(names)} ausgewählte AddOn(s) aus {self.channel.currentText()} "
             "nacheinander herunterladen und prüfen?\n\n"
             "Jedes AddOn erhält eine eigene Änderungsvorschau. "
-            "Vorhandene Texte bleiben geschützt und jede Ersetzung "
+            "Lokal geänderte oder nicht verifizierte Dateien bleiben geschützt; jede Ersetzung ohne Referenz "
             "muss ausdrücklich bestätigt werden. WoW-Dateien werden erst "
             "nach der jeweiligen Installationsbestätigung geändert."
         )
@@ -561,7 +578,7 @@ class UserAddonManagerDialog(QDialog):
                 catalog_entry = self.catalog.get(entry.name)
                 display_name = catalog_entry.title if catalog_entry else entry.name
                 for j, value in enumerate((display_name, entry.version or "—", entry.interface or "—",
-                                          "Noch nicht geprüft", entry.state)):
+                                          "Noch nicht geprüft", entry.state + (": " + entry.integrity if entry.integrity else ""))):
                     item = QTableWidgetItem(value)
                     if j == 0:
                         item.setData(Qt.UserRole, entry.name)
@@ -630,7 +647,7 @@ class UserAddonManagerDialog(QDialog):
                 if i < self.table.rowCount():
                     self.table.setItem(i, 3, QTableWidgetItem(row.available or "—"))
                     self.table.setItem(i, 4, QTableWidgetItem(row.status + ": " + row.detail))
-            self.status.setText("GitHub-Versionsvergleich abgeschlossen. Keine Installation möglich.")
+            self.status.setText("GitHub-Versionsvergleich abgeschlossen. Updates/Reparaturen über die Auswahl starten.")
         if operation == "discover" and self.candidates:
             self._scan_after_cleanup = True
 

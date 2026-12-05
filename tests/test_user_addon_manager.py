@@ -28,6 +28,7 @@ class UserAddonManagerTests(unittest.TestCase):
         self.assertEqual(rows[0].version, "0.3.0")
         self.assertEqual(rows[0].interface, "16001")
         self.assertEqual(rows[1].state, "Nicht installiert")
+        self.assertIn("keine Referenz", rows[0].integrity)
         self.assertEqual(sorted(x.name for x in addon.iterdir()), ["HexerRP.toc"])
 
     def test_no_local_source_required_for_github(self):

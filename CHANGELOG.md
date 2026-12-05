@@ -3,7 +3,14 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.0.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.1.0 (unveröffentlicht)
+
+- Konsistente GitHub-Updates: keine Installation mit nicht freigegebenen erforderlichen Runtime-Dateien; neue TOC und Programmdateien bleiben zusammen.
+- Lokale SHA-256-Originalreferenz nach erfolgreicher Installation; unveränderte Originaldateien werden beim nächsten bestätigten Update übernommen. Unbekannte oder lokal veränderte Dateien bleiben geschützt.
+- Reparatur bei gleicher TOC-Version, lokale Integritätsanzeige, Auswahl aller erforderlichen Dateien, Development als expliziter GUI-Standard. Stable bleibt wählbar.
+- Vollständige Sicherung und Rollback inklusive Originalreferenz; SavedVariables unverändert. Keine automatische Textzusammenführung. Neuer Windows-Installer noch nicht gebaut.
+
+## Historischer Quellstand: APP_VERSION 1.0.0
 
 - GitHub-Updates übernehmen nach Vorschau/Bestätigung die vollständige neue AddOn-TOC (Version und Lua-Ladereihenfolge) und passen nur `## Interface:` ans WoW-Profil an. Reine TOC-Updates werden erkannt, selbst wenn alle Lua-Dateien bereits vorhanden sind. Der Schutz bestehender Lua-Dateien und Backup/Rollback bleiben erhalten. Regressionstests für TOC-only-Updates, Datei-/Benutzertextschutz und No-op ergänzt.
 

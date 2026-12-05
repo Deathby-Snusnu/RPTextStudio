@@ -14,6 +14,10 @@ class ExistingUpdateFlowTests(unittest.TestCase):
         self.assertIn('self._start("stage", name=name, staging_target=destination)', source)
         self.assertIn('self.install_selected()', source)
         self.assertIn('if plan.protected:', source)
+        self.assertIn('if plan.pending_runtime_updates:', source)
+        self.assertIn('Alle erforderlichen Dateien markieren', source)
+        self.assertIn('plan.original_overwrites', source)
+        self.assertIn('self.channel.setCurrentIndex(1)', source)
         self.assertIn('replacements = self._choose_overwrites(plan)', source)
         self.assertIn('self._start("install", staging_target=(plan, profile))', source)
 

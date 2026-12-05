@@ -1,15 +1,10 @@
-"""Conservative install of a verified GitHub staging directory.
-
-Existing non-TOC files are retained by default; individually approved replacements
-and the complete verified upstream TOC are the explicit exceptions. The TOC
-Interface is adapted to the selected client. New runtime files are copied and
-the existing addon folder is backed up. No automatic text merge is performed.
-"""
+"""Atomic GitHub updates with explicit review and a local original-file baseline."""
 from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from hashlib import sha256
 import json
+import re
 from datetime import datetime, timezone
 import os
 import shutil
@@ -37,6 +32,7 @@ class SafePlan:
     approved_overwrites: tuple[str, ...] = ()
     # Changed upstream runtime files kept locally: an update may be incomplete.
     pending_runtime_updates: tuple[str, ...] = ()
+    original_overwrites: tuple[str, ...] = ()
 
 def _validate(name: str, staged: Path, target: Path, profile: ClientProfile):
     if name not in known_addons():
@@ -61,6 +57,63 @@ def _casefold_index(files: dict[str, Path]) -> dict[str, str]:
             raise InstallError("Mehrere Dateien unterscheiden sich nur durch Groß-/Kleinschreibung.")
         result[key] = rel
     return result
+
+
+BASELINE = ".rptextstudio-baseline.json"
+_HASH = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _baseline(files: dict[str, Path], name: str) -> dict[str, str]:
+    """Only recorded, previously verified upstream bytes qualify as originals."""
+    path = files.get(BASELINE)
+    if path is None or path.stat().st_size > 2 * 1024 * 1024:
+        return {}
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if record.get("schema") != 1 or record.get("addon") != name:
+            return {}
+        hashes = record.get("files")
+        if not isinstance(hashes, dict):
+            return {}
+        if any(not isinstance(k, str) or not isinstance(v, str) or not _HASH.fullmatch(v)
+               for k, v in hashes.items()):
+            return {}
+        if len({k.casefold() for k in hashes}) != len(hashes):
+            return {}
+        return {k.casefold(): v for k, v in hashes.items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def _toc_refs(text: str) -> set[str]:
+    return {line.strip().replace("\\", "/").casefold()
+            for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")}
+
+
+def inspect_integrity(folder: Path, name: str) -> str:
+    """Read-only diagnostic; a mismatch is not proof of stale rather than edited code."""
+    try:
+        files = _files(folder, runtime=False)
+        index = _casefold_index(files)
+        toc_rel = index.get((name + ".toc").casefold())
+        if toc_rel is None:
+            return "TOC fehlt."
+        refs = _toc_refs(files[toc_rel].read_text(encoding="utf-8-sig"))
+        missing = sorted(refs - index.keys())
+        if missing:
+            return "Reparatur nötig: fehlende TOC-Dateien: " + ", ".join(missing)
+        baseline = _baseline(files, name)
+        if not baseline:
+            return "Dateistand nicht verifiziert (keine Referenz); Update/Reparatur prüfen."
+        differences = [rel for rel, digest in baseline.items()
+                       if rel not in index or _hash(files[index[rel]]) != digest]
+        if differences:
+            return "Dateien lokal geändert oder fehlen: " + ", ".join(sorted(differences))
+        return "Gespeicherte Originaldateien stimmen überein (kein Online-Abgleich)."
+    except (OSError, UnicodeError, InstallError, ValueError):
+        return "Dateiintegrität nicht prüfbar."
+
 
 def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientProfile,
                          *, approved_overwrites: tuple[str, ...] = ()) -> SafePlan:
@@ -89,12 +142,18 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
         # Validate that the existing TOC is parseable before preparing any changes.
         preview_toc(old[old_toc].read_text(encoding="utf-8-sig"), profile.interface, compatible=True)
     new = tuple(sorted(k for k in src if k.casefold() not in old_names))
-    protected = tuple(sorted(
+    differences = tuple(sorted(
         k for k in src
         if k.casefold() in old_names
         and not k.casefold().endswith(".toc")
         and _hash(src[k]) != _hash(old[old_names[k.casefold()]])
     ))
+    # Baseline stores only previously verified upstream bytes, never a guess
+    # derived from TOC versions or from the current local content alone.
+    baseline = _baseline(old, name)
+    original = tuple(rel for rel in differences
+                     if baseline.get(rel.casefold()) == _hash(old[old_names[rel.casefold()]]))
+    protected = tuple(rel for rel in differences if rel not in original)
     # A file may only be replaced if it was actually reported as protected
     # in THIS snapshot. TOC and new/unchanged files are never user-selectable.
     selected = tuple(sorted(set(approved_overwrites)))
@@ -106,11 +165,14 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
     adapted = preview_toc(upstream, profile.interface, compatible=True)
     # Warn about upstream Lua/XML dependencies left at their local revisions.
     # A new TOC alone does not make a mixed-version installation complete.
-    toc_refs = {
-        line.strip().replace("\\", "/").casefold()
-        for line in upstream.splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    }
+    toc_refs = _toc_refs(upstream)
+    missing = toc_refs - {rel.casefold() for rel in src}
+    if missing:
+        raise InstallError("TOC verweist auf fehlende Paketdateien: " + ", ".join(sorted(missing)))
+    # XML can include other runtime files. Conservatively review all staged
+    # runtime differences for XML-driven addons, not just direct TOC entries.
+    if any(rel.endswith(".xml") for rel in toc_refs):
+        toc_refs.update(rel.casefold() for rel in src)
     pending = tuple(sorted(
         rel for rel in protected
         if rel not in selected and rel.casefold() in toc_refs
@@ -119,7 +181,7 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
                     adapted != current_toc,
                     tuple(sorted((k, _hash(v)) for k, v in src.items())),
                     tuple(sorted((k, _hash(v)) for k, v in old.items())),
-                    selected, pending)
+                    selected, pending, original)
 
 def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
     """Apply an unchanged reviewed plan and return its backup directory.
@@ -131,7 +193,10 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
     if preview_safe_install(plan.name, plan.source, plan.target, profile,
                             approved_overwrites=plan.approved_overwrites) != plan:
         raise InstallError("Dateien oder Installationsprofil wurden seit der Vorschau geändert.")
-    if not plan.new_files and not plan.toc_changed and not plan.approved_overwrites:
+    if plan.pending_runtime_updates:
+        raise InstallError("Update abgebrochen: erforderliche Dateien nicht freigegeben: "
+                           + ", ".join(plan.pending_runtime_updates))
+    if not plan.new_files and not plan.toc_changed and not plan.approved_overwrites and not plan.original_overwrites:
         raise InstallError("Keine sicheren Änderungen vorhanden.")
     target = plan.target
     dest = target / plan.name
@@ -153,6 +218,7 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
         "status": "installing",
         "pending_runtime_updates": list(plan.pending_runtime_updates),
         "runtime_update_complete": not plan.pending_runtime_updates,
+        "original_overwrites": list(plan.original_overwrites),
     }
 
     def write_manifest() -> None:
@@ -175,7 +241,7 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
         # The existing filename's spelling is preserved for case-insensitive
         # Windows volumes. Every explicit replacement is verified byte-for-byte.
         ready_names = _casefold_index(_files(ready, runtime=False))
-        for rel in plan.approved_overwrites:
+        for rel in (*plan.original_overwrites, *plan.approved_overwrites):
             old_rel = ready_names.get(rel.casefold())
             if old_rel is None:
                 raise InstallError("Freigegebene Datei fehlt bei der Vorbereitung: " + rel)
@@ -196,6 +262,23 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
         changed = preview_toc(upstream_toc, plan.interface, compatible=True)
         toc.write_bytes((b"\xef\xbb\xbf" if upstream_bytes.startswith(b"\xef\xbb\xbf") else b"")
                         + changed.encode("utf-8"))
+        # Rebuild the baseline inside the prepared directory so rollback restores
+        # the previous reference alongside the previous addon. Never certify
+        # preserved divergent files as originals.
+        ready_index = _casefold_index(_files(ready, runtime=False))
+        verified = {}
+        for rel, digest in plan.source_hashes:
+            actual = ready_index.get(rel.casefold())
+            if actual is None:
+                raise InstallError("Paketdatei fehlt nach Vorbereitung: " + rel)
+            actual_hash = _hash(ready / actual)
+            if rel.casefold() == (plan.name + ".toc").casefold() or actual_hash == digest:
+                verified[rel] = actual_hash
+        baseline_path = ready / BASELINE
+        if BASELINE.casefold() in ready_index:
+            baseline_path = ready / ready_index[BASELINE.casefold()]
+        baseline_path.write_text(json.dumps({"schema": 1, "addon": plan.name,
+                                            "files": verified}, indent=2), encoding="utf-8")
         if preview_safe_install(plan.name, plan.source, target, profile,
                                 approved_overwrites=plan.approved_overwrites) != plan:
             raise InstallError("Dateien während der Vorbereitung geändert.")
