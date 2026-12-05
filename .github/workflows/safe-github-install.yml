@@ -42,11 +42,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Test backed-up and protected AddOn updates
         run: python -m unittest discover -s tests -p "test_safe_github_install.py" -v
-      - name: Test guided updates and local integrity
-        run: |
-          python -m unittest discover -s tests -p "test_user_addon_manager.py" -v
-          python -m unittest discover -s tests -p "test_guided_existing_updates.py" -v
-          python -m unittest discover -s tests -p "test_multi_select_update_flow.py" -v
-          python -m unittest discover -s tests -p "test_batch_addon_install.py" -v
-          python -m unittest discover -s tests -p "test_github_updates.py" -v
-          python -m unittest discover -s tests -p "test_windows_installer.py" -v
+      - name: Test local integrity
+        run: python -m unittest discover -s tests -p "test_user_addon_manager.py" -v
+      - name: Test guided updates
+        run: python -m unittest discover -s tests -p "test_guided_existing_updates.py" -v
+      - name: Test multi-select updates
+        run: python -m unittest discover -s tests -p "test_multi_select_update_flow.py" -v
+      - name: Test batch installation
+        run: python -m unittest discover -s tests -p "test_batch_addon_install.py" -v
+      - name: Test GitHub updates
+        run: python -m unittest discover -s tests -p "test_github_updates.py" -v
+      - name: Test Windows installer
+        run: python -m unittest discover -s tests -p "test_windows_installer.py" -v

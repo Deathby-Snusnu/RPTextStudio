@@ -488,6 +488,48 @@ class SafeGitHubInstallTests(unittest.TestCase):
         with self.assertRaises(InstallError):
             install_safe(plan, self.profile)
 
+    def test_xml_missing_script_is_not_satisfied_by_installed_file(self):
+        existing = self.target / "JaegerRP"
+        existing.mkdir()
+        (existing / "Core.lua").write_text("old", encoding="utf-8")
+        (self.source / "Core.lua").unlink()
+        (self.source / "Load.xml").write_text('<Ui><Script file="Core.lua"/></Ui>', encoding="utf-8")
+        (self.source / "JaegerRP.toc").write_text(
+            "## Interface: 16001\nLoad.xml\n", encoding="utf-8")
+        with self.assertRaisesRegex(InstallError, "XML verweist auf fehlende Paketdateien: core.lua"):
+            preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertEqual((existing / "Core.lua").read_text(), "old")
+
+    def test_nested_xml_dependencies_and_cycles(self):
+        (self.source / "Sub").mkdir()
+        (self.source / "JaegerRP.toc").write_text(
+            "## Interface: 16001\nLoad.xml\n", encoding="utf-8")
+        (self.source / "Load.xml").write_text(
+            '<Ui xmlns="http://www.blizzard.com/wow/ui/"><Include file="sub\\nested.xml"/></Ui>',
+            encoding="utf-8")
+        (self.source / "Sub" / "Nested.xml").write_text(
+            '<Ui><Include file="../Load.xml"/><Script file="../CORE.lua"/></Ui>', encoding="utf-8")
+        preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        (self.source / "Core.lua").unlink()
+        with self.assertRaisesRegex(InstallError, "fehlende Paketdateien: core.lua"):
+            preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        (self.source / "Sub" / "Nested.xml").unlink()
+        with self.assertRaisesRegex(InstallError, "fehlende Paketdateien: sub/nested.xml"):
+            preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+
+    def test_xml_invalid_or_unsafe_dependencies_are_rejected(self):
+        (self.source / "JaegerRP.toc").write_text(
+            "## Interface: 16001\nLoad.xml\n", encoding="utf-8")
+        for xml in ('<Ui><Script file="../Core.lua"/></Ui>',
+                    '<Ui><Include file="C:\\Core.lua"/></Ui>',
+                    '<Ui><Include file=""/></Ui>',
+                    '<Ui><Include file="missing.xml"></Ui>',
+                    '<!DOCTYPE Ui [<!ENTITY x "Core.lua">]><Ui><Script file="&x;"/></Ui>'):
+            with self.subTest(xml=xml):
+                (self.source / "Load.xml").write_text(xml, encoding="utf-8")
+                with self.assertRaises(InstallError):
+                    preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+
 
 if __name__ == "__main__":
     unittest.main()

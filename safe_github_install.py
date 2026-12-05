@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from hashlib import sha256
 import json
+import ntpath
+import posixpath
 import re
 from datetime import datetime, timezone
 import os
 import shutil
 import tempfile
 import uuid
+import xml.etree.ElementTree as ET
 
 from addon_manager import known_addons, _files, _hash, _linked, InstallError
 from wow_detection import inspect_client
@@ -91,6 +94,40 @@ def _toc_refs(text: str) -> set[str]:
             if line.strip() and not line.lstrip().startswith("#")}
 
 
+class _NoXMLDoctype(ET.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        raise ValueError("DOCTYPE ist nicht zulässig.")
+
+
+def _validate_xml_refs(refs: set[str], files: dict[str, Path], index: dict[str, str]) -> None:
+    pending = [rel for rel in refs if rel.endswith(".xml")]
+    visited = set()
+    while pending:
+        rel = pending.pop()
+        if rel in visited:
+            continue
+        visited.add(rel)
+        try:
+            parser = ET.XMLParser(target=_NoXMLDoctype())
+            root = ET.fromstring(files[index[rel]].read_bytes(), parser=parser)
+        except (ET.ParseError, OSError, ValueError) as exc:
+            raise InstallError(f"XML-Paketdatei nicht lesbar: {rel}") from exc
+        for element in root.iter():
+            tag = element.tag.rsplit("}", 1)[-1]
+            if tag not in ("Script", "Include"):
+                continue
+            ref = element.get("file")
+            if ref is None and tag == "Script":
+                continue
+            if not ref or ntpath.isabs(ref) or ntpath.splitdrive(ref)[0]:
+                raise InstallError(f"Ungültiger XML-Dateiverweis in {rel}.")
+            dependency = posixpath.normpath(posixpath.join(posixpath.dirname(rel), ref.replace("\\", "/"))).casefold()
+            if dependency == ".." or dependency.startswith("../") or dependency not in index:
+                raise InstallError("XML verweist auf fehlende Paketdateien: " + dependency)
+            if tag == "Include":
+                pending.append(dependency)
+
+
 def inspect_integrity(folder: Path, name: str) -> str:
     """Read-only diagnostic; a mismatch is not proof of stale rather than edited code."""
     try:
@@ -135,7 +172,7 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
     toc = name + ".toc"
     if toc not in src:
         raise InstallError("Gleichnamige TOC fehlt im Staging.")
-    _casefold_index(src)
+    src_names = _casefold_index(src)
     old_names = _casefold_index(old)
     old_toc = old_names.get(toc.casefold())
     upstream = src[toc].read_text(encoding="utf-8-sig")
@@ -168,9 +205,10 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
     # Warn about upstream Lua/XML dependencies left at their local revisions.
     # A new TOC alone does not make a mixed-version installation complete.
     toc_refs = _toc_refs(upstream)
-    missing = toc_refs - {rel.casefold() for rel in src}
+    missing = toc_refs - src_names.keys()
     if missing:
         raise InstallError("TOC verweist auf fehlende Paketdateien: " + ", ".join(sorted(missing)))
+    _validate_xml_refs(toc_refs, src, src_names)
     # XML can include other runtime files. Conservatively review all staged
     # runtime differences for XML-driven addons, not just direct TOC entries.
     if any(rel.endswith(".xml") for rel in toc_refs):

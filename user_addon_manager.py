@@ -65,7 +65,7 @@ def inspect_installed(addons: Path, names: tuple[str, ...] | None = None) -> tup
             version = interface = None
             state = "Nicht lesbar: " + str(exc)
         from safe_github_install import inspect_integrity
-        integrity = inspect_integrity(toc.parent, name) if state == "Installiert" else ""
+        integrity = inspect_integrity(toc.parent, name) if toc.parent.is_dir() else ""
         results.append(InstalledAddon(name, version, interface, state, integrity))
     return tuple(results)
 

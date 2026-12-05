@@ -29,7 +29,19 @@ class UserAddonManagerTests(unittest.TestCase):
         self.assertEqual(rows[0].interface, "16001")
         self.assertEqual(rows[1].state, "Nicht installiert")
         self.assertIn("keine Referenz", rows[0].integrity)
+        self.assertEqual(rows[1].integrity, "")
         self.assertEqual(sorted(x.name for x in addon.iterdir()), ["HexerRP.toc"])
+
+    def test_existing_addon_inspected_without_readable_version_or_toc(self):
+        addon = self.addons / "HexerRP"
+        addon.mkdir()
+        row = inspect_installed(self.addons, ("HexerRP",))[0]
+        self.assertEqual(row.state, "Nicht installiert")
+        self.assertEqual(row.integrity, "TOC fehlt.")
+        (addon / "HexerRP.toc").write_text("## Interface: 16001\n", encoding="utf-8")
+        row = inspect_installed(self.addons, ("HexerRP",))[0]
+        self.assertEqual(row.state, "Version fehlt")
+        self.assertIn("keine Referenz", row.integrity)
 
     def test_no_local_source_required_for_github(self):
         with patch("user_addon_manager.check_addon") as mocked:
