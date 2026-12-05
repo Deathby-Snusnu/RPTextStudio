@@ -245,7 +245,7 @@ class SafeGitHubInstallTests(unittest.TestCase):
                                         approved_overwrites=("Core.lua",))
         install_safe(approved, self.profile)
         self.assertEqual((existing / "core.lua").read_bytes(), b"NEW ENGINE")
-        self.assertEqual({path.name for path in existing.iterdir()}, {"core.lua", "jaegerRP.TOC"})
+        self.assertEqual({path.name for path in existing.iterdir()}, {"core.lua", "jaegerRP.TOC", BASELINE})
         # Keep upstream line endings (LF on Linux, CRLF on Windows).
         self.assertEqual(
             (existing / "jaegerRP.TOC").read_bytes(),
