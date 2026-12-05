@@ -1,0 +1,78 @@
+name: Windows installer build
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "**.py"
+      - "**.bat"
+      - "**.iss"
+      - "**.issinc"
+      - "requirements*.txt"
+      - "HANDBUCH.md"
+      - "assets/**"
+      - "addon_catalog.json"
+      - ".github/workflows/windows-installer.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**.py"
+      - "**.bat"
+      - "**.iss"
+      - "**.issinc"
+      - "requirements*.txt"
+      - "HANDBUCH.md"
+      - "assets/**"
+      - "addon_catalog.json"
+      - ".github/workflows/windows-installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare build tools
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw "venv failed" }
+          $paths = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not ($paths | Where-Object { Test-Path $_ })) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          }
+      - name: Build source-identified EXE and installer
+        shell: cmd
+        run: build_installer.bat < NUL
+      - name: Verify build identity and package
+        id: package
+        shell: pwsh
+        run: |
+          $info = Get-Content build_info.json -Raw | ConvertFrom-Json
+          $head = (git rev-parse HEAD).Trim()
+          if ($info.commit -ne $head) { throw "Build commit mismatch" }
+          $version = (python -c "from app_build_info import APP_VERSION; print(APP_VERSION)").Trim()
+          if ($info.version -ne $version) { throw "Build version mismatch" }
+          $installer = "installer-dist/RPTextStudio-Setup-$version.exe"
+          if (-not (Test-Path $installer)) { throw "Installer missing" }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item $installer package/
+          Copy-Item build_info.json package/
+          "$hash  RPTextStudio-Setup-$version.exe" | Set-Content -Encoding ascii package/SHA256SUMS.txt
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RPTextStudio-Setup-${{ steps.package.outputs.version }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 14

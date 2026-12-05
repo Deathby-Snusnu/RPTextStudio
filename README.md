@@ -4,7 +4,7 @@ Der Entwicklungsstand ist in der Anwenderverwaltung und Versionsprüfung vorausg
 
 Ein Update wird vollständig abgebrochen, wenn erforderliche Dateien nicht freigegeben sind. Die TOC kann nicht mehr unabhängig von veralteten erforderlichen Lua-Dateien installiert werden. Eine lokale SHA-256-Referenz aus der letzten erfolgreichen Installation erkennt nachweislich unveränderte Originaldateien; sie werden nach der abschließenden Installationsbestätigung automatisch aktualisiert. Alte Installationen ohne Referenz und lokal abweichende Dateien erfordern eine bewusste Freigabe. Eigene Textänderungen müssen vorab zusammengeführt oder zur gesicherten Ersetzung freigegeben werden. Keine automatische Textzusammenführung. SavedVariables unter WTF bleiben unberührt. Updates auch bei gleicher Versionsnummer reparieren Mischstände.
 
-Die lokale Integritätsanzeige prüft fehlende TOC-Dateien und Abweichungen zur gespeicherten Referenz, nicht den aktuellen GitHub-Inhalt. Vollständiges Backup und Rollback einschließlich Referenzdatei bleiben erhalten. Windows-Installer 1.1.0 muss aus dem gemergten Quellstand neu gebaut und geprüft werden.
+Die lokale Integritätsanzeige prüft fehlende TOC-Dateien und Abweichungen zur gespeicherten Referenz, nicht den aktuellen GitHub-Inhalt. Vollständiges Backup und Rollback einschließlich Referenzdatei bleiben erhalten. Der Workflow `Windows installer build` erzeugt ein versions- und commit-identifiziertes Test-Setup mit SHA-256-Prüfsumme als Actions-Artefakt. Die praktische Windows-GUI-Abnahme und ein veröffentlichtes Release bleiben separat.
 
 ## MusicRP und Versionsupdates (0.1.3)
 

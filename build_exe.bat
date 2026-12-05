@@ -10,7 +10,7 @@ set "VENV_DIR=%~dp0.venv"
 if exist "%~dp0..\..\addons\" set "VENV_DIR=%~dp0..\..\.venv"
 set "VENV_PYTHON=%VENV_DIR%\Scripts\python.exe"
 set "MANUAL=%~dp0..\..\docs\RPTextStudio\HANDBUCH.md"
-if exist "%~dp0HANDBUCH.md" set "MANUAL=%~dp0HANDBUCH.md"
+if not exist "%MANUAL%" if exist "%~dp0HANDBUCH.md" set "MANUAL=%~dp0HANDBUCH.md"
 
 if not exist "%VENV_PYTHON%" (
     echo [1/5] Virtuelle Python-Umgebung erstellen ...

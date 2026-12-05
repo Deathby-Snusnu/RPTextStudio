@@ -52,3 +52,7 @@ Die Paketierung und alle Upgrade- und Uninstall-Szenarien müssen vor einem
 Release auf Windows getestet werden. Der Installer bringt keine automatische
 Aktualisierung aus GitHub mit. Eine Code-Signatur ist nicht enthalten;
 Windows SmartScreen kann bei nicht signierten Downloads warnen.
+
+## Automatischer Windows-Build
+
+Der Workflow `Windows installer build` baut die geprüfte Quellversion mit Python 3.12 und Inno Setup auf Windows. Das Artefakt enthält Setup, `build_info.json` und `SHA256SUMS.txt`; es wird nicht automatisch veröffentlicht. Die PR-Version ist ein Test-Build, kein Release. Im eigenständigen Checkout wird das mitgelieferte Schnellstart-Handbuch eingebettet, im Sammlungs-Checkout bevorzugt das ausführliche Handbuch. Windows-GUI- und Ingame-Abnahme bleiben erforderlich.

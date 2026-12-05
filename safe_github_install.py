@@ -65,10 +65,10 @@ _HASH = re.compile(r"^[0-9a-f]{64}$")
 
 def _baseline(files: dict[str, Path], name: str) -> dict[str, str]:
     """Only recorded, previously verified upstream bytes qualify as originals."""
-    path = files.get(BASELINE)
-    if path is None or path.stat().st_size > 2 * 1024 * 1024:
-        return {}
+    path = next((p for rel, p in files.items() if rel.casefold() == BASELINE.casefold()), None)
     try:
+        if path is None or path.stat().st_size > 2 * 1024 * 1024:
+            return {}
         record = json.loads(path.read_text(encoding="utf-8"))
         if record.get("schema") != 1 or record.get("addon") != name:
             return {}
@@ -106,6 +106,8 @@ def inspect_integrity(folder: Path, name: str) -> str:
         baseline = _baseline(files, name)
         if not baseline:
             return "Dateistand nicht verifiziert (keine Referenz); Update/Reparatur prüfen."
+        if not (refs | {toc_rel.casefold()}).issubset(baseline):
+            return "Dateistand nicht vollständig verifiziert; Update/Reparatur prüfen."
         differences = [rel for rel, digest in baseline.items()
                        if rel not in index or _hash(files[index[rel]]) != digest]
         if differences:
@@ -121,8 +123,8 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
 
     ``target`` must be a verified client's Interface/AddOns directory and
     ``staged`` must contain the same-named TOC outside that directory.
-    Existing differing non-TOC files are protected unless individually listed
-    in ``approved_overwrites``. The plan records source and target hashes;
+    Existing differing non-TOC files require either a matching original-file
+    reference or explicit approval in ``approved_overwrites``. The plan records source and target hashes;
     invalid selections and unsafe paths raise InstallError.
     """
     staged, target = Path(staged).absolute(), Path(target).absolute()

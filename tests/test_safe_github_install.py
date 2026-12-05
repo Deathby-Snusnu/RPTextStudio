@@ -445,6 +445,25 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.assertEqual((existing / "Core.lua").read_text(), "NEW ENGINE")
         self.assertTrue((existing / BASELINE).exists())
 
+    def test_followup_original_only_update_needs_no_individual_approval(self):
+        existing = self.target / "JaegerRP"
+        install_safe(preview_safe_install("JaegerRP", self.source, self.target, self.profile), self.profile)
+        (existing / "Personal.lua").write_text("private", encoding="utf-8")
+        (self.source / "Core.lua").write_text("new verified core", encoding="utf-8")
+        (self.source / "Feature.lua").write_text("new feature", encoding="utf-8")
+        (self.source / "JaegerRP.toc").write_text(
+            "## Interface: 16001\n## Version: 0.6.0\nCore.lua\nFeature.lua\n", encoding="utf-8")
+        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        self.assertEqual(plan.original_overwrites, ("Core.lua",))
+        self.assertEqual(plan.protected, ())
+        self.assertEqual(plan.pending_runtime_updates, ())
+        backup = install_safe(plan, self.profile)
+        self.assertEqual((existing / "Core.lua").read_text(), "new verified core")
+        self.assertTrue((existing / "Feature.lua").is_file())
+        self.assertEqual((existing / "Personal.lua").read_text(), "private")
+        self.assertTrue(json.loads((backup / "manifest.json").read_text())["runtime_update_complete"])
+        self.assertIn("stimmen überein", inspect_integrity(existing, "JaegerRP"))
+
     def test_bad_baseline_and_missing_staged_dependency_fail_closed(self):
         existing = self.target / "JaegerRP"
         existing.mkdir()
