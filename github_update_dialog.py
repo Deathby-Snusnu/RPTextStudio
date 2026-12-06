@@ -40,13 +40,14 @@ class GitHubUpdateDialog(QDialog):
         self.setWindowTitle("GitHub-Update-Prüfung (nur lesen)")
         self.resize(950, 460)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Versionsvergleich aus den sechs privaten GitHub-Repositories. "
+        layout.addWidget(QLabel("Versionsvergleich aus den öffentlichen RP-Addon-Repositories. "
                                 "Es werden keine Dateien heruntergeladen oder installiert."))
         row = QHBoxLayout()
         row.addWidget(QLabel("Update-Kanal:"))
         self.channel = QComboBox()
         self.channel.addItem("Stabile Releases", "stable")
         self.channel.addItem("Entwicklungsstand (main)", "development")
+        self.channel.setCurrentIndex(1)
         row.addWidget(self.channel)
         self.refresh = QPushButton("Jetzt prüfen")
         self.refresh.clicked.connect(self.start)
@@ -58,7 +59,7 @@ class GitHubUpdateDialog(QDialog):
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
         self.channel.currentIndexChanged.connect(lambda _: self.table.setRowCount(0))
-        self.status = QLabel("Bereit. Für private GitHub-Repositories: 'gh auth login' ausführen.")
+        self.status = QLabel("Bereit. Entwicklungsstand prüft main; stabile Releases benötigen veröffentlichte Tags.")
         layout.addWidget(self.status)
 
     def start(self):

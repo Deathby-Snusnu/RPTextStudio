@@ -4,6 +4,7 @@ import stat
 import tempfile
 import unittest
 import zipfile
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 from github_staging import _validate_zip, stage, DownloadError
@@ -60,6 +61,11 @@ class GitHubStagingTests(unittest.TestCase):
              for p in destination.rglob("*") if p.is_file()},
             {path.split("/", 1)[1]: data for path, data in content.items()
              if "/tests/" not in path},
+        )
+        self.assertEqual(
+            dict(result.file_hashes),
+            {path.split("/", 1)[1]: sha256(data.encode()).hexdigest()
+             for path, data in content.items() if "/tests/" not in path},
         )
 
     def test_blocks_traversal(self):

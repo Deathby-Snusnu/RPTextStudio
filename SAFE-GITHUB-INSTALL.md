@@ -5,7 +5,7 @@
 1. **AddOns → Anwender: Installierte AddOns prüfen…** öffnen und WoW-Installation auswählen.
 2. **Interface-Profil…**: Interface-Nummer aus dem tatsächlich gestarteten Client hinterlegen.
 3. AddOn in der Tabelle markieren, GitHub-Kanal wählen und **AddOn herunterladen und prüfen…** anklicken. Alternativ führt **Ausgewähltes AddOn aktualisieren…** von einem installierten AddOn zur gleichen geschützten Vorschau.
-4. Den Download bestätigen. Das Paket wird automatisch in einem temporären
+4. Den Download bestätigen. Entwicklungsstand ist vorausgewählt; Stable setzt ein veröffentlichtes Release voraus. Das Paket wird automatisch in einem temporären
    Ordner **außerhalb von WoW** vorbereitet und geprüft.
 5. **Geprüftes Paket installieren…** klicken beziehungsweise die geführte
    Update-Vorschau verwenden. Bei abweichenden vorhandenen Dateien
@@ -16,30 +16,14 @@
    **Installieren** ausdrücklich bestätigen. Der alte AddOn-Ordner wird vor
    dem Austausch unter `Interface/AddOns/.addon-backups/<Kennung>/` gesichert.
 
-## Strenger Bestandsschutz
+## Konsistenter Bestandsschutz (1.1.0)
 
-- Neue Dateien aus dem Paket werden ergänzt.
-- Bereits vorhandene, abweichende Dateien bleiben standardmäßig unverändert.
-  Sie können einzeln zur Ersetzung durch die geprüfte Fassung freigegeben
-  werden; lokale Änderungen an ausgewählten Dateien bleiben dann nur im Backup.
-- Die vollständige `.toc`-Datei wird nach Vorschau und Bestätigung aus dem
-  geprüften GitHub-Paket übernommen, einschließlich `## Version:` und neuer
-  Lua-Ladeeinträge. Nur `## Interface:` wird an das WoW-Client-Profil angepasst.
-  Frühere eigene TOC-Änderungen bleiben im vollständigen Backup erhalten.
-  Die TOC muss nicht einzeln als geschützte Datei freigegeben werden.
-- Zusätzliche lokale Dateien, unbekannte Dateiendungen und nicht zur
-  Ersetzung ausgewählte persönliche Lua-Textlisten bleiben erhalten.
-- Die angezeigte Vorschau wird direkt vor der Installation nochmals durch Dateihashes validiert.
-- Die Installation verwendet einen temporären Ordner im Zielverzeichnis und sichert den vorherigen Stand. Ein Rollback kann über die vorhandene `addon_manager.rollback(...)`-Funktion mit dem Sicherungspfad durchgeführt werden.
-
-**Wichtige Einschränkung:** Die TOC wird vollständig aktualisiert, aber ohne
-ausdrückliche Dateiauswahl erfolgt kein vollständiges Update vorhandener
-Lua-Programmdateien. Ohne vertrauenswürdige
-frühere Baseline lässt sich nicht zwischen geändertem Originalcode und
-Benutzeränderungen unterscheiden. Die [Text-Merge-Vorschau](RP-TEXT-MERGE.md)
-ist nicht als automatischer Schreibvorgang eingebunden. Eine reine
-TOC-Änderung stellt keine WoW-API-Kompatibilität her. Nicht bestätigte
-Clienttypen erfordern eine bewusste manuelle Testentscheidung.
+- Neue Dateien werden ergänzt, Originaldateien mit unverändertem SHA-256 aus der letzten erfolgreichen Installation nach abschließender Bestätigung aktualisiert.
+- Ohne Referenz oder bei abweichenden lokalen Bytes bleiben vorhandene Dateien geschützt. Erforderliche Dateien müssen explizit zur Ersetzung freigegeben werden; andernfalls wird das gesamte AddOn-Update ohne Änderung abgebrochen. Bei XML-Ladelisten gilt vorsorglich der gesamte Paketbestand als erforderlich.
+- Eigene Textänderungen werden nicht automatisch zusammengeführt. Vor der Ersetzung manuell sichern/zusammenführen. Nicht erforderliche lokale Dateien bleiben erhalten, SavedVariables unter WTF werden nicht angefasst.
+- Neue TOC und erforderliche Programmdateien werden gemeinsam installiert. Die Referenzdatei wird mit dem AddOn gesichert und beim Rollback wiederhergestellt.
+- Die lokale Integritätsanzeige erkennt fehlende TOC-Dateien und Abweichungen zur gespeicherten Originalreferenz. Reparatur ist auch bei gleicher TOC-Version über die reguläre Update-Auswahl möglich.
+- Vorschau und Hashes werden unmittelbar vor dem Tausch erneut validiert. Ein vollständiges Backup ermöglicht Rollback.
 
 ## Windows-Abnahme
 
@@ -83,7 +67,7 @@ bestmöglich ein Rollback. Unmarkierte Dateien bleiben unverändert.
    zurückspielen (WoW geschlossen). Das Backup vor der Installation nicht löschen.
 
 Für Regressionstests: `python -m unittest discover -s tests -p "test_safe_github_install.py" -v`.
-Ein TOC-only-Update (neue Version/Ladeeinträge bei bereits vorhandenen Lua-Dateien)
+Ein TOC-only-Update (neue Version/Ladeeinträge bei bereits identischen Lua-Dateien)
 führt nun ebenfalls zur Installationsvorschau und wird mit Backup angewendet.
 Nach dem Einspielen WoW vollständig neu starten und die geladenen AddOns prüfen.
 Es erfolgt **keine automatische Drei-Wege-Zusammenführung** lokaler Texte.

@@ -49,6 +49,7 @@ class StagedAddon:
     files: int
     archive_sha256: str
     directory: Path
+    file_hashes: tuple[tuple[str, str], ...]
 
 
 class _GitHubRedirect(HTTPRedirectHandler):
@@ -218,10 +219,12 @@ def stage(name: str, channel: str, destination: Path) -> StagedAddon:
             raise DownloadError("Release-Tag und TOC-Version stimmen nicht überein.")
         out = Path(temporary) / "payload"
         out.mkdir()
+        file_hashes = {}
         with zipfile.ZipFile(archive) as z:
             for rel, info in entries.items():
                 path = out / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
+                file_digest = sha256()
                 with z.open(info) as src, path.open("wb") as dst:
                     copied = 0
                     while True:
@@ -232,9 +235,12 @@ def stage(name: str, channel: str, destination: Path) -> StagedAddon:
                         if copied > info.file_size or copied > MAX_UNPACKED:
                             raise DownloadError("Unzulässige Archivgröße beim Entpacken.")
                         dst.write(chunk)
+                        file_digest.update(chunk)
                     if copied != info.file_size:
                         raise DownloadError("Archivinhalt ist unvollständig.")
+                file_hashes[rel] = file_digest.hexdigest()
         if dest.exists() or dest.is_symlink():
             raise DownloadError("Staging-Ziel wurde inzwischen erstellt.")
         out.rename(dest)
-    return StagedAddon(name, channel, version, interface, commit, len(entries), digest, dest)
+    return StagedAddon(name, channel, version, interface, commit, len(entries), digest, dest,
+                       tuple(sorted(file_hashes.items())))

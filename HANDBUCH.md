@@ -1,0 +1,61 @@
+# RP Text Studio 1.1.0 – Schnellstart
+
+Dieses eigenständige Handbuch begleitet das Windows-Setup. Die ausführliche
+Projektanleitung befindet sich im Sammlungs-Checkout unter
+docs/RPTextStudio/HANDBUCH.md. Weitere Hinweise enthält die README des
+[RPTextStudio-Repositories](https://github.com/Deathby-Snusnu/RPTextStudio).
+
+## Anwender-Modus: AddOns installieren, aktualisieren oder reparieren
+
+1. World of Warcraft vollständig schließen.
+2. RP Text Studio starten. AddOns → Anwender: Installierte AddOns prüfen…
+   öffnen und den richtigen WoW-Client auswählen.
+3. Das Interface-Profil entsprechend dem tatsächlich verwendeten Client
+   bestätigen (Forever derzeit 16001). Die Interface-Nummer allein garantiert
+   keine API-Kompatibilität.
+4. Entwicklungsstand wählen. Stabile Releases funktionieren nur, wenn im
+   jeweiligen AddOn-Repository ein veröffentlichtes Release mit passender TOC
+   existiert.
+5. Installierte AddOns markieren und Ausgewählte AddOns aktualisieren…
+   wählen. Auch bei gleicher Versionsnummer ist eine Reparatur möglich.
+6. In der Vorschau werden neue Dateien, nachweislich unveränderte Originale
+   sowie lokal geänderte oder nicht verifizierte Dateien unterschieden.
+   Letztere bleiben geschützt. Alle erforderlichen Dateien markieren nur dann
+   verwenden, wenn ihre lokalen Inhalte bewusst ersetzt werden dürfen.
+7. Wenn erforderliche Dateien nicht freigegeben sind, bleibt das AddOn
+   unverändert. Persönliche Änderungen vorher sichern oder manuell abgleichen.
+8. Erst mit der abschließenden Installationsbestätigung wird der vorbereitete
+   Ordner ausgetauscht. Ein vollständiges Backup liegt unter
+   Interface/AddOns/.addon-backups. SavedVariables unter WTF bleiben unberührt.
+9. WoW neu starten und das AddOn prüfen.
+
+Die lokale Prüfsummenreferenz entsteht erst bei einer erfolgreichen
+Installation. Sie erfasst nur Dateien, die dem überprüften Paket entsprechen.
+Die Integritätsanzeige prüft diese Referenz und fehlende TOC-Dateien, nicht
+den aktuellen Online-Inhalt. Lokale Änderungen können legitim sein.
+Automatisches Zusammenführen bearbeiteter Lua-Textlisten findet nicht statt.
+
+## Entwicklermodus: Texte und Projekte
+
+Projektordner öffnen oder ein Laufzeit-ZIP als Projekt entpacken. AddOn und
+Navigationssprache wählen, Textpool und Zeile auswählen, DE/EN/FR bearbeiten.
+Vor dem Speichern Alles prüfen. Platzhalter wie %s müssen erhalten bleiben.
+Eigene Textlisten nicht ungeprüft durch GitHub-Dateien ersetzen.
+Der Projektordner sollte nicht der produktive WoW-AddOn-Ordner sein.
+
+## Wiederherstellung
+
+WoW schließen. Die vorhandene Backup-Wiederherstellung verwenden und die
+gewünschte Sicherung auswählen. Bei einer manuellen Wiederherstellung den
+gesamten ursprünglichen AddOn-Ordner aus dem Backup zurückspielen, nicht nur
+die TOC. Die Prüfsummenreferenz gehört zum wiederhergestellten Stand.
+WTF und SavedVariables nicht löschen.
+
+## Build und Herkunft
+
+build_installer.bat erstellt die Windows-EXE und das Inno-Setup-Paket.
+Erforderlich sind Python, Git und Inno Setup 6. Der Build erfasst die
+Quellcommit-ID und Version in build_info.json. GitHub Actions stellt
+ein Test-Setup zusammen mit der SHA-256-Prüfsumme als Artefakt bereit.
+Ein erfolgreich gebautes Setup ersetzt weder die praktische GUI-Abnahme
+noch die Ingame-Abnahme. Es erfolgt keine automatische Release-Veröffentlichung.
