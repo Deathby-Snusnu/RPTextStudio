@@ -646,7 +646,12 @@ class UserAddonManagerDialog(QDialog):
             for i, row in enumerate(results):
                 if i < self.table.rowCount():
                     self.table.setItem(i, 3, QTableWidgetItem(row.available or "—"))
-                    self.table.setItem(i, 4, QTableWidgetItem(row.status + ": " + row.detail))
+                    entry = self.installed.get(row.name)
+                    integrity = entry.integrity if entry else ""
+                    detail = row.status + ": " + row.detail
+                    if integrity:
+                        detail += "\nLokale Integrität: " + integrity
+                    self.table.setItem(i, 4, QTableWidgetItem(detail))
             self.status.setText("GitHub-Versionsvergleich abgeschlossen. Updates/Reparaturen über die Auswahl starten.")
         if operation == "discover" and self.candidates:
             self._scan_after_cleanup = True
