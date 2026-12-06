@@ -64,8 +64,11 @@ def prepare_missing(target: Path, profile: ClientProfile, channel: str = "stable
         plans = []
         for name in names:
             destination = scratch / name
-            stage(name, channel, destination)
-            plan = preview_safe_install(name, destination, target, profile)
+            package = stage(name, channel, destination)
+            plan = preview_safe_install(
+                name, destination, target, profile,
+                upstream_hashes=package.file_hashes,
+            )
             if plan.protected or plan.target_hashes or not plan.new_files:
                 raise InstallError(f"Kein sicherer Neuinstallationsplan für {name}.")
             plans.append(plan)
@@ -87,7 +90,10 @@ def install_missing(batch: MissingBatch) -> tuple[Path, ...]:
     if any(name not in missing_names(batch.target) for name in (plan.name for plan in batch.plans)):
         raise InstallError("AddOn-Bestand wurde seit der Vorschau verändert.")
     for plan in batch.plans:
-        if preview_safe_install(plan.name, plan.source, batch.target, batch.profile) != plan:
+        if preview_safe_install(
+            plan.name, plan.source, batch.target, batch.profile,
+            upstream_hashes=plan.upstream_hashes,
+        ) != plan:
             raise InstallError(f"Installationsvorschau für {plan.name} ist nicht mehr aktuell.")
     backups = []
     try:

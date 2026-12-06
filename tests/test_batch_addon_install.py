@@ -1,11 +1,13 @@
 """First-install batch tests without network or WoW runtime."""
 import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
 from addon_manager import ADDONS, InstallError
 from batch_addon_install import missing_names, prepare_missing, install_missing, discard_missing
+from github_staging import StagedAddon
 from wow_client_profiles import ClientProfile
 
 
@@ -26,6 +28,12 @@ class MissingAddonTests(unittest.TestCase):
         (destination / (name + ".toc")).write_text(
             "## Interface: 16001\n## Version: 0.1.0\ncore.lua\n", encoding="utf-8")
         (destination / "core.lua").write_text("PRINT('runtime')\n", encoding="utf-8")
+        file_hashes = tuple(
+            (path.name, sha256(path.read_bytes()).hexdigest())
+            for path in destination.iterdir() if path.is_file()
+        )
+        return StagedAddon(name, "stable", "0.1.0", "16001", "a" * 40, 2,
+                           "b" * 64, destination, file_hashes)
 
     def test_empty_folder_installs_all_addons_with_interface(self):
         self.assertEqual(missing_names(self.target), ADDONS)

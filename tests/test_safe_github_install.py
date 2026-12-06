@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 from safe_github_install import BASELINE, inspect_integrity, preview_safe_install, install_safe
@@ -24,6 +25,12 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.source.mkdir()
         (self.source / "JaegerRP.toc").write_text("## Interface: 16001\n## Version: 0.5.0\nCore.lua\n", encoding="utf8")
         (self.source / "Core.lua").write_text("NEW ENGINE", encoding="utf8")
+
+    def upstream_hashes(self):
+        return tuple(sorted(
+            (path.relative_to(self.source).as_posix(), sha256(path.read_bytes()).hexdigest())
+            for path in self.source.rglob("*") if path.is_file()
+        ))
 
     def test_existing_local_text_and_code_protected_with_new_file_added(self):
         existing = self.target / "JaegerRP"
@@ -400,12 +407,18 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.source.joinpath("Texts.lua").write_text("original words", encoding="utf-8")
         self.source.joinpath("JaegerRP.toc").write_text(
             "## Interface: 16001\n## Version: 0.5.0\nCore.lua\nTexts.lua\n", encoding="utf-8")
-        install_safe(preview_safe_install("JaegerRP", self.source, self.target, self.profile), self.profile)
+        install_safe(preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=self.upstream_hashes(),
+        ), self.profile)
         reference = (existing / BASELINE).read_bytes()
         (existing / "Texts.lua").write_text("my own words", encoding="utf-8")
         self.source.joinpath("Core.lua").write_text("NEWER ENGINE", encoding="utf-8")
         self.source.joinpath("Texts.lua").write_text("new upstream words", encoding="utf-8")
-        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        plan = preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=self.upstream_hashes(),
+        )
         self.assertEqual(plan.original_overwrites, ("Core.lua",))
         self.assertEqual(plan.protected, ("Texts.lua",))
         self.assertEqual(plan.pending_runtime_updates, ("Texts.lua",))
@@ -414,7 +427,8 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.assertEqual((existing / BASELINE).read_bytes(), reference)
         self.assertIn("lokal geändert", inspect_integrity(existing, "JaegerRP"))
         approved = preview_safe_install("JaegerRP", self.source, self.target, self.profile,
-                                        approved_overwrites=("Texts.lua",))
+                                        approved_overwrites=("Texts.lua",),
+                                        upstream_hashes=self.upstream_hashes())
         self.assertFalse(approved.toc_changed)  # same-version repair
         backup = install_safe(approved, self.profile)
         self.assertEqual((existing / "Core.lua").read_text(), "NEWER ENGINE")
@@ -447,13 +461,19 @@ class SafeGitHubInstallTests(unittest.TestCase):
 
     def test_followup_original_only_update_needs_no_individual_approval(self):
         existing = self.target / "JaegerRP"
-        install_safe(preview_safe_install("JaegerRP", self.source, self.target, self.profile), self.profile)
+        install_safe(preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=self.upstream_hashes(),
+        ), self.profile)
         (existing / "Personal.lua").write_text("private", encoding="utf-8")
         (self.source / "Core.lua").write_text("new verified core", encoding="utf-8")
         (self.source / "Feature.lua").write_text("new feature", encoding="utf-8")
         (self.source / "JaegerRP.toc").write_text(
             "## Interface: 16001\n## Version: 0.6.0\nCore.lua\nFeature.lua\n", encoding="utf-8")
-        plan = preview_safe_install("JaegerRP", self.source, self.target, self.profile)
+        plan = preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=self.upstream_hashes(),
+        )
         self.assertEqual(plan.original_overwrites, ("Core.lua",))
         self.assertEqual(plan.protected, ())
         self.assertEqual(plan.pending_runtime_updates, ())
@@ -463,6 +483,32 @@ class SafeGitHubInstallTests(unittest.TestCase):
         self.assertEqual((existing / "Personal.lua").read_text(), "private")
         self.assertTrue(json.loads((backup / "manifest.json").read_text())["runtime_update_complete"])
         self.assertIn("stimmen überein", inspect_integrity(existing, "JaegerRP"))
+
+    def test_edited_staged_text_is_not_certified_as_upstream_original(self):
+        existing = self.target / "JaegerRP"
+        self.source.joinpath("Texts.lua").write_text("original words", encoding="utf-8")
+        self.source.joinpath("JaegerRP.toc").write_text(
+            "## Interface: 16001\n## Version: 0.5.0\nCore.lua\nTexts.lua\n", encoding="utf-8")
+        install_safe(preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=self.upstream_hashes(),
+        ), self.profile)
+
+        (existing / "Texts.lua").write_text("local words", encoding="utf-8")
+        self.source.joinpath("Core.lua").write_text("NEWER ENGINE", encoding="utf-8")
+        self.source.joinpath("Texts.lua").write_text("upstream words", encoding="utf-8")
+        archive_hashes = self.upstream_hashes()
+        self.source.joinpath("Texts.lua").write_text("merged local and upstream words", encoding="utf-8")
+        plan = preview_safe_install(
+            "JaegerRP", self.source, self.target, self.profile,
+            upstream_hashes=archive_hashes,
+        )
+
+        self.assertEqual(plan.original_overwrites, ("Core.lua",))
+        self.assertEqual(plan.protected, ("Texts.lua",))
+        self.assertEqual(plan.pending_runtime_updates, ("Texts.lua",))
+        with self.assertRaises(InstallError):
+            install_safe(plan, self.profile)
 
     def test_bad_baseline_and_missing_staged_dependency_fail_closed(self):
         existing = self.target / "JaegerRP"

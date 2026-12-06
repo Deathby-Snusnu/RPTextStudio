@@ -378,7 +378,10 @@ class UserAddonManagerDialog(QDialog):
             return
         warning = compatibility(package.name, profile)
         try:
-            plan = preview_safe_install(package.name, package.directory, target, profile)
+            plan = preview_safe_install(
+                package.name, package.directory, target, profile,
+                upstream_hashes=package.file_hashes,
+            )
         except Exception as exc:
             QMessageBox.warning(self, "Installation nicht möglich", str(exc))
             return
@@ -391,6 +394,7 @@ class UserAddonManagerDialog(QDialog):
                     approved_plan = preview_safe_install(
                         package.name, package.directory, target, profile,
                         approved_overwrites=replacements,
+                        upstream_hashes=package.file_hashes,
                     )
                 except Exception as exc:
                     QMessageBox.warning(self, "Aktualisierung nicht möglich", str(exc))

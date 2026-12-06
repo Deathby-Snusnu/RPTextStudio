@@ -31,6 +31,7 @@ class SafePlan:
     toc_changed: bool
     source_hashes: tuple[tuple[str, str], ...]
     target_hashes: tuple[tuple[str, str], ...]
+    upstream_hashes: tuple[tuple[str, str], ...]
     # Explicit, individually reviewed exceptions to the default file protection.
     approved_overwrites: tuple[str, ...] = ()
     # Changed upstream runtime files kept locally: an update may be incomplete.
@@ -155,7 +156,8 @@ def inspect_integrity(folder: Path, name: str) -> str:
 
 
 def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientProfile,
-                         *, approved_overwrites: tuple[str, ...] = ()) -> SafePlan:
+                         *, approved_overwrites: tuple[str, ...] = (),
+                         upstream_hashes: tuple[tuple[str, str], ...] = ()) -> SafePlan:
     """Build a reviewable installation plan without modifying the target.
 
     ``target`` must be a verified client's Interface/AddOns directory and
@@ -174,9 +176,20 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
         raise InstallError("Gleichnamige TOC fehlt im Staging.")
     src_names = _casefold_index(src)
     old_names = _casefold_index(old)
+    upstream_file_hashes = {}
+    for item in upstream_hashes:
+        if not isinstance(item, tuple) or len(item) != 2:
+            raise InstallError("Ungültige Staging-Metadaten.")
+        rel, digest = item
+        if not isinstance(rel, str) or not isinstance(digest, str):
+            raise InstallError("Ungültige Staging-Metadaten.")
+        key = rel.casefold()
+        if not _HASH.fullmatch(digest) or key in upstream_file_hashes:
+            raise InstallError("Ungültige Staging-Metadaten.")
+        upstream_file_hashes[key] = digest
     old_toc = old_names.get(toc.casefold())
-    upstream = src[toc].read_text(encoding="utf-8-sig")
-    preview_toc(upstream, profile.interface, compatible=True)
+    upstream_toc = src[toc].read_text(encoding="utf-8-sig")
+    preview_toc(upstream_toc, profile.interface, compatible=True)
     if old_toc is not None:
         # Validate that the existing TOC is parseable before preparing any changes.
         preview_toc(old[old_toc].read_text(encoding="utf-8-sig"), profile.interface, compatible=True)
@@ -191,20 +204,21 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
     # derived from TOC versions or from the current local content alone.
     baseline = _baseline(old, name)
     original = tuple(rel for rel in differences
-                     if baseline.get(rel.casefold()) == _hash(old[old_names[rel.casefold()]]))
+                     if (baseline.get(rel.casefold()) == _hash(old[old_names[rel.casefold()]])
+                         and upstream_file_hashes.get(rel.casefold()) == _hash(src[rel])))
     protected = tuple(rel for rel in differences if rel not in original)
     # A file may only be replaced if it was actually reported as protected
     # in THIS snapshot. TOC and new/unchanged files are never user-selectable.
     selected = tuple(sorted(set(approved_overwrites)))
     if len(selected) != len(approved_overwrites) or any(rel not in protected for rel in selected):
         raise InstallError("Ungültige Auswahl geschützter Dateien.")
-    current_toc = old[old_toc].read_text(encoding="utf-8-sig") if old_toc is not None else upstream
+    current_toc = old[old_toc].read_text(encoding="utf-8-sig") if old_toc is not None else upstream_toc
     # A changed upstream TOC (version, file list, metadata) must itself count
     # as an update. Keeping the old TOC would leave new Lua files unloaded.
-    adapted = preview_toc(upstream, profile.interface, compatible=True)
+    adapted = preview_toc(upstream_toc, profile.interface, compatible=True)
     # Warn about upstream Lua/XML dependencies left at their local revisions.
     # A new TOC alone does not make a mixed-version installation complete.
-    toc_refs = _toc_refs(upstream)
+    toc_refs = _toc_refs(upstream_toc)
     missing = toc_refs - src_names.keys()
     if missing:
         raise InstallError("TOC verweist auf fehlende Paketdateien: " + ", ".join(sorted(missing)))
@@ -221,7 +235,7 @@ def preview_safe_install(name: str, staged: Path, target: Path, profile: ClientP
                     adapted != current_toc,
                     tuple(sorted((k, _hash(v)) for k, v in src.items())),
                     tuple(sorted((k, _hash(v)) for k, v in old.items())),
-                    selected, pending, original)
+                    tuple(sorted(upstream_hashes)), selected, pending, original)
 
 def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
     """Apply an unchanged reviewed plan and return its backup directory.
@@ -231,7 +245,8 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
     with no applicable changes raise InstallError.
     """
     if preview_safe_install(plan.name, plan.source, plan.target, profile,
-                            approved_overwrites=plan.approved_overwrites) != plan:
+                            approved_overwrites=plan.approved_overwrites,
+                            upstream_hashes=plan.upstream_hashes) != plan:
         raise InstallError("Dateien oder Installationsprofil wurden seit der Vorschau geändert.")
     if plan.pending_runtime_updates:
         raise InstallError("Update abgebrochen: erforderliche Dateien nicht freigegeben: "
@@ -307,12 +322,16 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
         # preserved divergent files as originals.
         ready_index = _casefold_index(_files(ready, runtime=False))
         verified = {}
+        upstream = {rel.casefold(): digest for rel, digest in plan.upstream_hashes}
         for rel, digest in plan.source_hashes:
             actual = ready_index.get(rel.casefold())
             if actual is None:
                 raise InstallError("Paketdatei fehlt nach Vorbereitung: " + rel)
             actual_hash = _hash(ready / actual)
-            if rel.casefold() == (plan.name + ".toc").casefold() or actual_hash == digest:
+            upstream_hash = upstream.get(rel.casefold())
+            if (upstream_hash is not None and upstream_hash == digest
+                    and (rel.casefold() == (plan.name + ".toc").casefold()
+                         or actual_hash == upstream_hash)):
                 verified[rel] = actual_hash
         baseline_path = ready / BASELINE
         if BASELINE.casefold() in ready_index:
@@ -320,7 +339,8 @@ def install_safe(plan: SafePlan, profile: ClientProfile) -> Path:
         baseline_path.write_text(json.dumps({"schema": 1, "addon": plan.name,
                                             "files": verified}, indent=2), encoding="utf-8")
         if preview_safe_install(plan.name, plan.source, target, profile,
-                                approved_overwrites=plan.approved_overwrites) != plan:
+                                approved_overwrites=plan.approved_overwrites,
+                                upstream_hashes=plan.upstream_hashes) != plan:
             raise InstallError("Dateien während der Vorbereitung geändert.")
         backup.mkdir(parents=True, exist_ok=False)
         write_manifest()
