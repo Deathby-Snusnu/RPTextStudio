@@ -14,6 +14,7 @@ class CatalogTests(unittest.TestCase):
     def test_bundled_catalog_contains_existing_addons(self):
         names = set(catalog_ids())
         expected = {"DruidenRP", "HexerRP", "JaegerRP", "PaladinRP",
+                    "MagierRP", "KriegerRP", "PriesterRP", "SchurkenRP", "SchamanenRP",
                     "RPChatMod", "RPControlCenter"}
         self.assertTrue(expected.issubset(names))
 
