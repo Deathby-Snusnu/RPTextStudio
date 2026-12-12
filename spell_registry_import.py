@@ -9,7 +9,7 @@ from spell_manager import candidate_keys, NON_CASTABLE_KEYS, make_macro
 
 MAX_BYTES = 1024 * 1024
 LANGS = ("deDE", "enUS", "frFR")
-ROW = re.compile(r'add\(\s*"([A-Z]+)"\s*,\s*"([A-Z][A-Z0-9_]*)"\s*,\s*\{([0-9,\s]+)\}\s*(?:,\s*(true|false)\s*)?(?:,\s*\{([0-9,\s]+)\}\s*)?\)')
+ROW = re.compile(r'add\(\s*"([A-Z]+)"\s*,\s*"([A-Z][A-Z0-9_]*)"\s*,\s*\{([0-9,\s]+)\}\s*(?:,\s*(true|false)\s*(?:,\s*\{([0-9,\s]+)\}\s*)?)?\)')
 
 @dataclass(frozen=True)
 class Family:
