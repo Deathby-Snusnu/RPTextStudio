@@ -90,16 +90,30 @@ def load_registry(root: Path) -> tuple[Family, ...] | None:
         raise ValueError("SpellRegistry zu groß.")
     return parse_registry(raw.decode("utf-8-sig"))
 
-def coverage(files, family):
+def visible_keys(files, addons):
+    grouped = {}
+    for source, pools in files.items():
+        path = Path(source)
+        if path.parent.name in LANGS and path.parent.parent.name == "locales":
+            addon = path.parent.parent.parent.name
+            if addon in addons:
+                grouped.setdefault((addon, path.parent.name), {})[source] = {
+                    k: v for k, v in pools.items() if getattr(v, "entries", None)}
+    return {(addon, lang): set(candidate_keys(pools, addon))
+            for (addon, lang), pools in grouped.items()}
+
+def coverage(files, family, visible=None):
     """Report editor-visible keys, not live runtime or spell availability."""
     if family.addon is None:
         return ()
-    return tuple(lang for lang in LANGS if family.key in candidate_keys(
-        {p: {k:v for k,v in pools.items() if getattr(v,"entries",None)}
-         for p,pools in files.items() if Path(p).parent.name == lang}, family.addon))
+    if visible is None:
+        visible = visible_keys(files, {family.addon})
+    return tuple(lang for lang in LANGS if family.key in visible.get((family.addon, lang), ()))
 
-def registered_keys(files, families, addon):
-    return sorted(f.key for f in families if f.addon == addon and coverage(files,f)
+def registered_keys(files, families, addon, visible=None):
+    if visible is None:
+        visible = visible_keys(files, {addon})
+    return sorted(f.key for f in families if f.addon == addon and coverage(files,f,visible)
                   and f.key not in NON_CASTABLE_KEYS.get(addon,set()))
 
 def export_macros(rows, addon, files, commands):

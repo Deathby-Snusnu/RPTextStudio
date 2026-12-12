@@ -12,7 +12,7 @@ from key_deletion import spell_path, delete_from_files, prepare_deletion
 from race_class_manager import load_registry, register, add_lua_profile, discover_targets
 from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro
 from ai_translation import inspect_translation
-from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, export_macros
+from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
 try:
     from workflow_wizard import WorkflowWizard, prerequisites
     from workspace_wizard import WorkspaceWizard
@@ -901,7 +901,9 @@ class Studio(QMainWindow):
         grid = QHBoxLayout()
         addon = QComboBox()
         commands = discover_commands(self.root, self.files)
-        addon.addItems(sorted(name for name in commands if candidate_keys(self.files, name)))
+        candidates = {name: candidate_keys(self.files, name) for name in commands}
+        visible = visible_keys(self.files, {f.addon for f in families if f.addon}) if families is not None else {}
+        addon.addItems(sorted(name for name in commands if candidates[name]))
         addon.setToolTip('AddOns mit registriertem RP-Slash-Befehl und vorhandenen Zauberschlüsseln.')
         spell = QLineEdit()
         spell.setPlaceholderText('Zaubername im WoW-Client, z. B. Schattenblitz')
@@ -934,9 +936,9 @@ class Studio(QMainWindow):
             prev = key.currentText()
             key.clear()
             name = addon.currentText()
-            available = candidate_keys(self.files, name)
+            available = candidates.get(name, [])
             if registry_only.isChecked() and families is not None:
-                available = registered_keys(self.files, families, name)
+                available = registered_keys(self.files, families, name, visible)
             key.addItems(available)
             if prev:
                 key.setCurrentText(prev)
@@ -952,7 +954,7 @@ class Studio(QMainWindow):
                 registry_info.setText('Registry nicht verfügbar: ' + (registry_error or 'RPChatMod/core/SpellRegistry.lua fehlt.') + ' Manuelle Zuordnungen bleiben möglich.')
             else:
                 selected = [f for f in families if f.addon == addon.currentText()]
-                missing = [f.key for f in selected if not registry_coverage(self.files, f)]
+                missing = [f.key for f in selected if not registry_coverage(self.files, f, visible)]
                 family = next((f for f in selected if f.key == key.currentText()), None)
                 info = f'{len(selected)} Registry-Familien; {len(missing)} ohne sichtbaren Textpool.'
                 if missing:
@@ -964,13 +966,13 @@ class Studio(QMainWindow):
                     info += ' | IDs: ' + ids
                     if family.variants:
                         info += ' | Varianten: ' + ', '.join(map(str,family.variants))
-                    info += ' | Textsprachen: ' + (', '.join(registry_coverage(self.files,family)) or 'keine')
+                    info += ' | Textsprachen: ' + (', '.join(registry_coverage(self.files,family,visible)) or 'keine')
                 elif key.currentText():
                     info += ' | Schlüssel nicht in der Registry; nur manuell bestätigen.'
                 registry_info.setText(info)
             try:
                 macro = make_macro(addon.currentText(), spell.text().strip(), key.currentText(),
-                                   candidate_keys(self.files, addon.currentText()), commands=commands)
+                                   candidates.get(addon.currentText(), []), commands=commands)
             except ValueError as exc:
                 preview.setPlainText(str(exc))
                 return
@@ -991,7 +993,7 @@ class Studio(QMainWindow):
             name_spell = spell.text().strip()
             value_key = key.currentText()
             try:
-                make_macro(name, name_spell, value_key, candidate_keys(self.files, name), commands=commands)
+                make_macro(name, name_spell, value_key, candidates.get(name, []), commands=commands)
             except ValueError as exc:
                 QMessageBox.warning(dlg, 'Ungültige Zuordnung', str(exc))
                 return
@@ -1010,7 +1012,7 @@ class Studio(QMainWindow):
         def copy_macro():
             try:
                 macro = make_macro(addon.currentText(), spell.text().strip(), key.currentText(),
-                                   candidate_keys(self.files, addon.currentText()), commands=commands)
+                                   candidates.get(addon.currentText(), []), commands=commands)
             except ValueError as exc:
                 QMessageBox.warning(dlg, 'Makro nicht verfügbar', str(exc))
                 return

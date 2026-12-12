@@ -2,8 +2,10 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from lua_text import parse_pools
-from spell_registry_import import parse_registry, load_registry, coverage, registered_keys, export_macros
+from spell_registry_import import parse_registry, load_registry, coverage, registered_keys, visible_keys, export_macros
+from spell_manager import candidate_keys
 
 SAMPLE = '''-- add("MAGE","IGNORED",{1})
 --[[
@@ -62,6 +64,27 @@ class RegistryImport(unittest.TestCase):
                          "=== LIGHTNING_BOLT ===\n#showtooltip Blitzschlag\n/cast Blitzschlag\n/shrp lightning_bolt")
         with self.assertRaises(ValueError):
             export_macros(mappings+[{"addon":"SchamanenRP","spell":"X","key":"TOTEMIC_PROJECTION"}],"SchamanenRP",files,commands)
+    def test_visible_keys_reused_for_coverage_and_filtering(self):
+        rows = parse_registry(SAMPLE)
+        files = {
+            Path("addons/SchamanenRP/locales/deDE/Texts.lua"): parse_pools(
+                'addon.localeData.deDE.texts = { LIGHTNING_BOLT = { gruppe = {"Text"} }, '
+                'TOTEMIC_PROJECTION = { gruppe = {"Text"} } }'),
+            Path("addons/SchamanenRP/locales/enUS/Texts.lua"): parse_pools(
+                'addon.localeData.enUS.texts = { LIGHTNING_BOLT = { gruppe = {} } }'),
+            Path("addons/MagierRP/locales/frFR/Texts.lua"): parse_pools(
+                'addon.localeData.frFR.texts = { POLYMORPH = { ziel = {"Texte"} } }'),
+        }
+        with patch("spell_registry_import.candidate_keys", wraps=candidate_keys) as discover:
+            visible = visible_keys(files, {"SchamanenRP", "MagierRP"})
+            self.assertEqual(discover.call_count, 3)
+            for _ in range(2):
+                self.assertEqual(coverage(files, rows[1], visible), ("deDE",))
+                self.assertEqual(coverage(files, rows[0], visible), ("frFR",))
+                self.assertEqual(coverage(files, rows[-1], visible), ())
+                self.assertEqual(registered_keys(files, rows, "SchamanenRP", visible), ["LIGHTNING_BOLT"])
+                self.assertEqual(registered_keys(files, rows, "MagierRP", visible), ["POLYMORPH"])
+            self.assertEqual(discover.call_count, 3)
     def test_pinned_original_registry(self):
         path=os.environ.get("RP_REGISTRY_FIXTURE")
         if not path:
