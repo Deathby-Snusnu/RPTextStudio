@@ -114,7 +114,7 @@ def validate_entry(addon: str, spell: str, key: str, known_keys: list[str], comm
     """
     if addon not in (commands if commands is not None else COMMANDS):
         raise ValueError('Für dieses AddOn wurde kein registrierter RP-Slash-Befehl gefunden.')
-    if not spell or '\n' in spell or '\r' in spell or spell.startswith('/'):
+    if not spell or any(ord(ch) < 32 or ord(ch) == 127 for ch in spell) or spell.lstrip().startswith('/'):
         raise ValueError('Ungültiger Zaubername (keine Zeilenumbrüche oder Slash-Befehle).')
     if not KEY_PATTERN.fullmatch(key):
         raise ValueError('Ungültiger RP-Schlüssel.')

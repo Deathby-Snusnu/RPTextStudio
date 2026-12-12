@@ -1,4 +1,4 @@
-# RP Text Studio 1.2.0 – Schnellstart
+# RP Text Studio 1.3.0 – Schnellstart
 
 Dieses eigenständige Handbuch begleitet das Windows-Setup. Die ausführliche
 Projektanleitung befindet sich im Sammlungs-Checkout unter
@@ -64,3 +64,7 @@ Quellcommit-ID und Version in build_info.json. GitHub Actions stellt
 ein Test-Setup zusammen mit der SHA-256-Prüfsumme als Artefakt bereit.
 Ein erfolgreich gebautes Setup ersetzt weder die praktische GUI-Abnahme
 noch die Ingame-Abnahme. Es erfolgt keine automatische Release-Veröffentlichung.
+
+## Registry-gestützter Zauber-Manager
+
+Im Entwicklermodus Projekt mit RPChatMod und Klassen-AddOns laden, Projekt → Zauber-Manager öffnen. Optional Registry-Filter aktivieren. RP-Schlüssel auswählen, angezeigte Ränge, Varianten und Textsprachen prüfen und exakten Client-Zaubernamen eingeben. Fehlende Editor-Pools im Tooltip; das ist keine vollständige Laufzeitdiagnose. Zuordnung hinzufügen und speichern. Klassensammlung kopieren übernimmt gespeicherte Zuordnungen der Klasse als getrennte Textblöcke; in WoW jeden Block einzeln ohne Überschrift einfügen. Registry fehlt oder ist ungültig: manueller Modus bleibt verfügbar. Passive/gesperrte Schlüssel bleiben ausgeschlossen. Keine automatischen Zauber oder Chatnachrichten.

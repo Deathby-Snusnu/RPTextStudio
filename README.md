@@ -1,4 +1,8 @@
-## RPTextStudio 1.2.0 (Quellstand): alle neun Klassen
+## RPTextStudio 1.3.0 (Quellstand): Registry-gestützter Zauber-Manager
+
+Im Entwicklermodus lädt der Zauber-Manager die lokale `RPChatMod/core/SpellRegistry.lua` lesend, ohne Lua auszuführen. Klassenfilter, Rang-/Varianten-IDs und vorhandene Editor-Textsprachen werden angezeigt; fehlende Editor-Pools stehen im Tooltip. Optional nur registrierte Cast-Schlüssel anzeigen. Bestehende manuelle Zuordnungen bleiben erhalten, auch bei fehlender oder fehlerhafter Registry. Die vorhandenen konservativen Cast-Sperren gelten weiterhin. Client-Zaubernamen müssen weiterhin manuell eingegeben werden; IDs sind Referenzmetadaten und werden nicht als /cast-Namen eingesetzt. Klassensammlung kopieren exportiert gespeicherte Zuordnungen als getrennte, einzeln zu übernehmende Makroblöcke. Kein automatischer Cast, keine WoW-Dateiänderung, kein Download. Nicht alle Laufzeit-Aliasse oder dynamischen Pools sind im Editor sichtbar. Keine automatische vollständige Zaubernamendatenbank. Windows-GUI und Ingame-Abnahme offen.
+
+## Historisch: RPTextStudio 1.2.0 (Quellstand): alle neun Klassen
 
 SchurkenRP und SchamanenRP sind im vertrauenswürdigen AddOn-Katalog enthalten. Die Anwenderverwaltung, Neuinstallation, Versionsprüfung und geschützte Aktualisierung verwenden damit elf AddOns (neun Klassen, RPChatMod und RPControlCenter). Die Downloadquelle ist jeweils das gleichnamige Repository von Deathby-Snusnu. Development bleibt der vorausgewählte Kanal; Stable erfordert ein veröffentlichtes Release.
 
