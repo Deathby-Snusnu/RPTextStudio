@@ -61,7 +61,10 @@ def parse_registry(source: str) -> tuple[Family, ...]:
             continue
         start = source.rfind("\n", 0, token.start) + 1
         end = source.find("\n", token.start)
-        line = source[start:end if end >= 0 else len(source)].strip()
+        last = i
+        while last + 1 < len(tokens) and (end < 0 or tokens[last + 1].start < end):
+            last += 1
+        line = source[start:tokens[last].end].strip()
         match = ROW.fullmatch(line)
         if not match:
             raise ValueError("Nicht unterstützte SpellRegistry-Zeile: " + line[:120])
