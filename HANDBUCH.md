@@ -1,4 +1,4 @@
-# RP Text Studio 1.1.0 – Schnellstart
+# RP Text Studio 1.2.0 – Schnellstart
 
 Dieses eigenständige Handbuch begleitet das Windows-Setup. Die ausführliche
 Projektanleitung befindet sich im Sammlungs-Checkout unter
@@ -35,6 +35,8 @@ Die Integritätsanzeige prüft diese Referenz und fehlende TOC-Dateien, nicht
 den aktuellen Online-Inhalt. Lokale Änderungen können legitim sein.
 Automatisches Zusammenführen bearbeiteter Lua-Textlisten findet nicht statt.
 
+Der Katalog enthält elf AddOns einschließlich SchurkenRP und SchamanenRP. Fehlende AddOns ausdrücklich zur Erstinstallation auswählen. Die beiden neuen Klassen verwenden dieselbe Vorschau, Freigabe und Sicherung wie alle anderen.
+
 ## Entwicklermodus: Texte und Projekte
 
 Projektordner öffnen oder ein Laufzeit-ZIP als Projekt entpacken. AddOn und
@@ -42,6 +44,9 @@ Navigationssprache wählen, Textpool und Zeile auswählen, DE/EN/FR bearbeiten.
 Vor dem Speichern Alles prüfen. Platzhalter wie %s müssen erhalten bleiben.
 Eigene Textlisten nicht ungeprüft durch GitHub-Dateien ersetzen.
 Der Projektordner sollte nicht der produktive WoW-AddOn-Ordner sein.
+SchurkenRP und SchamanenRP verwenden im Zauber-Manager /srp bzw. /shrp.
+Passive Fähigkeiten und manuelle RP-Schlüssel wie Reinkarnation und Gifthandwerk
+sind keine Cast-Makros; ihre Texte bleiben bearbeitbar.
 
 ## Wiederherstellung
 

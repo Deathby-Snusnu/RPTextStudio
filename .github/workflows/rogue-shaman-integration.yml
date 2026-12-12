@@ -1,0 +1,15 @@
+name: RPTextStudio rogue and shaman integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  catalog-and-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_rogue_shaman_integration.py' -v
+      - run: python -m unittest discover -s tests -p 'test_*catalog*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_*spell*.py' -v

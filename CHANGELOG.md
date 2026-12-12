@@ -3,7 +3,13 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.1.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.2.0 (unveröffentlicht)
+
+- SchurkenRP und SchamanenRP in den vertrauenswürdigen Katalog aufgenommen: Anwenderverwaltung, Erstinstallation, Versionsprüfung und Updates nutzen die bestehende sichere Pipeline.
+- Makro-Befehle /srp und /shrp; passive, handwerkliche und nicht eindeutig als Cast bestätigte Schlüssel bleiben manuelle RP-Texte. Dynamische Erkennung und dreisprachige Editierbarkeit mit Offline-Tests abgedeckt.
+- Version, Setup-Versionsvorgabe und Handbuch synchronisiert. Installer-Artefakte werden durch den vorhandenen Windows-Workflow neu gebaut; keine automatische Release-Veröffentlichung. Live-Client, Windows-GUI und Registry-ID-Import bleiben offen.
+
+## Historischer Quellstand: APP_VERSION 1.1.0 (unveröffentlicht)
 
 - Konsistente GitHub-Updates: keine Installation mit nicht freigegebenen erforderlichen Runtime-Dateien; neue TOC und Programmdateien bleiben zusammen.
 - Lokale SHA-256-Originalreferenz nach erfolgreicher Installation; unveränderte Originaldateien werden beim nächsten bestätigten Update übernommen. Unbekannte oder lokal veränderte Dateien bleiben geschützt.

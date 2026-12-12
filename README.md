@@ -1,3 +1,24 @@
+## RPTextStudio 1.2.0 (Quellstand): alle neun Klassen
+
+SchurkenRP und SchamanenRP sind im vertrauenswürdigen AddOn-Katalog enthalten. Die Anwenderverwaltung, Neuinstallation, Versionsprüfung und geschützte Aktualisierung verwenden damit elf AddOns (neun Klassen, RPChatMod und RPControlCenter). Die Downloadquelle ist jeweils das gleichnamige Repository von Deathby-Snusnu. Development bleibt der vorausgewählte Kanal; Stable erfordert ein veröffentlichtes Release.
+
+Im Entwicklermodus den gemeinsamen übergeordneten Ordner mit den lokalen AddOn-Repositories oder den RPAddOns-Sammlungsordner öffnen. Die vorhandene dynamische Erkennung lädt die deDE/enUS/frFR-Textpools und registrierten Slash-Befehle `/srp` und `/shrp`. Beispielmakros:
+
+```
+#showtooltip Finsterer Stoß
+/cast Finsterer Stoß
+/srp sinister_strike
+```
+```
+#showtooltip Blitzschlag
+/cast Blitzschlag
+/shrp lightning_bolt
+```
+
+Makros verwenden den tatsächlichen Zaubernamen des Clients. Passive, handwerkliche oder noch nicht eindeutig als Cast bestätigte Schlüssel (u. a. SAFE_FALL, Gifte, PICK_LOCK, REINCARNATION, TOTEMIC_CALL) bleiben im Texteditor erhalten, werden aber für Cast-Makros abgelehnt. Keine automatische Zaubererkennung, kein automatischer Import der SpellRegistry-IDs; der separate Ausbau des Makrogenerators bleibt offen. Kompatibilität außerhalb oder innerhalb von Forever wird durch den Katalog nicht behauptet. Bestandschutz, Backup, Rollback und vollständige TOC-Prüfung bleiben unverändert.
+
+Der Windows-Build erzeugt ein neues Test-Setup mit Version 1.2.0 und tatsächlicher Commit-ID. Alte Build-Artefakte und ihre Metadaten werden nicht umetikettiert. Windows-GUI und Ingame-Abnahme stehen separat aus.
+
 ## RPTextStudio 1.1.0 (Quellstand): konsistente AddOn-Updates
 
 Der Entwicklungsstand ist in der Anwenderverwaltung und Versionsprüfung vorausgewählt, da die neun AddOn-Repositories keine stabilen Releases veröffentlichen. Stable bleibt explizit auswählbar; kein stiller Kanalwechsel.
@@ -17,7 +38,7 @@ Im **Development-Kanal** ist eine neue TOC-Version nach Merge in den GitHub-Haup
 ![RP Text Studio – Texte gestalten. Welten erzählen.](assets/rp_text_studio_logo.svg)
 
 Python-/PySide6-Desktopeditor für statische RP-Textpools, unter anderem von
-**RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP und PriesterRP**.
+**RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP und SchamanenRP**.
 RPControlCenter enthält keine entsprechenden Textpools.
 
 ## Dokumentation
@@ -31,7 +52,7 @@ Weitere Anleitungen: [Anwender-Modus](ANWENDER-ADDON-MODUS.md),
 [Client-Profile](WOW-CLIENT-PROFILE.md), [Text-Merge-Vorschau](RP-TEXT-MERGE.md)
 und [Windows-Installer](WINDOWS-INSTALLER.md).
 
-Der Editor liegt unter `apps\RPTextStudio`, die neun Ingame-AddOns
+Der Editor liegt unter `apps\RPTextStudio`, die elf Ingame-AddOns
 (einschließlich RPControlCenter) unter `addons`.
 Beim Öffnen sind sowohl der Projektstamm als auch dessen `addons`-Ordner
 möglich. Entpackte Installations-ZIPs mit direkten AddOn-Unterordnern bleiben

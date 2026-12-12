@@ -72,6 +72,26 @@
       "description": "Priester-Texte: Heilung, Disziplin, Schatten, Rassenstimmen und vorgemerktes Ambient"
     },
     {
+      "id": "SchurkenRP",
+      "title": "Schurken RP",
+      "repository": "Deathby-Snusnu/SchurkenRP",
+      "supported_clients": [],
+      "classes": [
+        "ROGUE"
+      ],
+      "description": "Schurken-Texte: Kampf, Verstohlenheit, Gifthandwerk, Völkerstimmen und Ambient"
+    },
+    {
+      "id": "SchamanenRP",
+      "title": "Schamanen RP",
+      "repository": "Deathby-Snusnu/SchamanenRP",
+      "supported_clients": [],
+      "classes": [
+        "SHAMAN"
+      ],
+      "description": "Schamanen-Texte: Elemente, Totems, Heilung, Völkerstimmen und Ambient"
+    },
+    {
       "id": "RPChatMod",
       "title": "RP Chat Mod",
       "repository": "Deathby-Snusnu/RPChatMod",

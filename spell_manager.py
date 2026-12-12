@@ -10,11 +10,16 @@ from project_paths import metadata_path, addons_root
 from lua_text import ParseError, decode_string, lex
 
 FILENAME = '.rptextstudio-spells.json'
-COMMANDS = {'HexerRP': '/wrp', 'PaladinRP': '/prp', 'JaegerRP': '/jrp', 'DruidenRP': '/drp', 'PriesterRP': '/prrp'}
+COMMANDS = {'HexerRP': '/wrp', 'PaladinRP': '/prp', 'JaegerRP': '/jrp', 'DruidenRP': '/drp', 'PriesterRP': '/prrp',
+            'SchurkenRP': '/srp', 'SchamanenRP': '/shrp'}
 SLASH_PATTERN = re.compile(r"^\s*SLASH_([A-Z0-9_]+)1\s*=\s*[\"'](/[-a-z0-9]+)[\"']", re.M)
 KEY_PATTERN = re.compile(r'^[A-Z][A-Z0-9_]*$')
 NON_CASTABLE_KEYS = {"KriegerRP": {"TACTICAL_MASTERY", "DEVASTATE"},
-                     "PriesterRP": {"LIGHTWELL_RENEW"}}
+                     "PriesterRP": {"LIGHTWELL_RENEW"},
+                     "SchurkenRP": {"DETECT_TRAPS", "SAFE_FALL", "POISED", "PICK_LOCK",
+                                   "CRIPPLING_POISON", "DEADLY_POISON", "INSTANT_POISON",
+                                   "MIND_NUMBING_POISON", "WOUND_POISON", "BLINDING_POWDER"},
+                     "SchamanenRP": {"REINCARNATION", "TOTEMIC_CALL", "TOTEMIC_PROJECTION"}}
 
 
 def _has_handler_assignment(content: str, handler: str) -> bool:
