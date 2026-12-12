@@ -19,7 +19,7 @@ NON_CASTABLE_KEYS = {"KriegerRP": {"TACTICAL_MASTERY", "DEVASTATE"},
                      "SchurkenRP": {"DETECT_TRAPS", "SAFE_FALL", "POISED", "PICK_LOCK",
                                    "CRIPPLING_POISON", "DEADLY_POISON", "INSTANT_POISON",
                                    "MIND_NUMBING_POISON", "WOUND_POISON", "BLINDING_POWDER"},
-                     "SchamanenRP": {"REINCARNATION", "TOTEMIC_CALL"}}
+                     "SchamanenRP": {"REINCARNATION", "TOTEMIC_CALL", "TOTEMIC_PROJECTION"}}
 
 
 def _has_handler_assignment(content: str, handler: str) -> bool:
