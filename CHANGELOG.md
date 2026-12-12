@@ -3,7 +3,14 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.2.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.3.0 (unveröffentlicht)
+
+- Lokale, literal geparste SpellRegistry mit Klassenfamilien, Rängen, Varianten, Textsprachen, fehlenden Editor-Pools und optionalem Registry-Filter.
+- Manuelle Zuordnungen bleiben kompatibel; ungültige Registry führt zu sichtbarem Hinweis statt automatischer Änderung. Cast-Sperren bleiben aktiv.
+- Klassensammlung aus gespeicherten Zuordnungen in getrennten Makroblöcken kopieren. Keine automatischen Zaubernamen oder Client-Aktionen.
+- Version und Setup-Vorgabe aktualisiert; Tests einschließlich gepinnter Originalregistry. GUI- und Ingame-Abnahme offen.
+
+## Historischer Quellstand: APP_VERSION 1.2.0 (unveröffentlicht)
 
 - SchurkenRP und SchamanenRP in den vertrauenswürdigen Katalog aufgenommen: Anwenderverwaltung, Erstinstallation, Versionsprüfung und Updates nutzen die bestehende sichere Pipeline.
 - Makro-Befehle /srp und /shrp; passive, handwerkliche und nicht eindeutig als Cast bestätigte Schlüssel bleiben manuelle RP-Texte. Dynamische Erkennung und dreisprachige Editierbarkeit mit Offline-Tests abgedeckt.

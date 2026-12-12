@@ -12,6 +12,7 @@ from key_deletion import spell_path, delete_from_files, prepare_deletion
 from race_class_manager import load_registry, register, add_lua_profile, discover_targets
 from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro
 from ai_translation import inspect_translation
+from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, export_macros
 try:
     from workflow_wizard import WorkflowWizard, prerequisites
     from workspace_wizard import WorkspaceWizard
@@ -883,6 +884,12 @@ class Studio(QMainWindow):
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, 'Zuordnungen', str(exc))
             return
+        registry_error = ''
+        try:
+            families = load_spell_registry(self.root)
+        except (OSError, ValueError) as exc:
+            families = None
+            registry_error = str(exc)
         dlg = QDialog(self)
         dlg.setWindowTitle('Zauber-Manager · Makro-Zuordnungen')
         dlg.resize(920, 600)
@@ -908,6 +915,12 @@ class Studio(QMainWindow):
             col.addWidget(widget)
             grid.addLayout(col, 1)
         layout.addLayout(grid)
+        registry_only = QCheckBox('Nur registrierte, im Editor sichtbare Cast-Schlüssel')
+        registry_only.setEnabled(families is not None)
+        layout.addWidget(registry_only)
+        registry_info = QLabel()
+        registry_info.setWordWrap(True)
+        layout.addWidget(registry_info)
         rows = QListWidget()
         rows.setToolTip('Gespeicherte Verknüpfungen für dieses Projekt. Ein Doppelklick lädt die Zuordnung.')
         layout.addWidget(rows, 1)
@@ -920,7 +933,11 @@ class Studio(QMainWindow):
         def refresh_keys():
             prev = key.currentText()
             key.clear()
-            key.addItems(candidate_keys(self.files, addon.currentText()))
+            name = addon.currentText()
+            available = candidate_keys(self.files, name)
+            if registry_only.isChecked() and families is not None:
+                available = registered_keys(self.files, families, name)
+            key.addItems(available)
             if prev:
                 key.setCurrentText(prev)
             refresh_preview()
@@ -931,6 +948,26 @@ class Studio(QMainWindow):
                 rows.addItem(f"{row['addon']} · {row['spell']}  →  {row['key']}")
 
         def refresh_preview():
+            if families is None:
+                registry_info.setText('Registry nicht verfügbar: ' + (registry_error or 'RPChatMod/core/SpellRegistry.lua fehlt.') + ' Manuelle Zuordnungen bleiben möglich.')
+            else:
+                selected = [f for f in families if f.addon == addon.currentText()]
+                missing = [f.key for f in selected if not registry_coverage(self.files, f)]
+                family = next((f for f in selected if f.key == key.currentText()), None)
+                info = f'{len(selected)} Registry-Familien; {len(missing)} ohne sichtbaren Textpool.'
+                if missing:
+                    registry_info.setToolTip('Fehlende Editor-Pools: ' + ', '.join(missing))
+                else:
+                    registry_info.setToolTip('')
+                if family:
+                    ids = ', '.join(str(v) + (f' (R{family.rank(v)})' if family.rank(v) else '') for v in family.ids)
+                    info += ' | IDs: ' + ids
+                    if family.variants:
+                        info += ' | Varianten: ' + ', '.join(map(str,family.variants))
+                    info += ' | Textsprachen: ' + (', '.join(registry_coverage(self.files,family)) or 'keine')
+                elif key.currentText():
+                    info += ' | Schlüssel nicht in der Registry; nur manuell bestätigen.'
+                registry_info.setText(info)
             try:
                 macro = make_macro(addon.currentText(), spell.text().strip(), key.currentText(),
                                    candidate_keys(self.files, addon.currentText()), commands=commands)
@@ -943,6 +980,7 @@ class Studio(QMainWindow):
             if not 0 <= index < len(mappings):
                 return
             item = mappings[index]
+            registry_only.setChecked(False)
             addon.setCurrentIndex(addon.findText(item['addon']))
             spell.setText(item['spell'])
             key.setCurrentIndex(key.findText(item['key']))
@@ -978,6 +1016,17 @@ class Studio(QMainWindow):
                 return
             QApplication.clipboard().setText(macro)
 
+        def copy_collection():
+            try:
+                content = export_macros(mappings, addon.currentText(), self.files, commands)
+            except ValueError as exc:
+                QMessageBox.warning(dlg, 'Export nicht verfügbar', str(exc))
+                return
+            QApplication.clipboard().setText(content)
+            QMessageBox.information(dlg, 'Makrosammlung kopiert',
+                                    'Jeden Makroblock einzeln in WoW übernehmen. Die Überschriften sind nur Trennmarken.')
+
+        registry_only.toggled.connect(refresh_keys)
         addon.currentIndexChanged.connect(refresh_keys)
         spell.textChanged.connect(refresh_preview)
         key.currentIndexChanged.connect(refresh_preview)
@@ -986,7 +1035,8 @@ class Studio(QMainWindow):
         for label, callback, hint in [
             ('Zuordnung hinzufügen', add_mapping, 'Speichert die aktuelle Kombination in der Liste.'),
             ('Zuordnung entfernen', remove_mapping, 'Entfernt die markierte Kombination aus der Liste.'),
-            ('Makro kopieren', copy_macro, 'Kopiert die Makro-Vorschau in die Zwischenablage.')]:
+            ('Makro kopieren', copy_macro, 'Kopiert die Makro-Vorschau in die Zwischenablage.'),
+            ('Klassensammlung kopieren', copy_collection, 'Exportiert alle gespeicherten Makros der gewählten Klasse als getrennte Blöcke.')]:
             button = QPushButton(label)
             button.setToolTip(hint)
             button.clicked.connect(callback)
