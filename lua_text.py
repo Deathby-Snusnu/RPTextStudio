@@ -207,7 +207,7 @@ def _extension_pools(src, ts):
                     continue
             elif t.value in ("add", "append", "extend") and val(i+1) == "(":
                 fields, j = dotted(i+2)
-                if (len(fields) < 3 or fields[0] not in aliases
+                if (len(fields) < (2 if t.value == 'extend' else 3) or fields[0] not in aliases
                         or fields[1] not in _EXTENSION_SECTIONS or val(j) != ","):
                     continue
                 path = prefix+("call",)+fields[1:]
