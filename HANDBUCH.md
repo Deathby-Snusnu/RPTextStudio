@@ -1,3 +1,9 @@
+## RPTextStudio 1.4.0: Erweiterungspools bearbeiten
+
+Erweiterungstexte werden als getrennte, bearbeitbare Quellpools angezeigt. Unterstützt sind ausgewählte lokale literale Datentabellen (u. a. individual, remaining, racialHunts, voices, ambientVoices) und eigenständige add/append/extend-Aufrufe mit deklariertem root/locale-Alias. Expansion.lua ist nicht mehr pauschal ausgeschlossen. Filter „Erweiterungen (Quelltext)“; Datei und Quellpfad bleiben sichtbar. Kein Lua wird ausgeführt. Mehrdeutige wiederholte Quellpfade, gemischte Ausdrücke und nicht unterstützte Formen bleiben unberührt. Es gibt keine automatische Zusammenführung mit Basispools, keine vollständige Laufzeitinventur und keine Änderung der Makro-Registry. Sprachvergleich arbeitet mit gleichen Quellpfaden; Übersetzungen sind weiterhin manuell zuzuordnen. Bestehende Sicherungs- und Änderungsprüfungen gelten. Windows-GUI und Ingame-Abnahme offen.
+
+Im Entwicklermodus den Sammlungsordner öffnen und Textart „Erweiterungen (Quelltext)“ auswählen. Änderungen wirken auf die konkrete Original-Liste in der angezeigten Lua-Datei, möglicherweise auf mehrere Laufzeit-Zielpools. Vor dem Speichern die Vorschau und Sprachzuordnung prüfen. Ein verbleibender nicht sichtbarer Schlüssel ist kein Nachweis fehlender Laufzeittexte.
+
 # RP Text Studio 1.3.0 – Schnellstart
 
 Dieses eigenständige Handbuch begleitet das Windows-Setup. Die ausführliche
