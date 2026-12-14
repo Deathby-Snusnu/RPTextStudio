@@ -116,7 +116,10 @@ def _extension_pools(src, ts):
     def val(i):
         return ts[i].value if 0 <= i < n else None
     def at_line_start(i):
-        return not src[src.rfind("\n", 0, ts[i].start)+1:ts[i].start].strip()
+        line_start = src.rfind("\n", 0, ts[i].start) + 1
+        if line_start == 0 and src.startswith("\ufeff"):
+            line_start = 1
+        return not src[line_start:ts[i].start].strip()
     def ends_statement(i):
         # Reject suffix expressions or extra tokens on the same line.
         return i == n or "\n" in src[ts[i-1].end:ts[i].start]
