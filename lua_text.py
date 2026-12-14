@@ -121,8 +121,15 @@ def _extension_pools(src, ts):
             line_start = 1
         return not src[line_start:ts[i].start].strip()
     def ends_statement(i):
-        # Reject suffix expressions or extra tokens on the same line.
-        return i == n or "\n" in src[ts[i-1].end:ts[i].start]
+        # Reject suffix expressions even across whitespace and comments.
+        return i == n or (
+            "\n" in src[ts[i-1].end:ts[i].start]
+            and ts[i].kind not in {"string", "other"}
+            and val(i) not in {
+                "and", "or", "+", "-", "*", "/", "%", "^",
+                "<", ">", "=", "~", "&", "|", ".", ":", "[", "(", "{",
+            }
+        )
     def ident(i):
         return 0 <= i < n and ts[i].kind == "ident"
     def dotted(i):
