@@ -295,7 +295,9 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) 
             fields.append(ts[j+1].value);j+=2
         if j+1<n and ts[j].value=='=' and ts[j+1].value=='{':
             table(j+1,tuple(fields))
-    pools.update(_extension_pools(src, ts))
+    for key, pool in _extension_pools(src, ts).items():
+        if key not in pools:
+            pools[key] = pool
     return pools
 
 def render_pool(pool:Pool,entries:list[str],newline:str='\n') -> str:
@@ -322,6 +324,8 @@ def update_file(path:Path,updates:dict[tuple[str,...],list[str]], backup=True):
         if not entries: raise ValueError(f'Pool {key} cannot be empty')
         for e in entries:
             if not isinstance(e,str) or not e.strip():raise ValueError(f'Empty text in {key}')
+            if len(key)>2 and key[2]=="extensions" and (len(e.encode("utf-8"))>255 or re.search(r"[\x00-\x1f\x7f|]",e)):
+                raise ValueError(f'Unsupported chat text in {key}')
             if e.startswith('*') != e.endswith('*'):raise ValueError(f'Unbalanced emote stars in {key}: {e}')
             if '%' in re.sub(r'%(?:%|s|p)', '', e):raise ValueError(f'Invalid placeholder in {key}: {e}')
         patches.append((pool.opener.end,pool.closer.start,render_pool(pool,entries,nl)))

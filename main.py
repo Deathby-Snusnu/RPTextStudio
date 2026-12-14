@@ -364,7 +364,7 @@ class Studio(QMainWindow):
                 if kind==2 and p.name!='Racial.lua':continue
                 if kind==3 and p.name!='Ambient.lua':continue
                 if kind==4 and p.name!='AmbientRacial.lua':continue
-                if race!='Alle Rassen' and (p.name not in ('Racial.lua','AmbientRacial.lua') or len(key)<4 or key[3]!=race):continue
+                if kind!=5 and race!='Alle Rassen' and (p.name not in ('Racial.lua','AmbientRacial.lua') or len(key)<4 or key[3]!=race):continue
                 entries=self.get_entries(p,key)
                 friendly='/'.join(key[2:]) if len(key)>2 else '/'.join(key)
                 if query and query not in friendly.casefold() and not any(query in s.casefold() for s in entries):continue
