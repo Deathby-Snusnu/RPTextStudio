@@ -10,6 +10,7 @@ from lua_text import parse_pools,update_file,validate_file,ParseError
 from key_creation import new_spell
 from key_deletion import spell_path, delete_from_files, prepare_deletion
 from race_class_manager import load_registry, register, add_lua_profile, discover_targets
+from source_index import association, source_index
 from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro
 from ai_translation import inspect_translation
 from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
@@ -367,6 +368,9 @@ class Studio(QMainWindow):
                 if kind!=5 and race!='Alle Rassen' and (p.name not in ('Racial.lua','AmbientRacial.lua') or len(key)<4 or key[3]!=race):continue
                 entries=self.get_entries(p,key)
                 friendly='/'.join(key[2:]) if len(key)>2 else '/'.join(key)
+                related=association(p,key,pool)
+                if related:
+                    friendly=f'[{related.key}] {friendly}'
                 if query and query not in friendly.casefold() and not any(query in s.casefold() for s in entries):continue
                 g=groups.get((addon,p.name))
                 if not g:
@@ -375,6 +379,8 @@ class Studio(QMainWindow):
                         parent=QTreeWidgetItem(self.tree,[addon,'']);groups[(addon,None)]=parent
                     g=QTreeWidgetItem(parent,[p.name,'']);groups[(addon,p.name)]=g
                 item=QTreeWidgetItem(g,[friendly,str(len(entries))]);item.setData(0,Qt.UserRole,(str(p),key))
+                if related:
+                    item.setToolTip(0, related.role+' · Original-Quellpool; keine Laufzeitgarantie')
                 if (p,key)==old:selected=item
         self.tree.expandToDepth(1)
         self.loading=False
@@ -391,7 +397,8 @@ class Studio(QMainWindow):
         p,key=val;p=Path(p);self.current=(p,key)
         self.active_entries=list(self.get_entries(p,key));self.list_refresh(0)
         extension=len(key)>2 and key[2]=='extensions'
-        self.info.setText(str(p.relative_to(self.root))+'  ·  '+' / '.join(key)+('  ·  Quellpool (keine Laufzeitauflösung)' if extension else ''))
+        related=association(p,key,self.files[p][key])
+        self.info.setText((related.key+' · '+related.role+' · ' if related else '')+str(p.relative_to(self.root))+'  ·  '+' / '.join(key)+('  ·  Quellpool (keine Laufzeitauflösung)' if extension else ''))
         self.refresh_compare()
         self.update_status()
 
@@ -906,6 +913,7 @@ class Studio(QMainWindow):
         addon = QComboBox()
         commands = discover_commands(self.root, self.files)
         candidates = {name: candidate_keys(self.files, name) for name in commands}
+        indexed_sources = source_index(self.files)
         visible = visible_keys(self.files, {f.addon for f in families if f.addon}) if families is not None else {}
         addon.addItems(sorted(name for name in commands if candidates[name]))
         addon.setToolTip('AddOns mit registriertem RP-Slash-Befehl und vorhandenen Zauberschlüsseln.')
@@ -970,6 +978,8 @@ class Studio(QMainWindow):
                     info += ' | IDs: ' + ids
                     if family.variants:
                         info += ' | Varianten: ' + ', '.join(map(str,family.variants))
+                    count = len(indexed_sources.get((addon.currentText(),family.key),()))
+                    info += f' | {count} zugeordnete Quellpools'
                     info += ' | Textsprachen: ' + (', '.join(registry_coverage(self.files,family,visible)) or 'keine')
                 elif key.currentText():
                     info += ' | Schlüssel nicht in der Registry; nur manuell bestätigen.'
@@ -1022,6 +1032,14 @@ class Studio(QMainWindow):
                 return
             QApplication.clipboard().setText(macro)
 
+        def show_sources():
+            sources=indexed_sources.get((addon.currentText(),key.currentText()),())
+            box=QMessageBox(dlg)
+            box.setWindowTitle('Zugeordnete Textquellen')
+            box.setText(f'{key.currentText()}: {len(sources)} zugeordnete Quellpools. Keine zusammengeführte Laufzeitliste.')
+            box.setDetailedText('\n'.join(f'{p.relative_to(self.root)} · {role} · {"/".join(k[2:])}' for p,k,role in sources))
+            box.exec()
+
         def copy_collection():
             try:
                 content = export_macros(mappings, addon.currentText(), self.files, commands)
@@ -1041,6 +1059,7 @@ class Studio(QMainWindow):
         for label, callback, hint in [
             ('Zuordnung hinzufügen', add_mapping, 'Speichert die aktuelle Kombination in der Liste.'),
             ('Zuordnung entfernen', remove_mapping, 'Entfernt die markierte Kombination aus der Liste.'),
+            ('Textquellen anzeigen', show_sources, 'Zeigt die zugeordneten Original-Quellpools; im Editor nach dem RP-Schlüssel suchen.'),
             ('Makro kopieren', copy_macro, 'Kopiert die Makro-Vorschau in die Zwischenablage.'),
             ('Klassensammlung kopieren', copy_collection, 'Exportiert alle gespeicherten Makros der gewählten Klasse als getrennte Blöcke.')]:
             button = QPushButton(label)

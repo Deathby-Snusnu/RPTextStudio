@@ -1,4 +1,8 @@
-## RPTextStudio 1.4.0 (Quellstand): Erweiterungstexte
+## RPTextStudio 1.5.0 (Quellstand): Fachliche Textquellen
+
+Geprüfte Quellpfad-Zuordnungen verbinden Basis- und ausgewählte Erweiterungspools mit RP-Schlüsseln. Suche und Baum zeigen den zugeordneten Schlüssel, der Zauber-Manager zeigt Anzahl und detaillierte Quellpfade. Der vorhandene literale Paladin-Alias Seals.SEAL_OF_WISDOM = Seals.WISDOM wird an der Original-Liste erkannt, getrennt von Blessings.WISDOM. Keine zweite editierbare Alias-Kopie. Druiden-Gestaltentabellen forms werden zusätzlich erkannt. Unbekannte Zuordnungen bleiben reine Quellpools; keine Ausführung von Lua, keine automatische Makrofreigabe durch Erweiterungstexte, keine Änderung an gespeicherten Zuordnungen. Die Zuordnung ist eine konservative Quelltext-Interpretation und kein vollständiges Laufzeitmodell. Windows-GUI und Ingame-Abnahme offen.
+
+## Historisch: RPTextStudio 1.4.0 (Quellstand): Erweiterungstexte
 
 Erweiterungstexte werden als getrennte, bearbeitbare Quellpools angezeigt. Unterstützt sind ausgewählte lokale literale Datentabellen (u. a. individual, remaining, racialHunts, voices, ambientVoices) und eigenständige add/append/extend-Aufrufe mit deklariertem root/locale-Alias. Expansion.lua ist nicht mehr pauschal ausgeschlossen. Filter „Erweiterungen (Quelltext)“; Datei und Quellpfad bleiben sichtbar. Kein Lua wird ausgeführt. Mehrdeutige wiederholte Quellpfade, gemischte Ausdrücke und nicht unterstützte Formen bleiben unberührt. Es gibt keine automatische Zusammenführung mit Basispools, keine vollständige Laufzeitinventur und keine Änderung der Makro-Registry. Sprachvergleich arbeitet mit gleichen Quellpfaden; Übersetzungen sind weiterhin manuell zuzuordnen. Bestehende Sicherungs- und Änderungsprüfungen gelten. Windows-GUI und Ingame-Abnahme offen.
 
