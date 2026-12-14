@@ -58,6 +58,32 @@ add(root.texts.F.gruppe, {"a"}) or f()
         self.assertEqual(parse_pools('local individual = { A = {"not marked"} }'),{})
         self.assertEqual(parse_pools('local root = addon.localeData.deDE\nlocal root = addon.localeData.enUS\nlocal individual = { A = {"ambiguous"} }'),{})
 
+    def test_reassigned_aliases_are_not_exposed(self):
+        for alias in ("root", "locale"):
+            for assignment in (
+                f'{alias} = addon.localeData.enUS',
+                f'other, {alias} = other, addon.localeData.enUS',
+                f'{alias}, other.value = addon.localeData.enUS, other.value',
+                f'{alias}, other[key] = addon.localeData.enUS, other[key]',
+                f'{alias}, other[key].value = addon.localeData.enUS, other[key].value',
+                f'if condition then {alias} = addon.localeData.enUS end',
+            ):
+                with self.subTest(alias=alias, assignment=assignment):
+                    src = (f'local {alias} = addon.localeData.deDE\n'
+                           f'{assignment}\n'
+                           'local individual = { A = {"text"} }\n'
+                           f'append({alias}.texts.TEST.gruppe, {{"text"}})\n')
+                    self.assertEqual(parse_pools(src), {})
+
+    def test_alias_reads_and_member_assignments_remain_supported(self):
+        src = '''local root = addon.localeData.deDE
+if root == other then other.root = value end
+-- root = addon.localeData.enUS
+local text = "root = addon.localeData.enUS"
+append(root.texts.TEST.gruppe, {"text"})
+'''
+        self.assertIn(PREFIX+("call", "texts", "TEST", "gruppe"), parse_pools(src))
+
     def test_roundtrip_crlf_backup_and_noop(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"VoicesExpansion.lua"

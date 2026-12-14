@@ -85,6 +85,15 @@ class RegistryImport(unittest.TestCase):
                 self.assertEqual(registered_keys(files, rows, "SchamanenRP", visible), ["LIGHTNING_BOLT"])
                 self.assertEqual(registered_keys(files, rows, "MagierRP", visible), ["POLYMORPH"])
             self.assertEqual(discover.call_count, 3)
+    def test_extension_source_does_not_count_as_coverage(self):
+        row = parse_registry(SAMPLE)[1]
+        path = Path("addons/SchamanenRP/locales/deDE/Texts.lua")
+        pools = parse_pools('''local root = addon.localeData.deDE
+append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
+''')
+        self.assertTrue(pools)
+        self.assertEqual(coverage({path: pools}, row), ())
+
     def test_pinned_original_registry(self):
         path=os.environ.get("RP_REGISTRY_FIXTURE")
         if not path:

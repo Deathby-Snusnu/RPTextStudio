@@ -142,6 +142,7 @@ def _extension_pools(src, ts):
             i += 2
         return tuple(fields), i
     aliases = {}
+    alias_declarations = {}
     declarations = {}
     for i in range(n):
         if val(i) != "local" or not ident(i+1) or not at_line_start(i):
@@ -154,7 +155,29 @@ def _extension_pools(src, ts):
         if (len(fields) == 3 and fields[:2] == ("addon", "localeData")
                 and fields[2] in _LANGS and ends_statement(end)):
             aliases[name] = fields[1:]
+            alias_declarations[name] = i+1
     aliases = {k:v for k,v in aliases.items() if declarations[k] == 1}
+    for i, t in enumerate(ts):
+        if (t.value not in aliases or t.kind != "ident"
+                or i == alias_declarations[t.value] or val(i-1) in (".", ":")):
+            continue
+        j = i+1
+        while val(j) == "," and ident(j+1):
+            _, j = dotted(j+1)
+            while val(j) == "[" or (val(j) == "." and ident(j+1)):
+                if val(j) == ".":
+                    j += 2
+                else:
+                    depth = 1
+                    j += 1
+                    while j < n and depth:
+                        if val(j) == "[":
+                            depth += 1
+                        elif val(j) == "]":
+                            depth -= 1
+                        j += 1
+        if val(j) == "=" and val(j+1) != "=":
+            return {}
     if not aliases or len(set(aliases.values())) != 1:
         return {}
     prefix = next(iter(aliases.values())) + ("extensions",)

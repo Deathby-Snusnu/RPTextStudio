@@ -79,6 +79,16 @@ class SpellManagerTests(unittest.TestCase):
                 other = candidate_keys({path: parse_pools(source)}, "PaladinRP")
                 self.assertEqual(other, [])
 
+    def test_extension_sources_in_ordinary_locale_files_are_not_candidates(self):
+        source = '''local root = addon.localeData.deDE
+addon.localeData.deDE.texts = { REAL = { gruppe = {"base"} } }
+append(root.texts.TEST.gruppe, {"source only"})
+'''
+        path = Path("addons/JaegerRP/locales/deDE/Texts.lua")
+        pools = parse_pools(source)
+        self.assertIn(("localeData", "deDE", "extensions", "call", "texts", "TEST", "gruppe"), pools)
+        self.assertEqual(candidate_keys({path: pools}, "JaegerRP"), ["REAL"])
+
     def test_classes_and_race_class_keys_are_discovered(self):
         for addon in ("HexerRP", "PaladinRP", "JaegerRP", "DruidenRP"):
             with self.subTest(addon=addon):
