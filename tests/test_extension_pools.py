@@ -1,5 +1,6 @@
 """Literal extension source editing; never execute Lua."""
 import os
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -77,6 +78,20 @@ add(root.texts.F.gruppe, {"a"}) or f()
                 with self.assertRaises(ValueError):
                     update_file(path,{key:[invalid]})
             self.assertEqual(path.read_bytes(),new)
+
+    def test_pinned_source_excerpts(self):
+        samples=json.loads((Path(__file__).parent/"fixtures/extension_source_samples.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(samples),13)
+        with tempfile.TemporaryDirectory() as tmp:
+            for sample in samples:
+                key=("localeData",sample["lang"],"extensions",*sample["suffix"])
+                pools=parse_pools(sample["source"])
+                self.assertIn(key,pools,sample["addon"])
+                copy=Path(tmp)/"source.lua"
+                copy.write_text(sample["source"],encoding="utf-8")
+                entries=pools[key].entries+["Integrationstest"]
+                self.assertTrue(update_file(copy,{key:entries},backup=False))
+                self.assertEqual(parse_pools(copy.read_text(encoding="utf-8"))[key].entries,entries)
 
     @unittest.skipUnless(os.environ.get("RP_SUITE_FIXTURE"),"pinned collection fixture not configured")
     def test_real_pinned_extensions(self):
