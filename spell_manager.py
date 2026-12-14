@@ -78,7 +78,7 @@ def candidate_keys(files: dict, addon: str) -> list[str]:
             continue
         for tokens in pools:
             parts = tuple(tokens)
-            if len(parts) < 4:
+            if len(parts) < 4 or parts[2] == "extensions":
                 continue
             if (path.name in ("Classes.lua", "RaceClass.lua")
                     and parts[-1] in ("ziel", "gruppe")):

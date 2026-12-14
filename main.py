@@ -68,7 +68,7 @@ class Studio(QMainWindow):
         self.addonfilter.currentIndexChanged.connect(self.rebuild_tree)
         self.language=QComboBox();self.language.addItems(LANGS);self.language.setToolTip('Sprache für die Textpool-Navigation. Im Sprachvergleich werden alle drei Sprachen gezeigt.');self.language.currentIndexChanged.connect(self.rebuild_tree)
         self.racefilter=QComboBox();self.racefilter.addItem('Alle Rassen');self.racefilter.setToolTip('Rassenspezifische Textpools in Racial.lua und AmbientRacial.lua filtern. Allgemeine Texte sind separat über Dateityp wählbar.');self.racefilter.currentIndexChanged.connect(self.rebuild_tree)
-        self.kindfilter=QComboBox();self.kindfilter.addItems(['Alle Textarten','Allgemein (Texts.lua)','Rassen (Racial.lua)','Ambient (Ambient.lua)','Ambient nach Rasse (AmbientRacial.lua)']);self.kindfilter.setToolTip('Nur allgemeine, rassenbezogene oder Ambient-Textpools anzeigen.');self.kindfilter.currentIndexChanged.connect(self.rebuild_tree)
+        self.kindfilter=QComboBox();self.kindfilter.addItems(['Alle Textarten','Allgemein (Texts.lua)','Rassen (Racial.lua)','Ambient (Ambient.lua)','Ambient nach Rasse (AmbientRacial.lua)','Erweiterungen (Quelltext)']);self.kindfilter.setToolTip('Erweiterungspools sind getrennte Original-Textlisten, keine aufgelösten Laufzeitpools.');self.kindfilter.currentIndexChanged.connect(self.rebuild_tree)
         self.search=QLineEdit();self.search.setPlaceholderText('Schlüssel oder Text suchen ...');self.search.setToolTip('Filtert die Textpool-Liste nach Schlüsseln und Textinhalt der gewählten Navigationssprache.');self.search.textChanged.connect(self.rebuild_tree)
         filters.addWidget(QLabel('Addon:'));filters.addWidget(self.addonfilter)
         filters.addWidget(QLabel('Sprache:'));filters.addWidget(self.language)
@@ -312,7 +312,7 @@ class Studio(QMainWindow):
         root=project_root(root)
         files={};errors=[]
         for p in sorted(addons_root(root).glob('*/locales/*/*.lua')):
-            if p.parent.name not in LANGS or p.name=='Expansion.lua':continue
+            if p.parent.name not in LANGS:continue
             try:
                 content=p.read_text(encoding='utf-8-sig')
                 pools=parse_pools(content)
@@ -357,11 +357,14 @@ class Studio(QMainWindow):
             addon=p.parts[-4]
             if p.parent.name != lang or (filter_addon!='Alle AddOns' and addon!=filter_addon):continue
             for key,pool in pools.items():
+                extension=len(key)>2 and key[2]=='extensions'
+                if kind==5 and not extension:continue
+                if kind in (1,2,3,4) and extension:continue
                 if kind==1 and p.name!='Texts.lua':continue
                 if kind==2 and p.name!='Racial.lua':continue
                 if kind==3 and p.name!='Ambient.lua':continue
                 if kind==4 and p.name!='AmbientRacial.lua':continue
-                if race!='Alle Rassen' and (p.name not in ('Racial.lua','AmbientRacial.lua') or len(key)<4 or key[3]!=race):continue
+                if kind!=5 and race!='Alle Rassen' and (p.name not in ('Racial.lua','AmbientRacial.lua') or len(key)<4 or key[3]!=race):continue
                 entries=self.get_entries(p,key)
                 friendly='/'.join(key[2:]) if len(key)>2 else '/'.join(key)
                 if query and query not in friendly.casefold() and not any(query in s.casefold() for s in entries):continue
@@ -387,7 +390,8 @@ class Studio(QMainWindow):
         if not val:return
         p,key=val;p=Path(p);self.current=(p,key)
         self.active_entries=list(self.get_entries(p,key));self.list_refresh(0)
-        self.info.setText(str(p.relative_to(self.root))+'  ·  '+' / '.join(key))
+        extension=len(key)>2 and key[2]=='extensions'
+        self.info.setText(str(p.relative_to(self.root))+'  ·  '+' / '.join(key)+('  ·  Quellpool (keine Laufzeitauflösung)' if extension else ''))
         self.refresh_compare()
         self.update_status()
 

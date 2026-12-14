@@ -89,8 +89,194 @@ def encode_string(s: str) -> str:
     """Encode text as a double-quoted Lua string literal."""
     return '"' + (s.replace('\\','\\\\').replace('"','\\"').replace('\n','\\n').replace('\r','\\r').replace('\t','\\t')) + '"'
 
+
+# Explicitly supported source shapes in the suite's authored expansions.
+# These paths identify literal source lists, NOT resolved runtime destinations.
+_EXTENSION_TABLES = frozenset({
+    "individual", "remaining", "racialHunts", "campVoices", "travelAndStudy",
+    "ambientVoices", "supplemental", "reflections", "voices", "petLines",
+})
+_EXTENSION_SECTIONS = frozenset({
+    "texts", "Abilities", "Blessings", "GreaterBlessings", "Seals", "Auras",
+    "ambient", "ambientRacial", "ambientRacialExtra", "racial", "generalTexts",
+    "raceTexts", "classTexts", "raceClassTexts",
+})
+_LANGS = frozenset({"deDE", "enUS", "frFR"})
+
+def _extension_pools(src, ts):
+    """Conservative source-only discovery, no Lua execution or alias expansion.
+
+    Recognizes selected local literal data tables and standalone add/append/
+    extend calls using a declared locale alias. Mixed expressions and ambiguous
+    repeated paths are excluded. Never infer a cast key from these source paths.
+    """
+    n = len(ts)
+    result = {}
+    ambiguous = set()
+    def val(i):
+        return ts[i].value if 0 <= i < n else None
+    def at_line_start(i):
+        line_start = src.rfind("\n", 0, ts[i].start) + 1
+        if line_start == 0 and src.startswith("\ufeff"):
+            line_start = 1
+        return not src[line_start:ts[i].start].strip()
+    def ends_statement(i):
+        # Reject suffix expressions even across whitespace and comments.
+        return i == n or (
+            "\n" in src[ts[i-1].end:ts[i].start]
+            and ts[i].kind not in {"string", "other"}
+            and val(i) not in {
+                "and", "or", "+", "-", "*", "/", "%", "^",
+                "<", ">", "=", "~", "&", "|", ".", ":", "[", "(", "{",
+            }
+        )
+    def ident(i):
+        return 0 <= i < n and ts[i].kind == "ident"
+    def dotted(i):
+        if not ident(i):
+            return (), i
+        fields = [val(i)]
+        i += 1
+        while val(i) == "." and ident(i+1):
+            fields.append(val(i+1))
+            i += 2
+        return tuple(fields), i
+    aliases = {}
+    alias_declarations = {}
+    declarations = {}
+    for i in range(n):
+        if val(i) != "local" or not ident(i+1) or not at_line_start(i):
+            continue
+        name = val(i+1)
+        declarations[name] = declarations.get(name, 0) + 1
+        if name not in ("root", "locale") or val(i+2) != "=":
+            continue
+        fields, end = dotted(i+3)
+        if (len(fields) == 3 and fields[:2] == ("addon", "localeData")
+                and fields[2] in _LANGS and ends_statement(end)):
+            aliases[name] = fields[1:]
+            alias_declarations[name] = i+1
+    aliases = {k:v for k,v in aliases.items() if declarations[k] == 1}
+    for i, t in enumerate(ts):
+        if (t.value not in aliases or t.kind != "ident"
+                or i == alias_declarations[t.value] or val(i-1) in (".", ":")):
+            continue
+        j = i+1
+        while val(j) == "," and ident(j+1):
+            _, j = dotted(j+1)
+            while val(j) == "[" or (val(j) == "." and ident(j+1)):
+                if val(j) == ".":
+                    j += 2
+                else:
+                    depth = 1
+                    j += 1
+                    while j < n and depth:
+                        if val(j) == "[":
+                            depth += 1
+                        elif val(j) == "]":
+                            depth -= 1
+                        j += 1
+        if val(j) == "=" and val(j+1) != "=":
+            return {}
+    if not aliases or len(set(aliases.values())) != 1:
+        return {}
+    prefix = next(iter(aliases.values())) + ("extensions",)
+    def remember(pool):
+        key = pool.path
+        if key in result or key in ambiguous:
+            result.pop(key, None)
+            ambiguous.add(key)
+        else:
+            result[key] = pool
+    def literal(i, path, depth=0):
+        """Parse either a strict string array or a strict nested keyed map."""
+        if val(i) != "{" or depth > 12:
+            raise ValueError("unsupported literal")
+        opener = ts[i]
+        i += 1
+        entries, leaves, keys = [], [], set()
+        mode = None
+        while val(i) != "}":
+            if i >= n:
+                raise ValueError("unfinished literal")
+            if ts[i].kind == "string":
+                if mode == "map":
+                    raise ValueError("mixed table")
+                mode = "list"
+                entries.append(decode_string(val(i)))
+                i += 1
+            elif ident(i) and val(i+1) == "=":
+                if mode == "list" or val(i) in keys:
+                    raise ValueError("mixed or duplicate table key")
+                mode = "map"
+                key = val(i)
+                keys.add(key)
+                i, found = literal(i+2, path+(key,), depth+1)
+                leaves.extend(found)
+            else:
+                raise ValueError("nonliteral table")
+            if val(i) in (",", ";"):
+                i += 1
+            elif val(i) != "}":
+                raise ValueError("missing separator")
+        if entries:
+            line = src.rfind("\n", 0, opener.start)+1
+            indent = re.match(r"[ \t]*", src[line:opener.start]).group()
+            leaves.append(Pool(path, opener, ts[i], entries, indent))
+        return i+1, leaves
+    def list_arg(i, path):
+        end, leaves = literal(i, path)
+        if any(p.path != path for p in leaves):
+            raise ValueError("expected string array")
+        return end, leaves
+    for i, t in enumerate(ts):
+        if t.kind != "ident" or not at_line_start(i):
+            continue
+        try:
+            if (t.value == "local" and val(i+1) in _EXTENSION_TABLES
+                    and declarations.get(val(i+1)) == 1 and val(i+2) == "="):
+                end, leaves = literal(i+3, prefix+("table", val(i+1)))
+                if not ends_statement(end):
+                    continue
+            elif t.value in ("add", "append", "extend") and val(i+1) == "(":
+                fields, j = dotted(i+2)
+                if (len(fields) < (2 if t.value == 'extend' else 3) or fields[0] not in aliases
+                        or fields[1] not in _EXTENSION_SECTIONS or val(j) != ","):
+                    continue
+                path = prefix+("call",)+fields[1:]
+                j += 1
+                if t.value == "extend":
+                    if j >= n or ts[j].kind != "string" or val(j+1) != ",":
+                        continue
+                    key = decode_string(val(j))
+                    if not re.fullmatch(r"[A-Z][A-Z0-9_]*", key):
+                        continue
+                    j, target = list_arg(j+2, path+(key,"ziel"))
+                    if val(j) != ",":
+                        continue
+                    j, group = list_arg(j+1, path+(key,"gruppe"))
+                    leaves = target+group
+                else:
+                    j, leaves = list_arg(j, path)
+                    if val(j) == ",":
+                        third, j = dotted(j+1)
+                        if (t.value != "append" or len(third) < 3
+                                or third[0] != fields[0]
+                                or third[1:-1] != fields[1:-1]
+                                or third[-1] != "ziel"):
+                            continue
+                if val(j) != ")" or not ends_statement(j+1):
+                    continue
+            else:
+                continue
+        except ValueError:
+            continue
+        for pool in leaves:
+            remember(pool)
+    return result
+
 def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) -> dict[tuple[str,...],Pool]:
-    """Find nonempty literal leaf lists in addon table assignments.
+    """Find nonempty literal leaf lists and supported extension source pools.
 
     Paths omit the leading ``addon``. When supplied, ``rejected_paths`` is
     updated for nonliteral leaf lists that contain string entries; Lua is
@@ -134,7 +320,7 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) 
             rejected_paths.add(path)
         return idx+1
     # Look for top-level literal assignment addon.localeData.<locale>.<name> = {
-    # or other addon.* assignment, but never expansion scripts.
+    # or other addon.* assignment; selected expansion source shapes follow.
     for i,t in enumerate(ts):
         if t.kind!='ident' or t.value!='addon':continue
         j=i+1; fields=[]
@@ -142,6 +328,9 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) 
             fields.append(ts[j+1].value);j+=2
         if j+1<n and ts[j].value=='=' and ts[j+1].value=='{':
             table(j+1,tuple(fields))
+    for key, pool in _extension_pools(src, ts).items():
+        if key not in pools:
+            pools[key] = pool
     return pools
 
 def render_pool(pool:Pool,entries:list[str],newline:str='\n') -> str:
@@ -168,6 +357,8 @@ def update_file(path:Path,updates:dict[tuple[str,...],list[str]], backup=True):
         if not entries: raise ValueError(f'Pool {key} cannot be empty')
         for e in entries:
             if not isinstance(e,str) or not e.strip():raise ValueError(f'Empty text in {key}')
+            if len(key)>2 and key[2]=="extensions" and (len(e.encode("utf-8"))>255 or re.search(r"[\x00-\x1f\x7f|]",e)):
+                raise ValueError(f'Unsupported chat text in {key}')
             if e.startswith('*') != e.endswith('*'):raise ValueError(f'Unbalanced emote stars in {key}: {e}')
             if '%' in re.sub(r'%(?:%|s|p)', '', e):raise ValueError(f'Invalid placeholder in {key}: {e}')
         patches.append((pool.opener.end,pool.closer.start,render_pool(pool,entries,nl)))

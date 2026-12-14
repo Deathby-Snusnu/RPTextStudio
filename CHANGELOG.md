@@ -3,7 +3,11 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.3.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.4.0 (unveröffentlicht)
+
+- Erweiterungstexte werden als getrennte, bearbeitbare Quellpools angezeigt. Unterstützt sind ausgewählte lokale literale Datentabellen (u. a. individual, remaining, racialHunts, voices, ambientVoices) und eigenständige add/append/extend-Aufrufe mit deklariertem root/locale-Alias. Expansion.lua ist nicht mehr pauschal ausgeschlossen. Filter „Erweiterungen (Quelltext)“; Datei und Quellpfad bleiben sichtbar. Kein Lua wird ausgeführt. Mehrdeutige wiederholte Quellpfade, gemischte Ausdrücke und nicht unterstützte Formen bleiben unberührt. Es gibt keine automatische Zusammenführung mit Basispools, keine vollständige Laufzeitinventur und keine Änderung der Makro-Registry. Sprachvergleich arbeitet mit gleichen Quellpfaden; Übersetzungen sind weiterhin manuell zuzuordnen. Bestehende Sicherungs- und Änderungsprüfungen gelten. Windows-GUI und Ingame-Abnahme offen.
+
+## Historischer Quellstand: APP_VERSION 1.3.0 (unveröffentlicht)
 
 - Lokale, literal geparste SpellRegistry mit Klassenfamilien, Rängen, Varianten, Textsprachen, fehlenden Editor-Pools und optionalem Registry-Filter.
 - Manuelle Zuordnungen bleiben kompatibel; ungültige Registry führt zu sichtbarem Hinweis statt automatischer Änderung. Cast-Sperren bleiben aktiv.

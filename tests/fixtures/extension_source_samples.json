@@ -1,0 +1,168 @@
+[
+  {
+    "addon": "JaegerRP",
+    "ref": "dc1ee89e7d9b1f19c87274593fa2fa6a8ad2c089",
+    "path": "locales/deDE/VoicesExpansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "individual",
+      "AIMED_SHOT"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal individual = {\n    AIMED_SHOT = {\"Ein guter Treffer beginnt lange vor dem Schuss.\", \"*wartet einen ruhigen Atemzug ab und richtet die Waffe sorgfältig aus.*\"},\n}\n"
+  },
+  {
+    "addon": "JaegerRP",
+    "ref": "dc1ee89e7d9b1f19c87274593fa2fa6a8ad2c089",
+    "path": "locales/enUS/VoicesExpansion.lua",
+    "lang": "enUS",
+    "suffix": [
+      "table",
+      "individual",
+      "AIMED_SHOT"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.enUS\nlocal individual = {\n    AIMED_SHOT = {\"A good hit begins long before the shot.\", \"*waits for one calm breath and carefully aligns the weapon.*\"},\n}\n"
+  },
+  {
+    "addon": "JaegerRP",
+    "ref": "dc1ee89e7d9b1f19c87274593fa2fa6a8ad2c089",
+    "path": "locales/frFR/VoicesExpansion.lua",
+    "lang": "frFR",
+    "suffix": [
+      "table",
+      "individual",
+      "AIMED_SHOT"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.frFR\nlocal individual = {\n    AIMED_SHOT = {\"Un bon tir commence bien avant le départ du projectile.\", \"*attend un souffle calme et aligne soigneusement son arme.*\"},\n}\n"
+  },
+  {
+    "addon": "MagierRP",
+    "ref": "499d67f39d71e5b00af7a882d64758a48e289c43",
+    "path": "locales/deDE/VoicesExpansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "travelAndStudy",
+      "PORTAL_STORMWIND"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal travelAndStudy = {\n    PORTAL_STORMWIND = {\"Sturmwind. Bitte den Wachleuten erklären, dass wir nicht vom Himmel gefallen sind.\", \"*lässt die Silhouette der Stadttore im Durchgang Gestalt annehmen.*\"},\n}\n"
+  },
+  {
+    "addon": "MagierRP",
+    "ref": "499d67f39d71e5b00af7a882d64758a48e289c43",
+    "path": "locales/enUS/VoicesExpansion.lua",
+    "lang": "enUS",
+    "suffix": [
+      "table",
+      "travelAndStudy",
+      "PORTAL_STORMWIND"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.enUS\nlocal travelAndStudy = {\n    PORTAL_STORMWIND = {\"Stormwind. Please explain to the guards that we did not fall from the sky.\", \"*lets the outline of the city gates take shape in the passage.*\"},\n}\n"
+  },
+  {
+    "addon": "MagierRP",
+    "ref": "499d67f39d71e5b00af7a882d64758a48e289c43",
+    "path": "locales/frFR/VoicesExpansion.lua",
+    "lang": "frFR",
+    "suffix": [
+      "table",
+      "travelAndStudy",
+      "PORTAL_STORMWIND"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.frFR\nlocal travelAndStudy = {\n    PORTAL_STORMWIND = {\"Hurlevent. Expliquez aux gardes que nous ne sommes pas tombés du ciel.\", \"*laisse la silhouette des portes de la ville se former dans le passage.*\"},\n}\n"
+  },
+  {
+    "addon": "PaladinRP",
+    "ref": "ffd5efe548f07ae0b93e1e727765ad13d3b8bbc4",
+    "path": "locales/deDE/Expansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "voices",
+      "Abilities",
+      "HOLY_LIGHT"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal voices = {\n    Abilities = {\n        HOLY_LIGHT = {\"Nicht jede Wunde braucht ein Wunder. Aber jede verdient Beachtung.\", \"*hält die Hände ruhig, während ein warmer Schein zusammenfließt.*\"},\n    },\n}\n"
+  },
+  {
+    "addon": "HexerRP",
+    "ref": "b13fed65314885d52d23332bd4e517ea02dbd9cf",
+    "path": "locales/deDE/VoicesExpansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "individual",
+      "SHADOW_BOLT"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal individual = {\n    SHADOW_BOLT = {\"Die Nacht hat heute einen Zustelldienst.\", \"*verdichtet einen Schatten zu einer flackernden Kugel.*\"},\n}\n"
+  },
+  {
+    "addon": "PriesterRP",
+    "ref": "fc1208f1710187c29bdd6b9d791e4b4726086f89",
+    "path": "locales/deDE/VoicesExpansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "supplemental",
+      "HEAL"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal supplemental = {\n    HEAL = {\"Nicht alles muss sofort wieder gut sein. Es genügt, wenn es besser wird.\", \"*führt die Hände langsam zusammen, während warmes Licht die Zwischenräume füllt.*\"},\n}\n"
+  },
+  {
+    "addon": "KriegerRP",
+    "ref": "9e5a01eff92b6da20fd316c0556c613802b8171d",
+    "path": "locales/deDE/VoicesExpansion.lua",
+    "lang": "deDE",
+    "suffix": [
+      "table",
+      "individual",
+      "BATTLE_STANCE"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal root = addon.localeData.deDE\nlocal individual = {\n    BATTLE_STANCE = {\"Ein guter Kampf beginnt mit einem klaren Kopf.\", \"*lockert die Schultern und betrachtet aufmerksam die Umgebung.*\"},\n}\n"
+  },
+  {
+    "addon": "RPChatMod",
+    "ref": "516548565c4335447e91ab6f6063277967624a22",
+    "path": "locales/deDE/SocialVoices.lua",
+    "lang": "deDE",
+    "suffix": [
+      "call",
+      "raceClassTexts",
+      "Dwarf",
+      "WARRIOR",
+      "THANK",
+      "gruppe"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal locale = addon.localeData.deDE\nextend(locale.raceClassTexts.Dwarf.WARRIOR, \"THANK\", {}, {\"Der nächste Krug geht auf mich. Gute Hilfe ist Gold wert.\"})\n"
+  },
+  {
+    "addon": "RPChatMod",
+    "ref": "516548565c4335447e91ab6f6063277967624a22",
+    "path": "locales/enUS/SocialVoices.lua",
+    "lang": "enUS",
+    "suffix": [
+      "call",
+      "raceClassTexts",
+      "Dwarf",
+      "WARRIOR",
+      "THANK",
+      "gruppe"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal locale = addon.localeData.enUS\nextend(locale.raceClassTexts.Dwarf.WARRIOR, \"THANK\", {}, {\"The next round is mine. Good help is worth gold.\"})\n"
+  },
+  {
+    "addon": "RPChatMod",
+    "ref": "516548565c4335447e91ab6f6063277967624a22",
+    "path": "locales/frFR/SocialVoices.lua",
+    "lang": "frFR",
+    "suffix": [
+      "call",
+      "raceClassTexts",
+      "Dwarf",
+      "WARRIOR",
+      "THANK",
+      "gruppe"
+    ],
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\nlocal locale = addon.localeData.frFR\nextend(locale.raceClassTexts.Dwarf.WARRIOR, \"THANK\", {}, {\"La prochaine tournée est pour moi. Une bonne aide vaut de l'or.\"})\n"
+  }
+]
