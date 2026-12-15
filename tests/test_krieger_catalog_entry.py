@@ -12,7 +12,7 @@ class WarriorCatalogTests(unittest.TestCase):
     def test_passive_and_triggered_keys_cannot_generate_cast_macros(self):
         for key in ("TACTICAL_MASTERY", "DEVASTATE"):
             with self.subTest(key=key):
-                with self.assertRaisesRegex(ValueError, "passiv"):
+                with self.assertRaisesRegex(ValueError, f"RP-Schlüssel {key}: .*Nur RP-Befehl verwenden"):
                     make_macro("KriegerRP", "Taktiker", key, [key],
                                commands={"KriegerRP": "/krp"})
 

@@ -89,7 +89,7 @@ class RogueShamanIntegration(unittest.TestCase):
                                  f"#showtooltip {spell}\n/cast {spell}\n{slash} {key.lower()}")
                 self.assertEqual(make_macro(name, spell, key, keys),
                                  f"#showtooltip {spell}\n/cast {spell}\n{slash} {key.lower()}")
-                with self.assertRaisesRegex(ValueError, "passiv"):
+                with self.assertRaisesRegex(ValueError, f"RP-Schlüssel {manual}: .*Nur RP-Befehl verwenden"):
                     make_macro(name, spell, manual, keys, commands=commands)
 
     def test_manual_only_keys_and_injection(self):
@@ -99,7 +99,7 @@ class RogueShamanIntegration(unittest.TestCase):
             "SchamanenRP": ("REINCARNATION", "TOTEMIC_CALL"),
         }.items():
             for key in keys:
-                with self.subTest(addon=name, key=key), self.assertRaisesRegex(ValueError, "passiv"):
+                with self.subTest(addon=name, key=key), self.assertRaisesRegex(ValueError, f"RP-Schlüssel {key}: .*Nur RP-Befehl verwenden"):
                     make_macro(name, "Spell", key, [key])
         with self.assertRaises(ValueError):
             make_macro("SchurkenRP", "Spell\n/yell injected", "SINISTER_STRIKE", ["SINISTER_STRIKE"])
