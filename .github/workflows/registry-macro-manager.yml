@@ -10,13 +10,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Deathby-Snusnu/RPChatMod
-          ref: 807d22f9d586e2dc1d5bc92df54840cb40a97bd8
+          ref: f4e69bd4a2998627a701f7005b909a15d420f1d6
           path: registry-fixture
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py
+      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py spell_key_classification.py
       - run: python -m unittest discover -s tests -p 'test_spell_registry_import.py' -v
         env:
           RP_REGISTRY_FIXTURE: registry-fixture/core/SpellRegistry.lua
