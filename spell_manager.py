@@ -14,6 +14,14 @@ COMMANDS = {'HexerRP': '/wrp', 'PaladinRP': '/prp', 'JaegerRP': '/jrp', 'Druiden
             'SchurkenRP': '/srp', 'SchamanenRP': '/shrp'}
 SLASH_PATTERN = re.compile(r"^\s*SLASH_([A-Z0-9_]+)1\s*=\s*[\"'](/[-a-z0-9]+)[\"']", re.M)
 KEY_PATTERN = re.compile(r'^[A-Z][A-Z0-9_]*$')
+# Explicit runtime contract: PaladinRP/core/Text.lua LEGACY_KEY_ALIASES.
+# These are command aliases, not separate spell families or editable pools.
+PALADIN_LEGACY_KEYS = {"HAMMER": "HAMMER_OF_WRATH", "JUDGMENT": "JUDGEMENT"}
+
+
+def canonical_spell_key(addon: str, key: str) -> str:
+    return PALADIN_LEGACY_KEYS.get(key, key) if addon == "PaladinRP" else key
+
 NON_CASTABLE_KEYS = {"KriegerRP": {"TACTICAL_MASTERY", "DEVASTATE"},
                      "PriesterRP": {"LIGHTWELL_RENEW"},
                      "SchurkenRP": {"DETECT_TRAPS", "SAFE_FALL", "POISED", "PICK_LOCK",
@@ -92,6 +100,13 @@ def candidate_keys(files: dict, addon: str) -> list[str]:
                     if path.stem == "GreaterBlessings" and not key.startswith("GREATER_"):
                         key = "GREATER_" + key
                     result.add(key)
+                    # Legacy command aliases require a nonempty literal Abilities pool
+                    # in this locale; racial or extension-only sources cannot enable them.
+                    if (path.name == "Abilities.lua" and len(parts) == 5
+                            and parts[:3] == ("localeData", path.parent.name, "Abilities")
+                            and getattr(pools[tokens], "entries", ())):
+                        result.update(alias for alias, canonical in PALADIN_LEGACY_KEYS.items()
+                                      if canonical == key)
                     # Only the actual literal Seals.WISDOM source can supply this alias.
                     if (path.name == "Seals.lua"
                             and len(parts) == 5

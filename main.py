@@ -11,7 +11,7 @@ from key_creation import new_spell
 from key_deletion import spell_path, delete_from_files, prepare_deletion
 from race_class_manager import load_registry, register, add_lua_profile, discover_targets
 from source_index import association, source_index
-from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro
+from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro, canonical_spell_key
 from ai_translation import inspect_translation
 from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
 try:
@@ -967,12 +967,15 @@ class Studio(QMainWindow):
             else:
                 selected = [f for f in families if f.addon == addon.currentText()]
                 missing = [f.key for f in selected if not registry_coverage(self.files, f, visible)]
-                family = next((f for f in selected if f.key == key.currentText()), None)
+                canonical = canonical_spell_key(addon.currentText(), key.currentText())
+                family = next((f for f in selected if f.key == canonical), None)
                 info = f'{len(selected)} Registry-Familien; {len(missing)} ohne sichtbaren Textpool.'
                 if missing:
                     registry_info.setToolTip('Fehlende Editor-Pools: ' + ', '.join(missing))
                 else:
                     registry_info.setToolTip('')
+                if canonical != key.currentText():
+                    info += ' | Kompatibilitätsalias: ' + key.currentText() + ' → ' + canonical
                 if family:
                     ids = ', '.join(str(v) + (f' (R{family.rank(v)})' if family.rank(v) else '') for v in family.ids)
                     info += ' | IDs: ' + ids
@@ -1033,7 +1036,8 @@ class Studio(QMainWindow):
             QApplication.clipboard().setText(macro)
 
         def show_sources():
-            sources=indexed_sources.get((addon.currentText(),key.currentText()),())
+            canonical = canonical_spell_key(addon.currentText(), key.currentText())
+            sources=indexed_sources.get((addon.currentText(),canonical),())
             box=QMessageBox(dlg)
             box.setWindowTitle('Zugeordnete Textquellen')
             box.setText(f'{key.currentText()}: {len(sources)} zugeordnete Quellpools. Keine zusammengeführte Laufzeitliste.')

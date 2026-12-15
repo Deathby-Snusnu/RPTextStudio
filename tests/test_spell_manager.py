@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from spell_manager import candidate_keys, load_mappings, save_mappings, make_macro
+from spell_manager import candidate_keys, load_mappings, save_mappings, make_macro, canonical_spell_key
 from lua_text import parse_pools
 
 class SpellManagerTests(unittest.TestCase):
@@ -135,6 +135,50 @@ append(root.texts.TEST.gruppe, {"source only"})
                     ),
                 }
                 self.assertIn("SHADOW_BOLT", candidate_keys(pools, addon))
+
+    def test_paladin_legacy_aliases_preserve_old_macros(self):
+        from spell_registry_import import parse_registry, registered_keys, export_macros
+        from source_index import source_index
+        files = {}
+        for lang in ("deDE", "enUS", "frFR"):
+            path = Path("addons/PaladinRP/locales") / lang / "Abilities.lua"
+            files[path] = parse_pools(
+                f'addon.localeData.{lang}.Abilities = {{ '
+                'HAMMER_OF_WRATH = { gruppe = {"Wrath"} }, '
+                'HAMMER_OF_JUSTICE = { gruppe = {"Justice"} }, '
+                'JUDGEMENT = { ziel = {"Judgement, %s"} } }'
+            )
+        keys = candidate_keys(files, "PaladinRP")
+        self.assertIn("HAMMER", keys)
+        self.assertIn("JUDGMENT", keys)
+        self.assertEqual(canonical_spell_key("PaladinRP", "HAMMER"), "HAMMER_OF_WRATH")
+        self.assertEqual(canonical_spell_key("PaladinRP", "JUDGMENT"), "JUDGEMENT")
+        self.assertEqual(canonical_spell_key("HexerRP", "HAMMER"), "HAMMER")
+        self.assertEqual(make_macro("PaladinRP", "Hammer des Zorns", "HAMMER", keys),
+                         "#showtooltip Hammer des Zorns\n/cast Hammer des Zorns\n/prp hammer")
+        rows = parse_registry('add("PALADIN","HAMMER_OF_WRATH",{24275})\n'
+                              'add("PALADIN","JUDGEMENT",{20271})\n')
+        self.assertEqual(registered_keys(files, rows, "PaladinRP"),
+                         ["HAMMER_OF_WRATH", "JUDGEMENT"])
+        self.assertNotIn(("PaladinRP", "HAMMER"), source_index(files))
+        mapping = {"addon":"PaladinRP", "spell":"Richturteil", "key":"JUDGMENT"}
+        self.assertTrue(export_macros([mapping], "PaladinRP", files,
+                                      {"PaladinRP":"/prp"}).endswith("/prp judgment"))
+        self.assertEqual(mapping["key"], "JUDGMENT")
+
+    def test_legacy_alias_needs_matching_base_pool(self):
+        path = Path("addons/PaladinRP/locales/deDE/Abilities.lua")
+        for source in (
+            'addon.localeData.deDE.Abilities = { HAMMER_OF_JUSTICE = { gruppe = {"Justice"} } }',
+            'addon.localeData.deDE.Abilities = { HAMMER_OF_WRATH = { gruppe = {} } }',
+            'local root = addon.localeData.deDE\nappend(root.Abilities.HAMMER_OF_WRATH.gruppe, {"Extension"})',
+            'addon.localeData.enUS.Abilities = { HAMMER_OF_WRATH = { gruppe = {"Wrong locale"} } }',
+        ):
+            with self.subTest(source=source):
+                self.assertNotIn("HAMMER", candidate_keys({path:parse_pools(source)}, "PaladinRP"))
+        racial = Path("addons/PaladinRP/locales/deDE/Racial.lua")
+        pools = parse_pools('addon.localeData.deDE.Racial = { Dwarf = { HAMMER_OF_WRATH = {"Race"} } }')
+        self.assertNotIn("HAMMER", candidate_keys({racial:pools}, "PaladinRP"))
 
     def test_real_hexer_keys(self):
         addons=Path(__file__).resolve().parents[3]/'addons'
