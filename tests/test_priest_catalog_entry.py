@@ -14,7 +14,7 @@ class PriestCatalogTests(unittest.TestCase):
         self.assertIn("/cast Erneuerung", macro)
         self.assertIn("/prrp renew", macro)
     def test_uncastable_lightwell_renew(self):
-        with self.assertRaisesRegex(ValueError, "passiv"):
+        with self.assertRaisesRegex(ValueError, "Ausgelöster Effekt"):
             validate_entry("PriesterRP", "Lichtbrunnen", "LIGHTWELL_RENEW", ["LIGHTWELL_RENEW"])
     def test_input_injection_disallowed(self):
         with self.assertRaises(ValueError):
