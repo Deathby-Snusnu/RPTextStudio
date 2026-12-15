@@ -13,3 +13,5 @@ jobs:
       - run: python -m py_compile main.py lua_text.py
       - run: python -m unittest discover -s tests -p 'test_lua_text.py' -v
       - run: python -m unittest discover -s tests -p 'test_extension_pools.py' -v
+
+      - run: python -m unittest discover -s tests -p 'test_source_index.py' -v

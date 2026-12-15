@@ -28,6 +28,7 @@ class Pool:
     closer: Token
     entries: list[str]
     indent: str
+    aliases: tuple[str, ...] = ()  # verified literal aliases, no duplicate editable list
 
 class ParseError(Exception): pass
 
@@ -94,7 +95,7 @@ def encode_string(s: str) -> str:
 # These paths identify literal source lists, NOT resolved runtime destinations.
 _EXTENSION_TABLES = frozenset({
     "individual", "remaining", "racialHunts", "campVoices", "travelAndStudy",
-    "ambientVoices", "supplemental", "reflections", "voices", "petLines",
+    "ambientVoices", "supplemental", "reflections", "voices", "petLines", "forms",
 })
 _EXTENSION_SECTIONS = frozenset({
     "texts", "Abilities", "Blessings", "GreaterBlessings", "Seals", "Auras",
@@ -275,6 +276,76 @@ def _extension_pools(src, ts):
             remember(pool)
     return result
 
+def _attach_seal_alias(src, tokens, pools):
+    """Recognize only the suite's explicit same-locale Seal of Wisdom alias.
+
+    This is source evidence, not execution or general Lua alias resolution.
+    Do not invent a second editable pool or infer aliases from arbitrary code.
+    """
+    for lang in _LANGS:
+        prefix = ("addon", ".", "localeData", ".", lang, ".", "Seals", ".")
+        lhs = prefix + ("SEAL_OF_WISDOM",)
+        bracket_lhs = prefix[:-1] + ("[",)
+        rhs = prefix + ("WISDOM",)
+        writes = []
+        for i in range(len(tokens)):
+            if tuple(t.value for t in tokens[i:i+len(lhs)]) == lhs:
+                end = i+len(lhs)
+            elif (tuple(t.value for t in tokens[i:i+len(bracket_lhs)]) == bracket_lhs
+                  and i+len(bracket_lhs)+1 < len(tokens)
+                  and tokens[i+len(bracket_lhs)].kind == "string"
+                  and decode_string(tokens[i+len(bracket_lhs)].value) == "SEAL_OF_WISDOM"
+                  and tokens[i+len(bracket_lhs)+1].value == "]"):
+                end = i+len(bracket_lhs)+2
+            else:
+                continue
+            if end < len(tokens) and tokens[end].value == "=":
+                if end+1 < len(tokens) and tokens[end+1].value == "=":
+                    continue
+                writes.append((i,end))
+            elif end < len(tokens) and tokens[end].value == ",":
+                j = end
+                while j < len(tokens) and tokens[j].value == ",":
+                    j += 1
+                    if j >= len(tokens) or tokens[j].kind != "ident":
+                        break
+                    j += 1
+                    while (j+1 < len(tokens) and tokens[j].value == "."
+                           and tokens[j+1].kind == "ident"):
+                        j += 2
+                    if j < len(tokens) and tokens[j].value == "=":
+                        if j+1 < len(tokens) and tokens[j+1].value == "=":
+                            break
+                        writes.append((i,end))
+                        break
+                    if j >= len(tokens) or tokens[j].value != ",":
+                        break
+        if len(writes) != 1:
+            continue
+        i,j = writes[0]
+        if tuple(t.value for t in tokens[i:j]) != lhs or j >= len(tokens) or tokens[j].value != "=":
+            continue
+        j += 1
+        if tuple(t.value for t in tokens[j:j+len(rhs)]) != rhs:
+            continue
+        if any(t.kind != ("symbol" if t.value=="." else "ident")
+               for t in tokens[i:j-1]+tokens[j:j+len(rhs)]):
+            continue
+        before = src[src.rfind("\n",0,tokens[i].start)+1:tokens[i].start]
+        end = j+len(rhs)
+        if before.strip("\ufeff \t") or (end < len(tokens) and (
+            "\n" not in src[tokens[end-1].end:tokens[end].start]
+            or tokens[end].kind != "ident"
+            or tokens[end].value in {"and","or","not"})):
+            continue
+        # A separate literal destination is not an alias-only source.
+        if any(k[:4]==("localeData",lang,"Seals","SEAL_OF_WISDOM") for k in pools):
+            continue
+        for role in ("gruppe", "ziel"):
+            key = ("localeData",lang,"Seals","WISDOM",role)
+            if key in pools:
+                pools[key].aliases = ("SEAL_OF_WISDOM",)
+
 def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) -> dict[tuple[str,...],Pool]:
     """Find nonempty literal leaf lists and supported extension source pools.
 
@@ -331,6 +402,7 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) 
     for key, pool in _extension_pools(src, ts).items():
         if key not in pools:
             pools[key] = pool
+    _attach_seal_alias(src, ts, pools)
     return pools
 
 def render_pool(pool:Pool,entries:list[str],newline:str='\n') -> str:

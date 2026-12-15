@@ -1,0 +1,20 @@
+[
+  {
+    "lang": "deDE",
+    "ref": "ffd5efe548f07ae0b93e1e727765ad13d3b8bbc4",
+    "path": "locales/deDE/Seals.lua",
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\n-- Copyright (c) 2026 Hannes Weichselbaum\nlocal _, addon = ...\naddon.localeData.deDE.Seals = {\n    [\"WISDOM\"] = {\n        name = \"Siegel der Weisheit\",\n\n        gruppe = {\n            \"Möge das Licht meinen Geist führen.\",\n            \"Weisheit vor Zorn. Das Licht sei mein Ratgeber.\",\n            \"Ein besonnener Geist führt die Hand sicher.\",\n            \"Möge ich erkennen, bevor ich handle.\",\n            \"Das Licht lehre mich, wann ich sprechen und wann ich schweigen soll.\",\n            \"Eine kluge Pause kann einen langen Kampf ersparen.\",\n            \"Nicht jedes Problem lässt sich mit dem Hammer richten.\",\n            \"Das Licht gebe mir Urteilskraft, bevor es mir Kraft gibt.\",\n        },\n    },\n}\naddon.localeData.deDE.Seals.SEAL_OF_WISDOM = addon.localeData.deDE.Seals.WISDOM\n"
+  },
+  {
+    "lang": "enUS",
+    "ref": "ffd5efe548f07ae0b93e1e727765ad13d3b8bbc4",
+    "path": "locales/enUS/Seals.lua",
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\n-- Copyright (c) 2026 Hannes Weichselbaum\nlocal _, addon = ...\naddon.localeData.enUS.Seals = {\nWISDOM={name=\"Seal of Wisdom\",gruppe={\"May wisdom temper every strike.\",\"A thoughtful pause may spare a long battle.\",\"Not every problem yields to a hammer.\",\"May the Light grant judgment before it grants strength.\",\"Even a paladin should listen twice before striking.\"}},\n}\naddon.localeData.enUS.Seals.SEAL_OF_WISDOM = addon.localeData.enUS.Seals.WISDOM\n"
+  },
+  {
+    "lang": "frFR",
+    "ref": "ffd5efe548f07ae0b93e1e727765ad13d3b8bbc4",
+    "path": "locales/frFR/Seals.lua",
+    "source": "-- SPDX-License-Identifier: CC-BY-SA-4.0\n-- Copyright (c) 2026 Hannes Weichselbaum\nlocal _, addon = ...\naddon.localeData.frFR.Seals = {\nWISDOM={name=\"Sceau de sagesse\",gruppe={\"Que la sagesse tempère chaque coup.\",\"Une pause réfléchie peut éviter une longue bataille.\",\"Tous les problèmes ne cèdent pas au marteau.\",\"Que la Lumière m'accorde le discernement avant la force.\",\"Même un paladin doit écouter avant de frapper.\"}},\n}\naddon.localeData.frFR.Seals.SEAL_OF_WISDOM = addon.localeData.frFR.Seals.WISDOM\n"
+  }
+]
