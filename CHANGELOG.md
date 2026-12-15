@@ -3,7 +3,12 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.5.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.5.1 (unveröffentlicht)
+
+- Die im PaladinRP-Laufzeitcode definierten Altbefehle `HAMMER` (Hammer des Zorns, nicht Hammer der Gerechtigkeit) und `JUDGMENT` (Richturteil) werden bei vorhandenen, nichtleeren Basis-Textpools im manuellen Zauber-Manager erkannt. Registry-Filter bleiben kanonisch; Vorschau und Quellansicht verweisen auf den Originalschlüssel. Gespeicherte Altmakros werden unverändert exportiert. Keine neuen IDs, keine doppelten Textpools, keine Änderungen am WoW-Client.
+- Regressionen für alle drei Sprachen, falsche Quellen, leere Pools und den kanonischen Registry-Filter. Windows-/Ingame-Abnahme offen.
+
+## Historischer Quellstand: APP_VERSION 1.5.0 (unveröffentlicht)
 
 - Geprüfte Quellpfad-Zuordnungen verbinden Basis- und ausgewählte Erweiterungspools mit RP-Schlüsseln. Suche und Baum zeigen den zugeordneten Schlüssel, der Zauber-Manager zeigt Anzahl und detaillierte Quellpfade. Der vorhandene literale Paladin-Alias Seals.SEAL_OF_WISDOM = Seals.WISDOM wird an der Original-Liste erkannt, getrennt von Blessings.WISDOM. Keine zweite editierbare Alias-Kopie. Druiden-Gestaltentabellen forms werden zusätzlich erkannt. Unbekannte Zuordnungen bleiben reine Quellpools; keine Ausführung von Lua, keine automatische Makrofreigabe durch Erweiterungstexte, keine Änderung an gespeicherten Zuordnungen. Die Zuordnung ist eine konservative Quelltext-Interpretation und kein vollständiges Laufzeitmodell. Windows-GUI und Ingame-Abnahme offen.
 
