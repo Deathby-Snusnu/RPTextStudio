@@ -93,7 +93,10 @@ def candidate_keys(files: dict, addon: str) -> list[str]:
                         key = "GREATER_" + key
                     result.add(key)
                     # Only the actual literal Seals.WISDOM source can supply this alias.
-                    if path.name == "Seals.lua" and parts == ("localeData",path.parent.name,"Seals","WISDOM","gruppe"):
+                    if (path.name == "Seals.lua"
+                            and len(parts) == 5
+                            and parts[:4] == ("localeData",path.parent.name,"Seals","WISDOM")
+                            and parts[-1] in ("gruppe", "ziel")):
                         result.update(getattr(pools[tokens], "aliases", ()))
                 elif (path.name == "Racial.lua"
                       and any(part.casefold() == "racial" for part in parts)

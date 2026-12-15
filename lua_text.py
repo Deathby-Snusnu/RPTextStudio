@@ -285,18 +285,47 @@ def _attach_seal_alias(src, tokens, pools):
     for lang in _LANGS:
         prefix = ("addon", ".", "localeData", ".", lang, ".", "Seals", ".")
         lhs = prefix + ("SEAL_OF_WISDOM",)
+        bracket_lhs = prefix[:-1] + ("[",)
         rhs = prefix + ("WISDOM",)
         writes = []
         for i in range(len(tokens)):
-            if tuple(t.value for t in tokens[i:i+len(lhs)+1]) != lhs+("=",):
+            if tuple(t.value for t in tokens[i:i+len(lhs)]) == lhs:
+                end = i+len(lhs)
+            elif (tuple(t.value for t in tokens[i:i+len(bracket_lhs)]) == bracket_lhs
+                  and i+len(bracket_lhs)+1 < len(tokens)
+                  and tokens[i+len(bracket_lhs)].kind == "string"
+                  and decode_string(tokens[i+len(bracket_lhs)].value) == "SEAL_OF_WISDOM"
+                  and tokens[i+len(bracket_lhs)+1].value == "]"):
+                end = i+len(bracket_lhs)+2
+            else:
                 continue
-            j = i+len(lhs)+1
-            if j < len(tokens) and tokens[j].value == "=":
-                continue
-            writes.append((i,j))
+            if end < len(tokens) and tokens[end].value == "=":
+                if end+1 < len(tokens) and tokens[end+1].value == "=":
+                    continue
+                writes.append((i,end))
+            elif end < len(tokens) and tokens[end].value == ",":
+                j = end
+                while j < len(tokens) and tokens[j].value == ",":
+                    j += 1
+                    if j >= len(tokens) or tokens[j].kind != "ident":
+                        break
+                    j += 1
+                    while (j+1 < len(tokens) and tokens[j].value == "."
+                           and tokens[j+1].kind == "ident"):
+                        j += 2
+                    if j < len(tokens) and tokens[j].value == "=":
+                        if j+1 < len(tokens) and tokens[j+1].value == "=":
+                            break
+                        writes.append((i,end))
+                        break
+                    if j >= len(tokens) or tokens[j].value != ",":
+                        break
         if len(writes) != 1:
             continue
         i,j = writes[0]
+        if tuple(t.value for t in tokens[i:j]) != lhs or j >= len(tokens) or tokens[j].value != "=":
+            continue
+        j += 1
         if tuple(t.value for t in tokens[j:j+len(rhs)]) != rhs:
             continue
         if any(t.kind != ("symbol" if t.value=="." else "ident")
@@ -312,9 +341,10 @@ def _attach_seal_alias(src, tokens, pools):
         # A separate literal destination is not an alias-only source.
         if any(k[:4]==("localeData",lang,"Seals","SEAL_OF_WISDOM") for k in pools):
             continue
-        key = ("localeData",lang,"Seals","WISDOM","gruppe")
-        if key in pools:
-            pools[key].aliases = ("SEAL_OF_WISDOM",)
+        for role in ("gruppe", "ziel"):
+            key = ("localeData",lang,"Seals","WISDOM",role)
+            if key in pools:
+                pools[key].aliases = ("SEAL_OF_WISDOM",)
 
 def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) -> dict[tuple[str,...],Pool]:
     """Find nonempty literal leaf lists and supported extension source pools.

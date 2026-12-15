@@ -71,11 +71,35 @@ class SourceIndexTests(unittest.TestCase):
         p=file("PaladinRP","deDE","Seals.lua")
         for suffix in ("", "-- "+line, "local x = [=["+line+"]=]", line+" or other",
                        line+"\n"+prefix+"SEAL_OF_WISDOM = other",
+                       line+"\n"+prefix+"SEAL_OF_WISDOM, other = other, other",
+                       line+'\naddon.localeData.deDE.Seals["SEAL_OF_WISDOM"] = other',
                        line.replace("deDE.Seals.WISDOM","enUS.Seals.WISDOM"),
                        line+"\n.foo", line+"\n-- comment\nor other"):
             with self.subTest(suffix=suffix):
                 pools=parse_pools(base+suffix)
                 self.assertNotIn("SEAL_OF_WISDOM",candidate_keys({p:pools},"PaladinRP"))
+
+    def test_seal_alias_applies_to_both_leaf_roles(self):
+        source='''addon.localeData.deDE.Seals = {
+    WISDOM = { gruppe = {"Group"}, ziel = {"Target"} },
+}
+addon.localeData.deDE.Seals.SEAL_OF_WISDOM = addon.localeData.deDE.Seals.WISDOM
+'''
+        path=file("PaladinRP","deDE","Seals.lua")
+        pools=parse_pools(source)
+        for role in ("gruppe", "ziel"):
+            with self.subTest(role=role):
+                key=("localeData","deDE","Seals","WISDOM",role)
+                self.assertEqual(pools[key].aliases,("SEAL_OF_WISDOM",))
+                self.assertEqual(association(path,key,pools[key]).key,"SEAL_OF_WISDOM")
+                self.assertIn("SEAL_OF_WISDOM",candidate_keys({path:pools},"PaladinRP"))
+        target_only=parse_pools(
+            'addon.localeData.deDE.Seals = { WISDOM = { ziel = {"Target"} } }\n'
+            'addon.localeData.deDE.Seals.SEAL_OF_WISDOM = addon.localeData.deDE.Seals.WISDOM'
+        )
+        key=("localeData","deDE","Seals","WISDOM","ziel")
+        self.assertEqual(target_only[key].aliases,("SEAL_OF_WISDOM",))
+        self.assertIn("SEAL_OF_WISDOM",candidate_keys({path:target_only},"PaladinRP"))
 
     def test_unknown_tables_and_ambient_are_not_abilities(self):
         src='''local root = addon.localeData.deDE
