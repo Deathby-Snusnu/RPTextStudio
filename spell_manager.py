@@ -8,26 +8,14 @@ import re
 from pathlib import Path
 from project_paths import metadata_path, addons_root
 from lua_text import ParseError, decode_string, lex
+from spell_key_classification import (PALADIN_LEGACY_KEYS, canonical_spell_key,
+                                      NON_CASTABLE_KEYS, classify_key)
 
 FILENAME = '.rptextstudio-spells.json'
 COMMANDS = {'HexerRP': '/wrp', 'PaladinRP': '/prp', 'JaegerRP': '/jrp', 'DruidenRP': '/drp', 'PriesterRP': '/prrp',
             'SchurkenRP': '/srp', 'SchamanenRP': '/shrp'}
 SLASH_PATTERN = re.compile(r"^\s*SLASH_([A-Z0-9_]+)1\s*=\s*[\"'](/[-a-z0-9]+)[\"']", re.M)
 KEY_PATTERN = re.compile(r'^[A-Z][A-Z0-9_]*$')
-# Explicit runtime contract: PaladinRP/core/Text.lua LEGACY_KEY_ALIASES.
-# These are command aliases, not separate spell families or editable pools.
-PALADIN_LEGACY_KEYS = {"HAMMER": "HAMMER_OF_WRATH", "JUDGMENT": "JUDGEMENT"}
-
-
-def canonical_spell_key(addon: str, key: str) -> str:
-    return PALADIN_LEGACY_KEYS.get(key, key) if addon == "PaladinRP" else key
-
-NON_CASTABLE_KEYS = {"KriegerRP": {"TACTICAL_MASTERY", "DEVASTATE"},
-                     "PriesterRP": {"LIGHTWELL_RENEW"},
-                     "SchurkenRP": {"DETECT_TRAPS", "SAFE_FALL", "POISED", "PICK_LOCK",
-                                   "CRIPPLING_POISON", "DEADLY_POISON", "INSTANT_POISON",
-                                   "MIND_NUMBING_POISON", "WOUND_POISON", "BLINDING_POWDER"},
-                     "SchamanenRP": {"REINCARNATION", "TOTEMIC_CALL", "TOTEMIC_PROJECTION"}}
 
 
 def _has_handler_assignment(content: str, handler: str) -> bool:
@@ -141,8 +129,9 @@ def validate_entry(addon: str, spell: str, key: str, known_keys: list[str], comm
         raise ValueError('Ungültiger RP-Schlüssel.')
     if key not in known_keys:
         raise ValueError(f'RP-Schlüssel {key} fehlt in den geladenen Textpools.')
-    if key in NON_CASTABLE_KEYS.get(addon, set()):
-        raise ValueError(f'RP-Schlüssel {key} ist passiv oder nicht eigenständig wirkbar. Nur den RP-Textbefehl als Erzähltext verwenden.')
+    classification = classify_key(addon, key)
+    if not classification.allows_cast:
+        raise ValueError(f'RP-Schlüssel {key}: {classification.label}. {classification.reason} Nur RP-Befehl verwenden.')
 
 
 def make_macro(addon: str, spell: str, key: str, known_keys: list[str], commands=None) -> str:
@@ -151,6 +140,16 @@ def make_macro(addon: str, spell: str, key: str, known_keys: list[str], commands
     # Macro uses the current client-language spell name. The mapping does not
     # claim any implicit cast detection or guaranteed protected-chat behavior.
     return f'#showtooltip {spell}\n/cast {spell}\n{(commands if commands is not None else COMMANDS)[addon]} {key.lower()}'
+
+
+def make_rp_command(addon: str, key: str, known_keys: list[str], commands=None) -> str:
+    """Return a manual RP-only command, without /cast or a spell name."""
+    command = (COMMANDS if commands is None else commands).get(addon, '')
+    if not re.fullmatch(r'/[-a-z0-9]+', command):
+        raise ValueError('Kein gültiger registrierter RP-Slash-Befehl.')
+    if not KEY_PATTERN.fullmatch(key) or key not in known_keys:
+        raise ValueError('RP-Schlüssel fehlt in den geladenen Textpools.')
+    return f'{command} {key.lower()}'
 
 
 def load_mappings(root: Path) -> list[dict[str,str]]:

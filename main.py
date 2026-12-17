@@ -11,7 +11,8 @@ from key_creation import new_spell
 from key_deletion import spell_path, delete_from_files, prepare_deletion
 from race_class_manager import load_registry, register, add_lua_profile, discover_targets
 from source_index import association, source_index
-from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro, canonical_spell_key
+from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro, canonical_spell_key, make_rp_command
+from spell_key_classification import classify_key
 from ai_translation import inspect_translation
 from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
 try:
@@ -935,6 +936,9 @@ class Studio(QMainWindow):
         registry_info = QLabel()
         registry_info.setWordWrap(True)
         layout.addWidget(registry_info)
+        classification_info = QLabel()
+        classification_info.setWordWrap(True)
+        layout.addWidget(classification_info)
         rows = QListWidget()
         rows.setToolTip('Gespeicherte Verknüpfungen für dieses Projekt. Ein Doppelklick lädt die Zuordnung.')
         layout.addWidget(rows, 1)
@@ -962,6 +966,14 @@ class Studio(QMainWindow):
                 rows.addItem(f"{row['addon']} · {row['spell']}  →  {row['key']}")
 
         def refresh_preview():
+            name, current = addon.currentText(), key.currentText()
+            canonical = canonical_spell_key(name, current)
+            in_registry = any(f.addon == name and f.key == canonical for f in (families or ()))
+            classification = classify_key(name, current, registered=in_registry)
+            classification_info.setText(
+                f'{classification.label} · {classification.reason}'
+                + (' | Nur RP-Befehl' if not classification.allows_cast else '')
+                if current else '')
             if families is None:
                 registry_info.setText('Registry nicht verfügbar: ' + (registry_error or 'RPChatMod/core/SpellRegistry.lua fehlt.') + ' Manuelle Zuordnungen bleiben möglich.')
             else:
@@ -1035,6 +1047,15 @@ class Studio(QMainWindow):
                 return
             QApplication.clipboard().setText(macro)
 
+        def copy_rp_command():
+            try:
+                command = make_rp_command(addon.currentText(), key.currentText(),
+                                          candidates.get(addon.currentText(), []), commands=commands)
+            except ValueError as exc:
+                QMessageBox.warning(dlg, 'RP-Befehl nicht verfügbar', str(exc))
+                return
+            QApplication.clipboard().setText(command)
+
         def show_sources():
             canonical = canonical_spell_key(addon.currentText(), key.currentText())
             sources=indexed_sources.get((addon.currentText(),canonical),())
@@ -1065,6 +1086,7 @@ class Studio(QMainWindow):
             ('Zuordnung entfernen', remove_mapping, 'Entfernt die markierte Kombination aus der Liste.'),
             ('Textquellen anzeigen', show_sources, 'Zeigt die zugeordneten Original-Quellpools; im Editor nach dem RP-Schlüssel suchen.'),
             ('Makro kopieren', copy_macro, 'Kopiert die Makro-Vorschau in die Zwischenablage.'),
+            ('Nur RP kopieren', copy_rp_command, 'Kopiert nur den manuellen RP-Befehl, ohne /cast.'),
             ('Klassensammlung kopieren', copy_collection, 'Exportiert alle gespeicherten Makros der gewählten Klasse als getrennte Blöcke.')]:
             button = QPushButton(label)
             button.setToolTip(hint)

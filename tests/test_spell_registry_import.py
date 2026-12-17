@@ -99,7 +99,10 @@ append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
         if not path:
             self.skipTest("Pinned registry not checked out")
         rows=parse_registry(Path(path).read_text(encoding="utf-8-sig"))
-        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1495)
+        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1509)
+        self.assertEqual(len([f for f in rows if f.addon]),454)
+        self.assertEqual(len([f for f in rows if f.addon == "DruidenRP"]),58)
+        self.assertEqual(len([f for f in rows if f.addon == "HexerRP"]),52)
         self.assertEqual(len({f.addon for f in rows if f.addon}),9)
         self.assertEqual(sum(len(f.ids) for f in rows if not f.addon),8)
 if __name__=="__main__":

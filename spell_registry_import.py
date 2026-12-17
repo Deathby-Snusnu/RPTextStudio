@@ -5,7 +5,8 @@ import re
 from addon_catalog import load_catalog
 from lua_text import lex, ParseError
 from project_paths import addons_root
-from spell_manager import candidate_keys, NON_CASTABLE_KEYS, make_macro
+from spell_manager import candidate_keys, make_macro
+from spell_key_classification import classify_key
 
 MAX_BYTES = 1024 * 1024
 LANGS = ("deDE", "enUS", "frFR")
@@ -114,7 +115,7 @@ def registered_keys(files, families, addon, visible=None):
     if visible is None:
         visible = visible_keys(files, {addon})
     return sorted(f.key for f in families if f.addon == addon and coverage(files,f,visible)
-                  and f.key not in NON_CASTABLE_KEYS.get(addon,set()))
+                  and classify_key(addon, f.key, registered=True).allows_cast)
 
 def export_macros(rows, addon, files, commands):
     """Separate, labelled macros. Validate all rows before producing output."""

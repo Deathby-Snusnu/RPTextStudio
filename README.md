@@ -1,4 +1,8 @@
-## RPTextStudio 1.5.1 (Quellstand): Kompatible Paladin-Aliasse
+## RPTextStudio 1.6.0 (Quellstand): Schlüsselklassifizierung
+
+Gemeinsame, klassenbezogene Schlüsselklassifizierung für Zauber-Manager und spätere Textinventur. Geprüfte Kategorien: registrierter Spielerzauber, aktives Talent, passiv, ausgelöster Effekt, Begleiterfähigkeit, Hilfsaktion, Kompatibilitätsalias, historischer/ungeprüfter Textpool und reine RP-Aktion. Die Oberfläche zeigt Kategorie und Begründung auch ohne lokale Registry. Bestehende Cast-Sperren bleiben aktiv; bestätigte Begleiter-/Erzählaktionen werden zusätzlich aus Cast-Makros ausgeschlossen, bleiben aber als Textschlüssel sichtbar. „Nur RP kopieren“ erzeugt ausschließlich den registrierten Slash-Befehl, ohne Zaubernamen und /cast. Historische und unbekannte manuelle Zuordnungen bleiben mit Prüfhinweis möglich. Bereits gespeicherte Zuordnungen werden nicht umgeschrieben oder gelöscht; blockierte Cast-Exporte melden einen Fehler. Keine neuen IDs, kein Lua-Ausführen, keine WoW-Änderungen. Registry-Fixierung der Editor-CI auf RPChatMod 0.7.2 (1.509 IDs). Windows-GUI und Ingame-Abnahme offen.
+
+## Historisch: RPTextStudio 1.5.1 (Quellstand): Kompatible Paladin-Aliasse
 
 Die im PaladinRP-Laufzeitcode definierten Altbefehle `HAMMER` (Hammer des Zorns, nicht Hammer der Gerechtigkeit) und `JUDGMENT` (Richturteil) werden bei vorhandenen, nichtleeren Basis-Textpools im manuellen Zauber-Manager erkannt. Registry-Filter bleiben kanonisch; Vorschau und Quellansicht verweisen auf den Originalschlüssel. Gespeicherte Altmakros werden unverändert exportiert. Keine neuen IDs, keine doppelten Textpools, keine Änderungen am WoW-Client.
 
