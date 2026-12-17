@@ -11,6 +11,12 @@ class KeyClassificationTests(unittest.TestCase):
     def test_registered_alias_talent_and_unknown(self):
         for addon, key, registered, expected in (
             ("MagierRP", "FIREBALL", True, "registered"),
+            ("MagierRP", "ARCANE_WRATH", True, "active_talent"),
+            ("MagierRP", "COMPREHEND_SCROLL", True, "utility"),
+            ("MagierRP", "PORTAL", False, "generic"),
+            ("MagierRP", "POLYMORPH_COW", True, "unverified"),
+            ("MagierRP", "POLYMORPH_PIG", True, "registered"),
+            ("MagierRP", "POLYMORPH_TURTLE", True, "registered"),
             ("DruidenRP", "BERSERK", True, "active_talent"),
             ("HexerRP", "AMPLIFY_CURSE", False, "active_talent"),
             ("PaladinRP", "HAMMER", True, "alias"),
@@ -32,6 +38,10 @@ class KeyClassificationTests(unittest.TestCase):
     def test_reviewed_exclusions_override_registry(self):
         for addon, key, expected in (
             ("HexerRP", "SPELL_LOCK", "pet"),
+            ("MagierRP", "DETECT_MAGIC", "historical"),
+            ("MagierRP", "FROST_BLAST", "historical"),
+            ("MagierRP", "FELFIRE", "unverified"),
+            ("MagierRP", "PORTAL_DALARAN", "unverified"),
             ("KriegerRP", "ARMOR_CHECK", "narrative"),
             ("KriegerRP", "TACTICAL_MASTERY", "passive"),
             ("PriesterRP", "LIGHTWELL_RENEW", "triggered"),
@@ -67,6 +77,16 @@ class KeyClassificationTests(unittest.TestCase):
                 make_rp_command("HexerRP", key, keys)
         with self.assertRaises(ValueError):
             make_rp_command("HexerRP", "SPELL_LOCK", keys, {"HexerRP":"/wrp\n/cast x"})
+
+    def test_mage_historical_and_generic_pools(self):
+        commands = {"MagierRP": "/mrp"}
+        for key in ("DETECT_MAGIC","FROST_BLAST","FELFIRE","PORTAL_DALARAN"):
+            self.assertEqual(make_rp_command("MagierRP", key, [key], commands), "/mrp " + key.lower())
+            with self.assertRaises(ValueError):
+                make_macro("MagierRP", "Client name", key, [key], commands)
+        for key in ("CREATE_MANA_GEM","PORTAL","TELEPORT"):
+            self.assertTrue(classify_key("MagierRP", key).allows_cast)
+            self.assertIn("/mrp " + key.lower(), make_macro("MagierRP", "Manueller Name", key, [key], commands))
 
     def test_manual_unverified_mappings_remain_usable(self):
         self.assertEqual(make_macro("HexerRP", "Dunkler Pakt", "DARK_PACT", ["DARK_PACT"]),

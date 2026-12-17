@@ -99,11 +99,45 @@ append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
         if not path:
             self.skipTest("Pinned registry not checked out")
         rows=parse_registry(Path(path).read_text(encoding="utf-8-sig"))
-        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1509)
-        self.assertEqual(len([f for f in rows if f.addon]),454)
+        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1516)
+        self.assertEqual(len([f for f in rows if f.addon]),459)
         self.assertEqual(len([f for f in rows if f.addon == "DruidenRP"]),58)
         self.assertEqual(len([f for f in rows if f.addon == "HexerRP"]),52)
+        mage = {f.key: f for f in rows if f.addon == "MagierRP"}
+        self.assertEqual(len(mage),61)
+        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in mage.values()),198)
+        for key, spell_id in (("POLYMORPH_PIG",28272),("POLYMORPH_TURTLE",28271),("POLYMORPH_COW",28270),("COMPREHEND_SCROLL",1296017)):
+            self.assertEqual(mage[key].ids,(spell_id,))
+            self.assertIsNone(mage[key].rank(spell_id))
+        self.assertEqual(mage["POLYMORPH"].variants,())
+        self.assertEqual(mage["ARCANE_WRATH"].rank(1326082),4)
+        self.assertEqual(mage["CONJURE_WATER"].rank(468766),8)
         self.assertEqual(len({f.addon for f in rows if f.addon}),9)
         self.assertEqual(sum(len(f.ids) for f in rows if not f.addon),8)
+    def test_pinned_mage_text_coverage(self):
+        path = os.environ.get("RP_REGISTRY_FIXTURE")
+        mage = os.environ.get("RP_MAGE_FIXTURE")
+        if not path or not mage:
+            self.skipTest("Pinned registry or mage sources not checked out")
+        root = Path(mage)
+        self.assertEqual(root.name, "MagierRP")
+        files = {}
+        for lang in ("deDE", "enUS", "frFR"):
+            source = root / "locales" / lang / "Texts.lua"
+            files[source] = parse_pools(source.read_text(encoding="utf-8-sig"))
+        rows = [f for f in parse_registry(Path(path).read_text(encoding="utf-8-sig")) if f.addon == "MagierRP"]
+        visible = visible_keys(files, {"MagierRP"})
+        self.assertEqual(len(rows), 61)
+        for row in rows:
+            self.assertEqual(coverage(files, row, visible), ("deDE","enUS","frFR"), row.key)
+        self.assertEqual(len(registered_keys(files, rows, "MagierRP", visible)),61)
+        known = candidate_keys(files, "MagierRP")
+        self.assertTrue(all(k in known for k in ("POLYMORPH","POLYMORPH_PIG","POLYMORPH_TURTLE","POLYMORPH_COW","FROST_BLAST")))
+        from spell_manager import discover_commands, make_macro
+        commands = discover_commands(root.parent, files)
+        self.assertEqual(commands["MagierRP"],"/mrp")
+        macro = make_macro("MagierRP", "Client name", "POLYMORPH_TURTLE", known, commands)
+        self.assertEqual(macro.splitlines()[-1], "/mrp polymorph_turtle")
+
 if __name__=="__main__":
     unittest.main()
