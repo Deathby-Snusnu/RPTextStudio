@@ -96,3 +96,8 @@ noch die Ingame-Abnahme. Es erfolgt keine automatische Release-Veröffentlichung
 ## Registry-gestützter Zauber-Manager
 
 Im Entwicklermodus Projekt mit RPChatMod und Klassen-AddOns laden, Projekt → Zauber-Manager öffnen. Optional Registry-Filter aktivieren. RP-Schlüssel auswählen, angezeigte Ränge, Varianten und Textsprachen prüfen und exakten Client-Zaubernamen eingeben. Fehlende Editor-Pools im Tooltip; das ist keine vollständige Laufzeitdiagnose. Zuordnung hinzufügen und speichern. Klassensammlung kopieren übernimmt gespeicherte Zuordnungen der Klasse als getrennte Textblöcke; in WoW jeden Block einzeln ohne Überschrift einfügen. Registry fehlt oder ist ungültig: manueller Modus bleibt verfügbar. Passive/gesperrte Schlüssel bleiben ausgeschlossen. Keine automatischen Zauber oder Chatnachrichten.
+
+
+## Integrierte Textinventur (ab 1.7.0)
+
+Projekt öffnen und **Projekt → Textinventur…** wählen. Die obere Tabelle zählt je Klasse und Sprache alle im Editor erkannten Literal-Quellpools und Einträge; die untere Tabelle zeigt je RP-Schlüssel die fachlich zugeordneten Quelllisten, Registry-Status, IDs und sichtbare Sprachen. Die Zuordnung vereint kanonische Kompatibilitätsaliasse; sie zählt keine dynamisch erzeugten Laufzeitpools. Die Zahlen können daher vom Lua-Artefakt in RPAddOns abweichen. Ungespeicherte Textvarianten sind berücksichtigt. Suche/filtere die Liste und exportiere bei Bedarf die gefilterten Zeilen in eine CSV-Datei. Ein Strich bedeutet keine belastbare Angabe; ein nicht sichtbarer Schlüssel ist ein Prüfhinweis, nicht zwingend eine fehlende Übersetzung. Ohne gültige lokale Registry sind die entsprechenden Filter deaktiviert. Es wird keine Lua-Datei ausgeführt oder verändert und keine automatische Cast-Freigabe erteilt.

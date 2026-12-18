@@ -13,10 +13,12 @@ from race_class_manager import load_registry, register, add_lua_profile, discove
 from source_index import association, source_index
 from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro, canonical_spell_key, make_rp_command
 from spell_key_classification import classify_key
+from text_inventory import build_inventory
 from ai_translation import inspect_translation
 from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
 try:
     from workflow_wizard import WorkflowWizard, prerequisites
+    from text_inventory_dialog import InventoryDialog
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
     from PySide6.QtCore import Qt
@@ -48,6 +50,7 @@ class Studio(QMainWindow):
         self.resize(1320,800)
         self.root:Path|None=None
         self.files:dict[Path,dict]={}
+        self.load_error_count=0
         self.changes:dict[Path,dict[tuple[str,...],list[str]]]={}
         self.current=None
         self.active_entries=[]
@@ -182,6 +185,7 @@ class Studio(QMainWindow):
         add(project_menu,'Schlüssel löschen…',self.delete_key)
         project_menu.addSeparator()
         add(project_menu,'Zauber-Manager…',self.open_spell_manager)
+        add(project_menu,'Textinventur…',self.open_text_inventory)
         add(project_menu,'Rassen-/Klassen-Manager…',self.open_race_class_manager)
         add(project_menu,'Projekt prüfen',self.validate_all,'F7')
         project_menu.addSeparator()
@@ -327,6 +331,7 @@ class Studio(QMainWindow):
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self,'Zuordnungen konnten nicht geladen werden',str(exc));return
         self.root=root;self.files=files;self.changes={};self.current=None
+        self.load_error_count=len(errors)
         self.links=links;self.links_dirty=False
         self.addonfilter.blockSignals(True);self.addonfilter.clear();self.addonfilter.addItem('Alle AddOns')
         self.addonfilter.addItems(sorted({p.parts[-4] for p in files}));self.addonfilter.blockSignals(False)
@@ -886,6 +891,19 @@ class Studio(QMainWindow):
         QMessageBox.information(self,'Profil angelegt',f'{name} ({ident}) angelegt.\n'
             + ('Lua-Textzweige in bestehenden Sprachdateien ergänzt.\n' if selected else 'Nur im Editor-Register gespeichert.\n')
             + 'Wichtig: Keine automatische Registrierung als spielbare Rasse/Klasse im WoW-Client.')
+
+    def open_text_inventory(self):
+        if not self.root or not self.files:
+            QMessageBox.information(self, 'Textinventur', 'Bitte zuerst einen Projektordner öffnen.')
+            return
+        registry_error = ""
+        try:
+            families = load_spell_registry(self.root)
+        except (OSError, UnicodeError, ValueError) as exc:
+            families = None
+            registry_error = f"Registry konnte nicht gelesen werden: {exc}"
+        inventory = build_inventory(self.files, families, self.changes)
+        InventoryDialog(inventory, self, self.load_error_count, registry_error).exec()
 
     def open_spell_manager(self):
         if self.root is None:
