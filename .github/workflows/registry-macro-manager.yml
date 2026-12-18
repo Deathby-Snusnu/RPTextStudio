@@ -10,8 +10,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Deathby-Snusnu/RPChatMod
-          ref: 4c26c0844e1f6fc6e9eb27a22880de9ff774bbba
-          path: registry-fixture
+          ref: 5d5f1af7be8ed99b8002c8a2ee00972144d76369
+          path: inventory-fixture/RPChatMod
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -77,14 +77,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py spell_key_classification.py text_inventory.py text_inventory_dialog.py
+      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py spell_key_classification.py text_inventory.py text_inventory_dialog.py text_quality.py text_quality_dialog.py
       - run: python -m unittest discover -s tests -p 'test_spell_registry_import.py' -v
         env:
-          RP_REGISTRY_FIXTURE: registry-fixture/core/SpellRegistry.lua
+          RP_REGISTRY_FIXTURE: inventory-fixture/RPChatMod/core/SpellRegistry.lua
           RP_MAGE_FIXTURE: inventory-fixture/MagierRP
           RP_WARRIOR_FIXTURE: inventory-fixture/KriegerRP
       - run: python -m unittest discover -s tests -p 'test_text_inventory.py' -v
         env:
-          RP_REGISTRY_FIXTURE: registry-fixture/core/SpellRegistry.lua
+          RP_REGISTRY_FIXTURE: inventory-fixture/RPChatMod/core/SpellRegistry.lua
           RP_INVENTORY_FIXTURE: inventory-fixture
+      - run: python -m unittest discover -s tests -p 'test_text_quality.py' -v
+        env:
+          RP_QUALITY_FIXTURE: inventory-fixture
       - run: python -m unittest discover -s tests -p 'test_*spell*.py' -v
