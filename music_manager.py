@@ -7,6 +7,7 @@ file; the executable tail is not interpreted.
 from __future__ import annotations
 
 from collections import Counter
+from contextlib import contextmanager
 import csv
 from dataclasses import dataclass, replace
 from io import StringIO
@@ -371,9 +372,39 @@ def replacement(file, voice, text):
     return data
 
 
+@contextmanager
+def _voice_file_lock(path):
+    with path.with_name(f".{path.name}.lock").open("a+b") as stream:
+        stream.seek(0, os.SEEK_END)
+        if stream.tell() == 0:
+            stream.write(b"\0")
+            stream.flush()
+        stream.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+
 def save_voice(file, voice, text):
     """Explicit, single-file save with stale-source check and unique backup."""
     data = replacement(file, voice, text)
+    with _voice_file_lock(file.path):
+        return _save_voice_locked(file, data)
+
+
+def _save_voice_locked(file, data):
     path = file.path
     if path.is_symlink() or path.read_bytes() != file.raw:
         raise ValueError("Quelldatei wurde außerhalb des Managers geändert. Neu laden.")
