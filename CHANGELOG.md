@@ -3,7 +3,11 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.6.1 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 1.7.0 (unveröffentlicht)
+
+- Neue schreibgeschützte **Projekt → Textinventur…** für alle neun Klassen-AddOns. Übersicht der geladenen Literal-Pools und Einträge je Sprache, Schlüsselklassifizierung und Registry-IDs, sichtbare Textsprachen, nicht geladene bzw. nicht sichtbare Sprachen, Filter nach Klasse/Schlüssel/Kategorie/ID/Registry sowie CSV-Export der gefilterten Schlüssel. Ungespeicherte Textänderungen sind enthalten, ohne Quelldateien zu verändern. Quelltextassoziationen zählen Original-Listen (inklusive Erweiterungen) und keine Lua-Laufzeitpools; fehlende Sichtbarkeit ist ein Prüfhinweis, kein Live-Befund. Die separate Lua-Inventur in RPAddOns bleibt für Laufzeitdaten zuständig. `RECKLESS_SWINGS` (1329555) ist als aktives Talent klassifiziert; RPChatMod 0.7.4, KriegerRP 0.2.1, Registry-Fixture 1.517 IDs / 460 Klassenfamilien. Alle neun gepinnten Klassen in DE/EN/FR als CI-Fixture; keine Chat-, Installations- oder Makroautomatik geändert.
+
+## Historischer Quellstand: APP_VERSION 1.6.1 (unveröffentlicht)
 
 - Ergebnis des Magier-Zauberaudits: `DETECT_MAGIC` und `FROST_BLAST` sind historisch/entfernt; `FELFIRE` und `PORTAL_DALARAN` haben keinen bestätigten Spieler-Lernweg. Diese vier Textschlüssel bleiben sicht- und als „Nur RP kopieren“ verwendbar, /cast-Erstellung und -Export sind gesperrt. `PORTAL`, `TELEPORT` und `CREATE_MANA_GEM` sind Sammelpools; bereits vorhandene manuelle Zuordnungen bleiben kompatibel, konkrete Orts-/Edelsteinzauber sind vorzuziehen. `ARCANE_WRATH` ist ein aktives Talent, `COMPREHEND_SCROLL` eine aktive Hilfsfähigkeit. Kuh-Verwandlung ist im Datensatz, der Lernweg aber noch nicht live bestätigt. Schwein und Schildkröte werden getrennt über die lokale Registry erkannt. Keine automatische Migration von gespeicherten Zuordnungen. CI-Fixtures: RPChatMod 0.7.3 (1.516 IDs) und MagierRP 0.2.1 (61 registrierte Familien mit DE/EN/FR-Basispools). Die Client-Zaubernamen und Ingame-Erlernbarkeit bleiben manuell zu prüfen.
 

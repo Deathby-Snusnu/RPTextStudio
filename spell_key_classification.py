@@ -34,6 +34,8 @@ def _rules(addon, keys, category, label, reason, allows_cast=False):
         _RULES[addon, key] = (category, label, reason, allows_cast)
 
 
+_rules("KriegerRP", "RECKLESS_SWINGS", "active_talent", "Aktives Talent",
+       "Aktives Furor-Talent (1329555); Talentwahl und Client-Zaubernamen prüfen.", True)
 _rules("KriegerRP", "TACTICAL_MASTERY", "passive", "Passiv",
        "Passives Talent; kein eigenständiger Spielerzauber.")
 _rules("KriegerRP", "DEVASTATE", "unverified", "Ungeprüft",

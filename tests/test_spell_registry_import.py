@@ -99,8 +99,8 @@ append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
         if not path:
             self.skipTest("Pinned registry not checked out")
         rows=parse_registry(Path(path).read_text(encoding="utf-8-sig"))
-        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1516)
-        self.assertEqual(len([f for f in rows if f.addon]),459)
+        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in rows),1517)
+        self.assertEqual(len([f for f in rows if f.addon]),460)
         self.assertEqual(len([f for f in rows if f.addon == "DruidenRP"]),58)
         self.assertEqual(len([f for f in rows if f.addon == "HexerRP"]),52)
         mage = {f.key: f for f in rows if f.addon == "MagierRP"}
@@ -112,6 +112,12 @@ append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
         self.assertEqual(mage["POLYMORPH"].variants,())
         self.assertEqual(mage["ARCANE_WRATH"].rank(1326082),4)
         self.assertEqual(mage["CONJURE_WATER"].rank(468766),8)
+        warrior = {f.key: f for f in rows if f.addon == "KriegerRP"}
+        self.assertEqual(len(warrior),42)
+        self.assertEqual(sum(len(f.ids)+len(f.variants) for f in warrior.values()),117)
+        self.assertEqual(warrior["RECKLESS_SWINGS"].ids,(1329555,))
+        self.assertIsNone(warrior["RECKLESS_SWINGS"].rank(1329555))
+        self.assertFalse(any(1329554 in f.ids+f.variants for f in rows))
         self.assertEqual(len({f.addon for f in rows if f.addon}),9)
         self.assertEqual(sum(len(f.ids) for f in rows if not f.addon),8)
     def test_pinned_mage_text_coverage(self):
@@ -138,6 +144,26 @@ append(root.texts.LIGHTNING_BOLT.gruppe, {"source only"})
         self.assertEqual(commands["MagierRP"],"/mrp")
         macro = make_macro("MagierRP", "Client name", "POLYMORPH_TURTLE", known, commands)
         self.assertEqual(macro.splitlines()[-1], "/mrp polymorph_turtle")
+
+    def test_pinned_warrior_coverage(self):
+        path = os.environ.get("RP_REGISTRY_FIXTURE")
+        warrior = os.environ.get("RP_WARRIOR_FIXTURE")
+        if not path or not warrior:
+            self.skipTest("Pinned warrior fixture not checked out")
+        root = Path(warrior)
+        files = {source: parse_pools(source.read_text(encoding="utf-8-sig"))
+                 for source in root.glob("locales/*/Texts.lua")}
+        rows = [f for f in parse_registry(Path(path).read_text(encoding="utf-8-sig"))
+                if f.addon == "KriegerRP"]
+        visible = visible_keys(files, {"KriegerRP"})
+        self.assertEqual(len(rows),42)
+        for row in rows:
+            self.assertEqual(coverage(files,row,visible),("deDE","enUS","frFR"),row.key)
+        from spell_manager import discover_commands, make_macro
+        commands = discover_commands(root.parent, files)
+        key = "RECKLESS_SWINGS"
+        self.assertEqual(make_macro("KriegerRP","Client name",key,
+                         candidate_keys(files,"KriegerRP"),commands).splitlines()[-1],"/krp reckless_swings")
 
 if __name__=="__main__":
     unittest.main()

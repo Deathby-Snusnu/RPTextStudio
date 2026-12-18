@@ -10,21 +10,81 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Deathby-Snusnu/RPChatMod
-          ref: 739f419e22d4e6ec7dd82a322257955a7a4a3880
+          ref: 4c26c0844e1f6fc6e9eb27a22880de9ff774bbba
           path: registry-fixture
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Deathby-Snusnu/MagierRP
-          ref: 3b12f9c5315dc06d91b9d8ac5b0fc5f0de732034
-          path: mage-fixture/MagierRP
+          ref: c4c15ff90a207d16248ef8450f69856b15a1ee00
+          path: inventory-fixture/MagierRP
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/KriegerRP
+          ref: 952763dd28b028c7b014a7ff5c21ec65fffe0fb5
+          path: inventory-fixture/KriegerRP
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/JaegerRP
+          ref: dc1ee89e7d9b1f19c87274593fa2fa6a8ad2c089
+          path: inventory-fixture/JaegerRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/PaladinRP
+          ref: ffd5efe548f07ae0b93e1e727765ad13d3b8bbc4
+          path: inventory-fixture/PaladinRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/DruidenRP
+          ref: 16717b9bb781b8e444ddb9e09b3711c60dd3e70a
+          path: inventory-fixture/DruidenRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/HexerRP
+          ref: 24fd3cf2a965f3e1c5a72a61873898bbc2374062
+          path: inventory-fixture/HexerRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/PriesterRP
+          ref: 6f942364ae1495c289bd6d569a58a36d8824b1b7
+          path: inventory-fixture/PriesterRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/SchurkenRP
+          ref: 97459fb7d46e79645afffa0905eb0d4980654b48
+          path: inventory-fixture/SchurkenRP
+          persist-credentials: false
+          sparse-checkout: locales
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/SchamanenRP
+          ref: b894e2f370ce3e6e2eaf879d36e7b1a524d46db8
+          path: inventory-fixture/SchamanenRP
+          persist-credentials: false
+          sparse-checkout: locales
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py spell_key_classification.py
+      - run: python -m py_compile main.py spell_registry_import.py spell_manager.py spell_key_classification.py text_inventory.py text_inventory_dialog.py
       - run: python -m unittest discover -s tests -p 'test_spell_registry_import.py' -v
         env:
           RP_REGISTRY_FIXTURE: registry-fixture/core/SpellRegistry.lua
-          RP_MAGE_FIXTURE: mage-fixture/MagierRP
+          RP_MAGE_FIXTURE: inventory-fixture/MagierRP
+          RP_WARRIOR_FIXTURE: inventory-fixture/KriegerRP
+      - run: python -m unittest discover -s tests -p 'test_text_inventory.py' -v
+        env:
+          RP_REGISTRY_FIXTURE: registry-fixture/core/SpellRegistry.lua
+          RP_INVENTORY_FIXTURE: inventory-fixture
       - run: python -m unittest discover -s tests -p 'test_*spell*.py' -v

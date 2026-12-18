@@ -12,6 +12,8 @@ class KeyClassificationTests(unittest.TestCase):
         for addon, key, registered, expected in (
             ("MagierRP", "FIREBALL", True, "registered"),
             ("MagierRP", "ARCANE_WRATH", True, "active_talent"),
+            ("KriegerRP", "RECKLESS_SWINGS", True, "active_talent"),
+            ("MagierRP", "RECKLESS_SWINGS", False, "unverified"),
             ("MagierRP", "COMPREHEND_SCROLL", True, "utility"),
             ("MagierRP", "PORTAL", False, "generic"),
             ("MagierRP", "POLYMORPH_COW", True, "unverified"),
