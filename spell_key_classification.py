@@ -56,6 +56,19 @@ _rules("PriesterRP", "BEDSIDE_PRAYER SHRINE_VIGIL CONFESSION LAST_RITES MEDITATI
        "narrative", "Reine RP-Aktion", "Erzähltext ohne belegten eigenständigen Zauber.")
 _rules("MagierRP", "ARCANE_RESEARCH LEYLINE_SENSE WAND_MAINTENANCE PORTAL_ETIQUETTE REAGENT_PREPARATION SPELLBOOK_STUDY STUDY",
        "narrative", "Reine RP-Aktion", "Studien- oder Erzähltext ohne belegten eigenständigen Zauber.")
+# Mage audit: later Forever build evidence, not merely the older beta data.
+_rules("MagierRP", "DETECT_MAGIC FROST_BLAST", "historical", "Historisch / entfernt",
+       "In Forever entfernt; alter Textpool bleibt als manuelle RP-Aktion erhalten.")
+_rules("MagierRP", "FELFIRE PORTAL_DALARAN", "unverified", "Ungeprüft / nur RP",
+       "Kein bestätigter aktueller Spieler-Lernweg; keine automatische Cast-Freigabe.")
+_rules("MagierRP", "CREATE_MANA_GEM PORTAL TELEPORT", "generic", "Allgemeiner RP-Pool",
+       "Kein eindeutiger Zauber. Konkreten Edelstein- oder Ortszauber bevorzugen; bestehende manuelle Zuordnungen bleiben möglich.", True)
+_rules("MagierRP", "ARCANE_WRATH", "active_talent", "Aktives Talent",
+       "Aktives Magiertalent; Talentwahl und Client-Zaubernamen prüfen.", True)
+_rules("MagierRP", "COMPREHEND_SCROLL", "utility", "Aktive Hilfsfähigkeit",
+       "Erlernbare Scroll-Hilfsfähigkeit; Interaktion mit dem Gegenstand im Client prüfen.", True)
+_rules("MagierRP", "POLYMORPH_COW", "unverified", "Datensatz / Lernweg offen",
+       "Zauber-ID und Lehrbuch im Datensatz; tatsächliche Erlernbarkeit im Client vor dem Cast prüfen.", True)
 _rules("HexerRP", "DARK_PACT CURSE_SHADOW FEL_ARMOR", "historical", "Historisch / ungeprüft",
        "Historischer Textpool; aktuelle Forever-Verfügbarkeit separat prüfen.", True)
 _rules("HexerRP", "CURSE_AGONY PORTAL_SUMMONING", "unverified", "Eigenständiger RP-Pool / ungeprüft",
