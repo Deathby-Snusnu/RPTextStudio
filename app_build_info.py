@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-APP_VERSION = "1.8.0"
+APP_VERSION = "1.9.0"
 INFO_FILE = Path(__file__).with_name("build_info.json")
 
 

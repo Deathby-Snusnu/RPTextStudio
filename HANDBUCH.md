@@ -117,3 +117,14 @@ Neue schreibgeschützte **Projekt → Textqualität / Sprachparität…** für a
 5. Bei Bedarf **Gefilterte Befunde als CSV…** wählen. Je Fundstelle eine Zeile, bei nicht geladener Sprache eine Zeile ohne Fundstelle; wiederholte Befunddaten sind keine zusätzlichen Dubletten.
 
 **Auswertung:** Unterschiedliche Poolanzahl oder fehlender gleichnamiger Pfad kann z. B. aus einer absichtlich anderen Zielregel, einem Fallback, aus einer Erweiterungsdatei oder einer nicht erkannten Lua-Struktur resultieren. Gleicher Text in mehreren Rassen oder Ziel-/Gruppenpools kann absichtlich sein. Nur tatsächlich geprüfte Einzelbefunde redaktionell bearbeiten; der Report bewertet keine Übersetzungsbedeutung und keine Laufzeitpools.
+
+
+## MusicRP-Verwaltung (ab 1.9.0)
+
+1. Projektordner im Entwicklereditor öffnen, dann **Projekt → MusicRP-Verwaltung…**.
+2. AddOn, Sprache, Quellart oder Künstler wählen; im Suchfeld nach RP-Schlüssel, Titel, Motiv, Thema oder Text suchen. In `music/MusicRP.lua` sind Grundpools, gruppen-/zielbezogene Listen, Ergänzungen und Bonusmotive getrennt sichtbar. `music/CreativeVoices.lua` enthält normale RP-Dialoge und Emotes, keine Songreferenzen.
+3. Zeile auswählen: Künstler/Titel sowie vorhandene Thema-/Rassenmetadaten, Fundstelle und /say-/me-Vorschau erscheinen. Sprachanzahlen beziehen sich auf erkennbare Varianten je Schlüssel/Motiv, nicht auf bestätigte Übersetzungspaare oder tatsächliche Laufzeitverfügbarkeit. Bonusreferenzen werden anhand der vorhandenen Quellstruktur angezeigt; weitere Bonuspaare ohne eigene Referenz bleiben unzugeordnet.
+4. **Text bearbeiten…**: Nur eigenen RP-Dialog eingeben (keine Liedtexte). Platzhalter (%s, %p, %%) und Emote-Sterne bleiben erhalten. Nach Bestätigung wird genau das Literal gespeichert, der übrige Dateiinhalt bleibt bytegleich. Eine individuelle `.bak` neben der Datei sichert den vorherigen Stand. Diese Änderungen sind unabhängig von den noch ungespeicherten Locale-Texten des Haupteditors. Bei externen Dateiänderungen den Manager schließen und erneut öffnen.
+5. **Gefilterte Texte als CSV…** erstellt eine Übersicht. **Quellhinweise…** zeigt Lese-/Strukturprobleme; betroffene Dateien sind für Bearbeitung gesperrt.
+
+Metadaten und Poolstruktur werden nicht verändert. Neue Motive, Löschen/Reihenfolge und Änderungen von Künstler/Titel sind noch nicht Bestandteil dieses Editors. Es werden nur erkennbare Literalquellen vor dem Lua-Programmteil betrachtet; keine Lua-Ausführung, keine Prüfung der tatsächlichen Ausgabe oder Auswahlwahrscheinlichkeit. Die Ingame-Aktivierung und Zufallswahrscheinlichkeit bleiben im jeweiligen AddOn; der Manager nimmt keine Einstellung am WoW-Client vor. Änderungen für eine Installation separat wie gewohnt versionieren und deployen.

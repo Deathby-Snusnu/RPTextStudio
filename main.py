@@ -21,6 +21,7 @@ try:
     from workflow_wizard import WorkflowWizard, prerequisites
     from text_inventory_dialog import InventoryDialog
     from text_quality_dialog import QualityDialog
+    from music_manager_dialog import MusicManagerDialog
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
     from PySide6.QtCore import Qt
@@ -189,6 +190,7 @@ class Studio(QMainWindow):
         add(project_menu,'Zauber-Manager…',self.open_spell_manager)
         add(project_menu,'Textinventur…',self.open_text_inventory)
         add(project_menu,'Textqualität / Sprachparität…',self.open_text_quality)
+        add(project_menu,'MusicRP-Verwaltung…',self.open_music_manager)
         add(project_menu,'Rassen-/Klassen-Manager…',self.open_race_class_manager)
         add(project_menu,'Projekt prüfen',self.validate_all,'F7')
         project_menu.addSeparator()
@@ -907,6 +909,12 @@ class Studio(QMainWindow):
             registry_error = f"Registry konnte nicht gelesen werden: {exc}"
         inventory = build_inventory(self.files, families, self.changes)
         InventoryDialog(inventory, self, self.load_error_count, registry_error).exec()
+
+    def open_music_manager(self):
+        if self.root is None:
+            QMessageBox.information(self, 'MusicRP', 'Bitte zuerst einen Projektordner öffnen.')
+            return
+        MusicManagerDialog(self.root, self).exec()
 
     def open_text_quality(self):
         if not self.root or not self.files:

@@ -53,17 +53,19 @@ jobs:
       - name: Build source-identified EXE and installer
         shell: cmd
         run: build_installer.bat < NUL
-      - name: Test inventory and quality dialogs with installed Qt
+      - name: Test inventory, quality and MusicRP dialogs with installed Qt
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          .\.venv\Scripts\python.exe -c "from text_inventory_dialog import InventoryDialog; from text_quality_dialog import QualityDialog"
+          .\.venv\Scripts\python.exe -c "from text_inventory_dialog import InventoryDialog; from text_quality_dialog import QualityDialog; from music_manager_dialog import MusicManagerDialog"
           if ($LASTEXITCODE -ne 0) { throw "Inventory dialog import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_text_inventory_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Inventory dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_text_quality_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Quality dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_music_manager_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "MusicRP dialog test failed" }
       - name: Verify build identity and package
         id: package
         shell: pwsh
