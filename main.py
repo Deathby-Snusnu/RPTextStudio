@@ -14,11 +14,13 @@ from source_index import association, source_index
 from spell_manager import candidate_keys, discover_commands, load_mappings, save_mappings, make_macro, canonical_spell_key, make_rp_command
 from spell_key_classification import classify_key
 from text_inventory import build_inventory
+from text_quality import build_quality_report
 from ai_translation import inspect_translation
 from spell_registry_import import load_registry as load_spell_registry, coverage as registry_coverage, registered_keys, visible_keys, export_macros
 try:
     from workflow_wizard import WorkflowWizard, prerequisites
     from text_inventory_dialog import InventoryDialog
+    from text_quality_dialog import QualityDialog
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
     from PySide6.QtCore import Qt
@@ -186,6 +188,7 @@ class Studio(QMainWindow):
         project_menu.addSeparator()
         add(project_menu,'Zauber-Manager…',self.open_spell_manager)
         add(project_menu,'Textinventur…',self.open_text_inventory)
+        add(project_menu,'Textqualität / Sprachparität…',self.open_text_quality)
         add(project_menu,'Rassen-/Klassen-Manager…',self.open_race_class_manager)
         add(project_menu,'Projekt prüfen',self.validate_all,'F7')
         project_menu.addSeparator()
@@ -904,6 +907,37 @@ class Studio(QMainWindow):
             registry_error = f"Registry konnte nicht gelesen werden: {exc}"
         inventory = build_inventory(self.files, families, self.changes)
         InventoryDialog(inventory, self, self.load_error_count, registry_error).exec()
+
+    def open_text_quality(self):
+        if not self.root or not self.files:
+            QMessageBox.information(self, 'Textqualität', 'Bitte zuerst einen Projektordner öffnen.')
+            return
+        report = build_quality_report(self.files, self.changes)
+        dlg = QualityDialog(report, self, self.load_error_count)
+        if dlg.exec() == QDialog.DialogCode.Accepted and dlg.chosen_source is not None:
+            self.open_quality_source(dlg.chosen_source)
+
+    def open_quality_source(self, location):
+        # Editor-only navigation: don't recreate or write any pool.
+        path, key = location.path, location.key
+        if path not in self.files or key not in self.files[path]:
+            QMessageBox.information(self, 'Textqualität', 'Fundstelle ist nicht mehr geladen.')
+            return
+        selectors = (self.addonfilter, self.language, self.kindfilter, self.racefilter, self.search)
+        previous = [widget.blockSignals(True) for widget in selectors]
+        try:
+            self.addonfilter.setCurrentText(location.addon)
+            self.language.setCurrentText(location.lang)
+            self.kindfilter.setCurrentIndex(0)
+            self.racefilter.setCurrentIndex(0)
+            self.search.clear()
+        finally:
+            for widget, blocked in zip(selectors, previous):
+                widget.blockSignals(blocked)
+        self.current = (path, key)
+        self.rebuild_tree()
+        if self.current == (path, key) and location.index is not None:
+            self.list.setCurrentRow(location.index)
 
     def open_spell_manager(self):
         if self.root is None:
