@@ -53,7 +53,7 @@ jobs:
       - name: Build source-identified EXE and installer
         shell: cmd
         run: build_installer.bat < NUL
-      - name: Test inventory, quality and MusicRP dialogs with installed Qt
+      - name: Test inventory, quality, MusicRP and update dialogs with installed Qt
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
@@ -66,6 +66,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Quality dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_music_manager_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "MusicRP dialog test failed" }
+          .\.venv\Scripts\python.exe -c "from user_addon_manager_gui import UserAddonManagerDialog"
+          if ($LASTEXITCODE -ne 0) { throw "Update manager import failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_batch_update_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Update dialog test failed" }
       - name: Verify build identity and package
         id: package
         shell: pwsh

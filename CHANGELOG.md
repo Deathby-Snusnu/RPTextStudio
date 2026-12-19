@@ -3,7 +3,11 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 1.9.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.0.0 (unveröffentlicht)
+
+Neue gemeinsame Update-Vorschau im Anwender-Modus: verfügbare Updates nach dem GitHub-Versionsvergleich mit einem Klick markieren; alle ausgewählten installierten AddOns im Hintergrund herunterladen und prüfen. Eine Übersicht zeigt lokale und GitHub-Version, neue und nachweislich unveränderte Originaldateien sowie das Ergebnis pro AddOn. Erst nach gemeinsamer Bestätigung werden konfliktfreie Pakete installiert. AddOns mit geschützten Dateien, geänderter/nicht verifizierter und zu ersetzender TOC, älterer GitHub-Version oder nicht vergleichbaren Versionen werden übersprungen; individuelle Prüfung und Erstinstallation bleiben separat verfügbar. Alle freigegebenen Pläne werden vor Installation erneut geprüft; bei Teilfehlern werden bereits abgeschlossene Updates nach Möglichkeit über ihre Sicherungen zurückgenommen. Unvollständige Wiederherstellung wird ausdrücklich gemeldet. Fortschritt und Sicherungspfade werden angezeigt; Versionsanzeigen werden beim Kanalwechsel zurückgesetzt. Keine Änderungen an SavedVariables oder Entwicklerquellen. WoW vor Installation schließen. Windows-Installer erhält Version 2.0.0 und Commit-ID; Live-Abnahme weiterhin erforderlich.
+
+## Historischer Quellstand: APP_VERSION 1.9.0 (unveröffentlicht)
 
 Neue **Projekt → MusicRP-Verwaltung…** im Entwicklereditor: neun Klassen, DE/EN/FR, Grundpools, table.insert-Ergänzungen, Hexer-Bonusmotive und separate nichtmusikalische CreativeVoices. Filter nach AddOn, Sprache, Quellart, Künstler und Freitext (Titel, Schlüssel, Motiv oder Text); Metadaten, Quellzeile, /say-/me-Vorschau, sichtbare Sprachanzahlen und CSV-Export mit Formelpräfix-Neutralisierung. Einzelne vorhandene RP-Textliterale können nach ausdrücklicher Bestätigung direkt geändert werden; exakte Quelldatei-Prüfung, eindeutige Sicherungskopie, atomarer Austausch und Wiederprüfung der Struktur. Platzhalter und Emote-Kennzeichnung bleiben unverändert. Metadaten sind schreibgeschützt. Unbekannte Datenstrukturen sperren die Datei für Änderungen. Keine automatische Übersetzung, kein Erstellen/Löschen von Motiven, keine Lua-Ausführung und keine Live- oder SavedVariables-Änderungen. Nutzer-Installer unverändert.
 
