@@ -44,7 +44,7 @@ docs/RPTextStudio/HANDBUCH.md. Weitere Hinweise enthält die README des
 4. Entwicklungsstand wählen. Stabile Releases funktionieren nur, wenn im
    jeweiligen AddOn-Repository ein veröffentlichtes Release mit passender TOC
    existiert.
-5. Installierte AddOns markieren und Ausgewählte AddOns aktualisieren…
+5. Installierte AddOns markieren und Einzeln aktualisieren…
    wählen. Auch bei gleicher Versionsnummer ist eine Reparatur möglich.
 6. In der Vorschau werden neue Dateien, nachweislich unveränderte Originale
    sowie lokal geänderte oder nicht verifizierte Dateien unterschieden.
@@ -128,3 +128,16 @@ Neue schreibgeschützte **Projekt → Textqualität / Sprachparität…** für a
 5. **Gefilterte Texte als CSV…** erstellt eine Übersicht. **Quellhinweise…** zeigt Lese-/Strukturprobleme; betroffene Dateien sind für Bearbeitung gesperrt.
 
 Metadaten und Poolstruktur werden nicht verändert. Neue Motive, Löschen/Reihenfolge und Änderungen von Künstler/Titel sind noch nicht Bestandteil dieses Editors. Es werden nur erkennbare Literalquellen vor dem Lua-Programmteil betrachtet; keine Lua-Ausführung, keine Prüfung der tatsächlichen Ausgabe oder Auswahlwahrscheinlichkeit. Die Ingame-Aktivierung und Zufallswahrscheinlichkeit bleiben im jeweiligen AddOn; der Manager nimmt keine Einstellung am WoW-Client vor. Änderungen für eine Installation separat wie gewohnt versionieren und deployen.
+
+## Gemeinsame Updates (ab 2.0.0)
+
+1. WoW vollständig schließen und im Anwender-Modus Client, Interface-Profil und GitHub-Kanal wählen.
+2. **GitHub-Versionen prüfen** und **Verfügbare Updates markieren** wählen. Alternativ installierte AddOns manuell mehrfach markieren, auch für eine Reparatur bei gleicher Version.
+3. **Gemeinsam aktualisieren…** lädt die ausgewählten Pakete im Hintergrund in einen temporären Ordner. Wenn ein Download oder eine Prüfung fehlschlägt, wird nichts installiert.
+4. Die gemeinsame Vorschau zeigt lokale und GitHub-Version, neue Dateien, nachweislich unveränderte Originaldateien und das Ergebnis jedes AddOns. Tooltips zeigen Commit, TOC-Änderung und geschützte Dateien.
+5. Nur die als aktualisierbar ausgewiesenen AddOns werden nach ausdrücklicher Bestätigung geändert. Schließen ohne Änderungen verwirft die temporären Pakete.
+6. Lokal neuere AddOns werden nicht zurückgestuft. Geschützte Dateien und eine geänderte oder nicht verifizierte TOC, die ersetzt werden müsste, sperren das gesamte betroffene AddOn für das gemeinsame Update. Bei der erstmaligen Aktualisierung manuell installierter AddOns kann deshalb **Einzeln aktualisieren…** nötig sein. Eigene Inhalte dabei bewusst zusammenführen oder nach Backup einzeln freigeben.
+7. Unmittelbar vor den Änderungen werden alle freigegebenen Pläne erneut geprüft. Bei späterem Fehler versucht RPTextStudio, bereits abgeschlossene Updates in umgekehrter Reihenfolge zurückzunehmen. Eine unvollständige Wiederherstellung wird mit Sicherungspfaden gemeldet; Sicherungen nicht löschen. Keine Garantie gegen Stromausfall oder gleichzeitige externe Schreibzugriffe.
+8. Das Ergebnis enthält die Anzahl aktualisierter und unveränderter AddOns sowie die Pfade der Sicherungen. WoW erst danach starten, Funktion prüfen. AddOns ohne Aktualisierung können anschließend individuell geprüft werden.
+
+Erstinstallation, Einzelprüfung und bestehende manuelle Backup-Wiederherstellung bleiben erhalten. SavedVariables unter WTF werden nicht verändert. Ein passendes Interface-Profil garantiert weiterhin keine API-Kompatibilität.
