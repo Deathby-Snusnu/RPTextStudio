@@ -3,7 +3,19 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.0.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.1.0 (unveröffentlicht)
+
+- Schreibgeschützte Charakterverwaltung im Anwender-Modus: Erkennung im
+  gewählten Client unter WTF/Account, getrennt nach Account, Realm und Charakter.
+- Persönliche Textpools in zehn RP-AddOns, getrennt nach AddOn, Locale,
+  Schlüssel und Kontext; sprachunabhängiger Altbestand bleibt sichtbar.
+- Such- und Sprachfilter, reine Textvorschau, erneutes Einlesen.
+- Konservativer Lua-Literalparser ohne Lua-Ausführung, Größen- und Pfadgrenzen,
+  Ablehnung verlinkter Pfade und Diagnose bei unbekannten Formaten.
+- Offline-Tests für Isolation, Dateierhalt und Parser, Qt-Offscreen-Test im
+  Windows-Workflow. Keine Bearbeitung oder Änderung von SavedVariables.
+
+## Historischer Quellstand: APP_VERSION 2.0.0 (unveröffentlicht)
 
 Neue gemeinsame Update-Vorschau im Anwender-Modus: verfügbare Updates nach dem GitHub-Versionsvergleich mit einem Klick markieren; alle ausgewählten installierten AddOns im Hintergrund herunterladen und prüfen. Eine Übersicht zeigt lokale und GitHub-Version, neue und nachweislich unveränderte Originaldateien sowie das Ergebnis pro AddOn. Erst nach gemeinsamer Bestätigung werden konfliktfreie Pakete installiert. AddOns mit geschützten Dateien, geänderter/nicht verifizierter und zu ersetzender TOC, älterer GitHub-Version oder nicht vergleichbaren Versionen werden übersprungen; individuelle Prüfung und Erstinstallation bleiben separat verfügbar. Alle freigegebenen Pläne werden vor Installation erneut geprüft; bei Teilfehlern werden bereits abgeschlossene Updates nach Möglichkeit über ihre Sicherungen zurückgenommen. Unvollständige Wiederherstellung wird ausdrücklich gemeldet. Fortschritt und Sicherungspfade werden angezeigt; Versionsanzeigen werden beim Kanalwechsel zurückgesetzt. Keine Änderungen an SavedVariables oder Entwicklerquellen. WoW vor Installation schließen. Windows-Installer erhält Version 2.0.0 und Commit-ID; Live-Abnahme weiterhin erforderlich.
 

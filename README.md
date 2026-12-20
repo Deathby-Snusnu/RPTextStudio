@@ -1,6 +1,23 @@
 # Readme
 
-## RPTextStudio 2.0.0 (Quellstand): Gemeinsame [AddOn-Updates](HANDBUCH.md#gemeinsame-updates-ab-200)
+## RPTextStudio 2.1.0 (Quellstand): Persönliche RP-Texte pro Charakter
+
+Im Anwender-Modus unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen
+sich die Charaktere des ausgewählten WoW-Clients nach Account, Realm und Name
+unterscheiden. Die Ansicht zeigt die gespeicherten persönlichen Textpools von
+RPChatMod und allen neun Klassen-AddOns getrennt nach AddOn, Textschlüssel,
+Sprache (deDE/enUS/frFR bzw. sprachunabhängig) und Kontext (direkt, ziel, gruppe).
+Text- und Schlüsselsuche sowie eine Vorschau der gespeicherten Zeilen sind
+enthalten. Nach Logout oder /reload im Spiel kann der Stand neu eingelesen werden.
+
+**Schreibgeschützter erster Schritt:** Lua wird nicht ausgeführt. Nur unterstützte
+literale SavedVariables-Dateien des gewählten Charakters werden gelesen.
+Es werden weder Dateien verändert noch RP-Texte in den Spielchat gesendet.
+Unbekannte oder nicht eindeutig auswertbare Formate werden gemeldet.
+Bearbeitung, Import/Export und Sicherungsstrategie folgen separat.
+Siehe [Handbuch](HANDBUCH.md#persönliche-rp-texte-ab-210).
+
+## Historisch: RPTextStudio 2.0.0 (Quellstand): Gemeinsame [AddOn-Updates](HANDBUCH.md#gemeinsame-updates-ab-200)
 
 Neue gemeinsame Update-Vorschau im Anwender-Modus: verfügbare Updates nach dem GitHub-Versionsvergleich mit einem Klick markieren; alle ausgewählten installierten AddOns im Hintergrund herunterladen und prüfen. Eine Übersicht zeigt lokale und GitHub-Version, neue und nachweislich unveränderte Originaldateien sowie das Ergebnis pro AddOn. Erst nach gemeinsamer Bestätigung werden konfliktfreie Pakete installiert. AddOns mit geschützten Dateien, geänderter/nicht verifizierter und zu ersetzender TOC, älterer GitHub-Version oder nicht vergleichbaren Versionen werden übersprungen; individuelle Prüfung und Erstinstallation bleiben separat verfügbar. Alle freigegebenen Pläne werden vor Installation erneut geprüft; bei Teilfehlern werden bereits abgeschlossene Updates nach Möglichkeit über ihre Sicherungen zurückgenommen. Unvollständige Wiederherstellung wird ausdrücklich gemeldet. Fortschritt und Sicherungspfade werden angezeigt; Versionsanzeigen werden beim Kanalwechsel zurückgesetzt. Keine Änderungen an SavedVariables oder Entwicklerquellen. WoW vor Installation schließen. Windows-Installer erhält Version 2.0.0 und Commit-ID; Live-Abnahme weiterhin erforderlich.
 
