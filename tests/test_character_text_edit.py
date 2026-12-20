@@ -1,13 +1,16 @@
 """Regression tests for the surgical, reviewed SavedVariables edit path."""
+import codecs
 from dataclasses import replace
+import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from character_texts import CharacterDataError, discover_characters, read_personal_texts
 from character_text_edit import (
-    _check_process_rows, apply_edit, prepare_edit, suggest_keys, validate_entries, validate_key,
+    _check_process_rows, apply_edit, assert_wow_closed, prepare_edit, suggest_keys, validate_entries, validate_key,
 )
 
 ADDON = "JaegerRP"
@@ -226,6 +229,66 @@ class EditTests(unittest.TestCase):
         for rows in ([], [["INFO: no processes"]], [["WoW-Forever.exe", "100", "Console", "1", "1 K"]]):
             with self.assertRaises(CharacterDataError):
                 _check_process_rows(rows)
+
+    def test_process_guard_runs_tasklist_and_allows_save(self):
+        if os.name != "nt":
+            lookup = lambda name: codecs.lookup("cp437") if name == "oem" else None
+            codecs.register(lookup)
+            self.addCleanup(codecs.unregister, lookup)
+        output = b'"explorer.exe","100","Console","1","1,234 K"\r\n"caf\x82.exe","101","Console","1","42 K"\r\n'
+        result = subprocess.CompletedProcess([], 0, stdout=output)
+        with patch("character_text_edit.os", wraps=os) as windows_os, \
+             patch("character_text_edit.hidden_subprocess_kwargs", return_value={"creationflags": 123}), \
+             patch("character_text_edit.subprocess.run", return_value=result) as run:
+            windows_os.name = "nt"
+            windows_os.environ = {"SystemRoot": str(self.root)}
+            windows_os.O_CREAT, windows_os.O_EXCL, windows_os.O_WRONLY = os.O_CREAT, os.O_EXCL, os.O_WRONLY
+            assert_wow_closed()
+            plan = self.plan(("Neu",))
+            backup = apply_edit(plan, confirmed_closed=True)
+        self.assertEqual(run.call_count, 3)
+        run.assert_called_with(
+            [str(self.root / "System32" / "tasklist.exe"), "/FO", "CSV", "/NH"],
+            capture_output=True, timeout=10, check=True, creationflags=123,
+        )
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertEqual(self.path.read_bytes(), plan.updated)
+
+    def test_process_guard_errors_block_save(self):
+        if os.name != "nt":
+            lookup = lambda name: codecs.lookup("cp437") if name == "oem" else None
+            codecs.register(lookup)
+            self.addCleanup(codecs.unregister, lookup)
+        valid = subprocess.CompletedProcess([], 0, stdout=b'"explorer.exe","100","Console","1","42 K"\r\n')
+        cases = (
+            ("running", subprocess.CompletedProcess([], 0, stdout=b'"WoW-64.exe","100","Console","1","42 K"\r\n'), "WoW läuft"),
+            ("timeout", subprocess.TimeoutExpired("tasklist", 10), "konnte nicht geprüft"),
+            ("process error", subprocess.CalledProcessError(1, "tasklist"), "konnte nicht geprüft"),
+            ("os error", OSError("tasklist unavailable"), "konnte nicht geprüft"),
+            ("malformed csv", subprocess.CompletedProcess([], 0, stdout=b'"unterminated'), "konnte nicht geprüft"),
+            ("invalid rows", subprocess.CompletedProcess([], 0, stdout=b'"explorer.exe","not-a-pid"\r\n'), "nicht eindeutig"),
+        )
+        for label, failure, message in cases:
+            for fail_on_second_check in (False, True):
+                with self.subTest(case=label, second_check=fail_on_second_check):
+                    plan = self.plan(("Neu",))
+                    results = [valid, failure] if fail_on_second_check else [failure]
+                    with patch("character_text_edit.os", wraps=os) as windows_os, \
+                         patch("character_text_edit.hidden_subprocess_kwargs", return_value={}), \
+                         patch("character_text_edit.subprocess.run", side_effect=results) as run, \
+                         self.assertRaisesRegex(CharacterDataError, message):
+                        windows_os.name = "nt"
+                        windows_os.O_CREAT, windows_os.O_EXCL, windows_os.O_WRONLY = os.O_CREAT, os.O_EXCL, os.O_WRONLY
+                        apply_edit(plan, confirmed_closed=True)
+                    self.assertEqual(run.call_count, len(results))
+                    self.assertEqual(self.path.read_bytes(), BASE)
+                    self.assertFalse(list(self.path.parent.glob("*.tmp")))
+                    self.assertFalse(list(self.path.parent.glob("*.lock")))
+                    backups = list(self.path.parent.glob("*.bak"))
+                    self.assertEqual(len(backups), int(fail_on_second_check))
+                    for backup in backups:
+                        self.assertEqual(backup.read_bytes(), BASE)
+                        backup.unlink()
 
 
 if __name__ == "__main__":
