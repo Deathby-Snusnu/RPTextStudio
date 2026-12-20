@@ -79,7 +79,7 @@ def validate_entries(addon: str, context: str, entries: tuple[str, ...]) -> None
         def fail(reason):
             raise CharacterDataError(f"Zeile {i}: {reason}")
         if (not isinstance(line, str) or not line.strip() or
-                any(ord(c) < 32 or ord(c) == 127 for c in line) or "|" in line):
+                any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in line) or "|" in line):
             fail("Leere Texte, Steuerzeichen und WoW-Formatcodes sind nicht erlaubt.")
         first, last = line.startswith("*"), line.endswith("*")
         if first != last:
