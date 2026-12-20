@@ -31,6 +31,12 @@ class TransferDialogTests(unittest.TestCase):
             incoming.write_bytes(export_bundle(
                 b'JaegerRP_CharacterDB = { personalTextsByLocale = {deDE = {HUNTERS_MARK = {"Neu"}}, frFR = {HUNTERS_MARK = {"Salut"}}}}',
                 "JaegerRP"))
+            warnings = []
+            self.enterContext(patch(
+                "character_texts_dialog.QMessageBox.warning",
+                side_effect=lambda _parent, _title, text: warnings.append(text),
+            ))
+            self.addCleanup(self.assertEqual, warnings, [])
             dlg = CharacterTextsDialog(root)
             try:
                 dlg.addon.setCurrentText("JaegerRP")
