@@ -344,6 +344,13 @@ def _plan_restore(character, addon, snapshot, name, backup):
     else:
         new.pop(BRANCH, None)
     updated = _patched_bytes(snapshot, source, parser, old, new, addon)
+    if updated != snapshot:
+        try:
+            _validate_bundle(Bundle(addon, before))
+        except CharacterDataError as exc:
+            raise CharacterDataError(
+                f"Wiederherstellung gesperrt: Neue Sicherung wäre nicht wiederherstellbar: {exc}"
+            ) from exc
     return TransferPlan(character, addon, snapshot, updated, "restore", before, after,
                         backup_name=name, backup_raw=backup)
 
