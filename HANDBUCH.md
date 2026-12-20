@@ -1,3 +1,28 @@
+## Persönliche RP-Texte ab 2.1.0
+
+1. RPTextStudio im Anwender-Modus öffnen und den gewünschten WoW-Client
+   in der AddOn-Verwaltung auswählen.
+2. **Persönliche RP-Texte…** öffnen und Account, Realm und Charakter über
+   die Charakterauswahl eindeutig bestimmen.
+3. Das gewünschte AddOn auswählen. Die Ansicht liest ausschließlich die
+   entsprechende Datei im Charakterordner `WTF/Account/<Account>/<Realm>/<Charakter>/SavedVariables`.
+   Account-weite Daten werden nicht herangezogen.
+4. Über Sprache oder Textschlüssel filtern und eine Zeile auswählen.
+   Die Vorschau zeigt die gespeicherten RP-Texte einschließlich Platzhaltern
+   und Emote-Markierungen. Sie simuliert nicht die tatsächlich ausgewählte
+   Laufzeitzeile oder die Standardpools.
+5. Nach Logout, /reload oder Beenden von WoW erneut einlesen.
+
+`sprachunabhängig` bezeichnet den bisherigen `personalTexts`-Bestand.
+`deDE`, `enUS` und `frFR` stammen aus `personalTextsByLocale`.
+Eine fehlende Datei ist normal, wenn das AddOn noch keine persönlichen
+SavedVariables angelegt hat. Ist die Datei vorhanden, aber nicht auswertbar,
+zeigt die Anwendung einen Hinweis statt einer vermeintlich leeren Sammlung.
+
+Die Ansicht ist bewusst schreibgeschützt. Lua wird nicht ausgeführt.
+Bearbeitung, Dateiimport/-export und Backups sind in dieser Ausbaustufe
+noch nicht enthalten. Ein Praxistest mit einem echten WoW-Client steht aus.
+
 ## RPTextStudio 1.6.1: Magier-Zauberaudit
 
 Ergebnis des Magier-Zauberaudits: `DETECT_MAGIC` und `FROST_BLAST` sind historisch/entfernt; `FELFIRE` und `PORTAL_DALARAN` haben keinen bestätigten Spieler-Lernweg. Diese vier Textschlüssel bleiben sicht- und als „Nur RP kopieren“ verwendbar, /cast-Erstellung und -Export sind gesperrt. `PORTAL`, `TELEPORT` und `CREATE_MANA_GEM` sind Sammelpools; bereits vorhandene manuelle Zuordnungen bleiben kompatibel, konkrete Orts-/Edelsteinzauber sind vorzuziehen. `ARCANE_WRATH` ist ein aktives Talent, `COMPREHEND_SCROLL` eine aktive Hilfsfähigkeit. Kuh-Verwandlung ist im Datensatz, der Lernweg aber noch nicht live bestätigt. Schwein und Schildkröte werden getrennt über die lokale Registry erkannt. Keine automatische Migration von gespeicherten Zuordnungen. CI-Fixtures: RPChatMod 0.7.3 (1.516 IDs) und MagierRP 0.2.1 (61 registrierte Familien mit DE/EN/FR-Basispools). Die Client-Zaubernamen und Ingame-Erlernbarkeit bleiben manuell zu prüfen.

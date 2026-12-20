@@ -70,6 +70,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Update manager import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_batch_update_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Update dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character SavedVariables test failed" }
+          .\.venv\Scripts\python.exe -c "from character_texts_dialog import CharacterTextsDialog"
+          if ($LASTEXITCODE -ne 0) { throw "Character dialog import failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character dialog test failed" }
       - name: Verify build identity and package
         id: package
         shell: pwsh

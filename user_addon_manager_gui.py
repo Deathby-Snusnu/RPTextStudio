@@ -106,6 +106,10 @@ class UserAddonManagerDialog(QDialog):
         self.toc_button = QPushButton("TOC-Vorschau…")
         self.toc_button.clicked.connect(self.preview_selected_toc)
         top.addWidget(self.toc_button)
+        self.character_texts_button = QPushButton("Persönliche RP-Texte…")
+        self.character_texts_button.setEnabled(False)
+        self.character_texts_button.clicked.connect(self.open_character_texts)
+        top.addWidget(self.character_texts_button)
         layout.addLayout(top)
 
         self.table = QTableWidget(0, 5)
@@ -169,6 +173,7 @@ class UserAddonManagerDialog(QDialog):
         self.github_budget.setText("GitHub API: %s verbleibend | Cache: %d | Pause: %ds" % (quota, state["cached"], state["blocked_seconds"]))
         self.find_button.setEnabled(not busy)
         self.profile_button.setEnabled(not busy and self.current_target() is not None)
+        self.character_texts_button.setEnabled(not busy and self.current_target() is not None)
         self.toc_button.setEnabled(not busy and self.current_target() is not None and
                                    0 <= self.table.currentRow() < self.table.rowCount())
         self.installations.setEnabled(not busy)
@@ -305,6 +310,13 @@ class UserAddonManagerDialog(QDialog):
     def current_target(self):
         index = self.installations.currentIndex()
         return self.candidates[index].addons_path if 0 <= index < len(self.candidates) else None
+
+    def open_character_texts(self):
+        index = self.installations.currentIndex()
+        if self.thread is not None or not 0 <= index < len(self.candidates):
+            return
+        from character_texts_dialog import CharacterTextsDialog
+        CharacterTextsDialog(self.candidates[index].client_root, self).exec()
 
     def edit_client_profile(self):
         target = self.current_target()
