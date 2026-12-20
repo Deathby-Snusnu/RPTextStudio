@@ -275,7 +275,8 @@ class CharacterTextsDialog(QDialog):
             raw = export_bundle(self.snapshot, addon)
             path, _ = QFileDialog.getSaveFileName(
                 self, "Lokalisierte persönliche Sammlung exportieren",
-                addon + "-personal.json", "RP-Sammlung (*.json)")
+                addon + "-personal.json", "RP-Sammlung (*.json)",
+                options=QFileDialog.Option.DontConfirmOverwrite)
             if not path:
                 return
             write_bundle(Path(path), raw)

@@ -167,9 +167,13 @@ def _remove(field):
 
 
 def _patch_source(source, patches):
-    for start, end, value in sorted(patches, key=lambda p: (p[0], p[1]), reverse=True):
-        source = source[:start] + value + source[end:]
-    return source
+    parts = []
+    cursor = 0
+    for start, end, value in sorted(patches, key=lambda p: (p[0], p[1])):
+        parts.extend((source[cursor:start], value))
+        cursor = end
+    parts.append(source[cursor:])
+    return "".join(parts)
 
 
 def _prepare(character, addon, locale, key, context, snapshot, entries, *, create_only=False):

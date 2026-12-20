@@ -125,7 +125,9 @@ def parse_bundle(raw: bytes) -> Bundle:
         raise CharacterDataError("Importdatei ist zu groß.")
     try:
         data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique_pairs)
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+    except CharacterDataError:
+        raise
+    except (ValueError, RecursionError) as exc:
         raise CharacterDataError("Ungültige JSON-Sammlung.") from exc
     if (type(data) is not dict or set(data) != {"schema", "addon", "pools"}
             or type(data["schema"]) is not int or data["schema"] != SCHEMA
