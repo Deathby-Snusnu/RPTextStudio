@@ -43,8 +43,11 @@ def _preview_diff(original, updated, addon):
     name = addon + ".lua"
     diff = unified_diff(lines(original), lines(updated),
                         fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="")
-    return "\n".join(line.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-                     for line in diff)
+    visible_controls = {
+        code: f"\\u{code:04x}"
+        for code in (0x061C, 0x200E, 0x200F, *range(0x2028, 0x202F), *range(0x2066, 0x206A))
+    }
+    return "\n".join(line.translate(visible_controls) for line in diff)
 
 
 @dataclass(frozen=True)
