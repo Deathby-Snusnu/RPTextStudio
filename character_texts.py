@@ -265,6 +265,12 @@ def parse_personal_texts(source: str, addon: str) -> PersonalInventory:
         if not isinstance(table, dict):
             warnings.append(f"{locale}/{key}/{context}: kein Textpool.")
             return
+        unsupported_keys = [
+            k for k in table
+            if type(k) is not int and not (context == "direkt" and k in ("ziel", "gruppe"))
+        ]
+        if unsupported_keys:
+            warnings.append(f"{locale}/{key}/{context}: nicht unterstützte Textpool-Schlüssel ausgeblendet.")
         items = {k: v for k, v in table.items() if type(k) is int}
         if not items:
             return

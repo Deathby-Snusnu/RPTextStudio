@@ -141,8 +141,10 @@ class CharacterTextsDialog(QDialog):
         self.table.resizeColumnsToContents()
         total = len(self.inventory.pools)
         summary = f"{len(self.visible_pools)} von {total} persönlichen Textpools."
-        if not total:
+        if not total and not self.inventory.warnings:
             summary += " Keine persönlichen Texte in dieser Datei gespeichert."
+        elif not total:
+            summary += " Keine unterstützten persönlichen Textpools auswertbar."
         if self.inventory.warnings:
             summary += f" {len(self.inventory.warnings)} Hinweise: " + "; ".join(self.inventory.warnings[:3])
         self.status.setText(summary)
