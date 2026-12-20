@@ -3,7 +3,21 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.2.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.3.0 (unveröffentlicht)
+
+- Portabler, versionierter JSON-Export aller lokalisierten persönlichen Textpools
+  eines AddOns, ohne Charakter-, Account-, Realm- oder Pfadmetadaten.
+- Import in den explizit gewählten Charakter desselben AddOns, standardmäßig
+  fehlende Pools ergänzen, optional übereinstimmende Pools ersetzen.
+- Geführte selektive Wiederherstellung aus charakterbezogenen RPTextStudio-Backups:
+  nur persönliche Sprachsammlung zurücksetzen; aktuelle übrige Einstellungen
+  und sprachunabhängige Alttexte bleiben unverändert.
+- Validierung von Format, Schlüsseln, Sprachen und Texten; doppelter Schlüssel
+  oder unbekannte Struktur sperren die Übertragung. Exakte gemeinsame Vorschau,
+  Prozess-/Snapshot-Prüfung, Sicherung und atomare Einzeldatei-Transaktion.
+- Neue Backend- und Qt-Regressionstests, Handbuch und Windows-Workflow.
+
+## Historischer Quellstand: APP_VERSION 2.2.0 (unveröffentlicht)
 
 - Persönliche deDE/enUS/frFR-Textpools je Charakter anlegen, bearbeiten und löschen;
   vorhandene Schlüssel und unterstützte lokale SpellRegistry als Vorschläge.

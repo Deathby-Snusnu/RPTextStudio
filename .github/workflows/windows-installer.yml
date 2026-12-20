@@ -82,6 +82,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character edit dialog import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character edit dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_transfer.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character transfer safety test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_transfer_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character transfer dialog test failed" }
       - name: Verify build identity and package
         id: package
         shell: pwsh

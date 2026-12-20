@@ -1,3 +1,36 @@
+## Persönliche RP-Sammlungen ab 2.3.0
+
+- **Sammlung exportieren…** speichert alle lokalisierten Textpools des gewählten
+  AddOns in einer neuen UTF-8-JSON-Datei (deDE, enUS, frFR), unabhängig von den
+  Anzeige- und Suchfiltern. Der Export enthält keine Account-, Realm-, Charakter-
+  oder Pfadmetadaten; die Texte selbst können natürlich persönliche Namen enthalten.
+  Eine vorhandene Datei wird nicht überschrieben; bei Bedarf einen neuen Namen wählen.
+- **Sammlung importieren…**: zuerst den Zielcharakter und das gleiche AddOn auswählen,
+  dessen SavedVariables bereits existieren. JSON-Datei und Importmodus wählen.
+  **Nur fehlende Pools hinzufügen** ist der Standard: identische Sprach-/Schlüssel-/
+  Kontext-Koordinaten mit vorhandenen Texten werden übersprungen.
+  **Passende vorhandene Pools ersetzen** ändert nur die in der Sammlung enthaltenen
+  Koordinaten; nicht enthaltene Pools und andere Einstellungen bleiben erhalten.
+- **Sicherung wiederherstellen…**: aus den datierten RPTextStudio-Sicherungen im
+  gewählten Charakterordner auswählen. Nur `personalTextsByLocale` wird auf den
+  geprüften Sicherungsstand gebracht; seitdem neu angelegte persönliche Sprachpools
+  können entfernt werden. Andere aktuelle Einstellungen, `personalTexts` und weitere
+  Charaktere bleiben unberührt. Für jede Wiederherstellung entsteht eine neue Sicherung
+  des aktuellen Stands; die ausgewählte alte Sicherung bleibt erhalten.
+- Import und Wiederherstellung zeigen die genaue Änderung einschließlich neuer,
+  ersetzter, entfernter und übersprungener Pools. WoW vollständig beenden,
+  Bestätigung aktivieren und mit Sicherung speichern. Bei geändertem Dateistand
+  oder nicht prüfbarer Prozessliste wird abgebrochen.
+
+Das portable Format gilt jeweils für **ein AddOn**. Sprachen, Textschlüssel,
+Textkontexte und Zeilen werden validiert. Sprachunabhängiger Altbestand bleibt
+schreibgeschützt und ist nicht Teil des JSON-Exports. Unbekannte oder nicht
+eindeutig interpretierbare Datenformen werden nicht stillschweigend übergangen.
+Grenzen: 1 MiB pro Datei, höchstens 1.500 Pools und 100 Einträge pro importiertem
+Pool; die bisherigen Platzhalter- und Längenregeln gelten weiterhin.
+Die eigentliche Änderung von SavedVariables wird derzeit nur unter Windows
+unterstützt. Es erfolgt kein automatischer Chatversand.
+
 ## Persönliche RP-Texte bearbeiten ab 2.2.0
 
 1. Im Anwender-Modus den richtigen WoW-Client, Charakter und das gewünschte AddOn
@@ -25,8 +58,8 @@
 
 Die Sicherungsdatei `<AddOn>.lua.rptextstudio.<Zufall>.bak` enthält den vollständigen
 vorherigen Stand genau dieser SavedVariables-Datei. Der Pfad wird nach dem Speichern
-angezeigt. Eine geführte Wiederherstellung ist noch nicht enthalten: vorhandene Backups
-nicht blind über neuere Spieldaten kopieren. Eine nach einem Absturz verbliebene
+angezeigt. Ab 2.3.0 ist eine selektive Wiederherstellung persönlicher Sprachpools möglich;
+vorhandene Backups niemals blind über neuere Spieldaten kopieren. Eine nach einem Absturz verbliebene
 `.<AddOn>.lua.rptextstudio.lock` sperrt weitere Schreibzugriffe; erst nach Prüfung,
 dass keine RPTextStudio-Instanz mehr schreibt, manuell entfernen.
 
