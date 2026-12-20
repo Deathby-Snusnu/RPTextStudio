@@ -1,4 +1,4 @@
-"""Read-only inventory of literal, character-specific WoW SavedVariables.
+"""Literal inventory and source spans for character-specific WoW SavedVariables.
 
 Never executes Lua, reads account-wide SavedVariables, or writes game files.
 Unsupported serialization is reported instead of guessing at its contents.
@@ -150,11 +150,29 @@ def _decode(raw: str) -> str:
         raise CharacterDataError("Lua-String enthält ungültige UTF-8-Daten.") from exc
 
 
+@dataclass(frozen=True)
+class FieldSpan:
+    key: str | int
+    start: int
+    value_start: int
+    value_end: int
+    end: int
+
+
+@dataclass(frozen=True)
+class TableSpan:
+    opener_end: int
+    closer_start: int
+    fields: tuple[FieldSpan, ...]
+
+
 class _LiteralParser:
     """Parse only a single literal global assignment, with bounded recursion."""
 
-    def __init__(self, source):
+    def __init__(self, source, *, capture_spans=False):
         self.source = source
+        self.capture_spans = capture_spans
+        self.tables = {}
         try:
             self.tokens = lex(source)
         except ParseError as exc:
@@ -185,19 +203,19 @@ class _LiteralParser:
     def parse(self, expected):
         self.expect(expected)
         self.expect("=")
-        result = self.table(0)
+        result = self.table(0, ())
         if self.is_value(";"):
             self.pop()
         if self.peek() is not None:
             raise CharacterDataError("Weitere Lua-Anweisungen werden nicht unterstützt.")
         return result
 
-    def value(self, depth):
+    def value(self, depth, path=None):
         token = self.peek()
         if token is None:
             raise CharacterDataError("Unvollständiger Lua-Wert.")
         if token.value == "{":
-            return self.table(depth)
+            return self.table(depth, path)
         if token.kind == "string":
             return _decode(self.pop().value)
         if token.value in ("true", "false", "nil"):
@@ -216,16 +234,18 @@ class _LiteralParser:
             return ("number", raw)
         raise CharacterDataError("Nichtliteraler oder nicht unterstützter Lua-Wert.")
 
-    def table(self, depth):
+    def table(self, depth, path):
         if depth > MAX_DEPTH:
             raise CharacterDataError("Lua-Tabelle ist zu tief verschachtelt.")
-        self.expect("{")
+        opener = self.expect("{")
         result = {}
+        fields = []
         next_index = 1
         while not self.is_value("}"):
             token = self.peek()
             if token is None:
                 raise CharacterDataError("Nicht abgeschlossene Lua-Tabelle.")
+            start = token.start
             if self.is_value("["):
                 self.pop()
                 key = self.value(depth + 1)
@@ -242,12 +262,21 @@ class _LiteralParser:
                 next_index += 1
             if key in result:
                 raise CharacterDataError("Mehrdeutiger doppelter Lua-Tabellenschlüssel.")
-            result[key] = self.value(depth + 1)
+            value_token = self.peek()
+            if value_token is None:
+                raise CharacterDataError("Unvollständiger Lua-Wert.")
+            result[key] = self.value(depth + 1, None if path is None else path + (key,))
+            value_end = self.tokens[self.i - 1].end
+            end = value_end
             if self.is_value(",") or self.is_value(";"):
-                self.pop()
+                end = self.pop().end
             elif not self.is_value("}"):
                 raise CharacterDataError("Fehlendes Lua-Tabellen-Trennzeichen.")
-        self.expect("}")
+            if self.capture_spans and path is not None:
+                fields.append(FieldSpan(key, start, value_token.start, value_end, end))
+        closer = self.expect("}")
+        if self.capture_spans and path is not None:
+            self.tables[path] = TableSpan(opener.end, closer.start, tuple(fields))
         return result
 
 
@@ -312,27 +341,52 @@ def parse_personal_texts(source: str, addon: str) -> PersonalInventory:
                              tuple(warnings), True)
 
 
-def read_personal_texts(character: Character, addon: str) -> PersonalInventory:
-    """Read only one known character's explicitly supported AddOn file."""
+def personal_file(character: Character, addon: str) -> Path:
+    """Return only the selected character's existing, local SavedVariables path."""
     if addon not in ADDONS:
         raise CharacterDataError("Unbekanntes RP-AddOn.")
     for name in (character.account, character.realm, character.name):
-        if not name or Path(name).name != name or name in (".", "..") or "\\" in name or "/" in name:
+        if (not name or Path(name).name != name or name in (".", "..") or
+                "\\" in name or "/" in name or name.casefold() == "savedvariables"):
             raise CharacterDataError("Ungültiger Charakterordner.")
     folder = character.saved_variables
     if not _safe_path(folder, directory=True):
         raise CharacterDataError("Charakterspeicher nicht als lokaler Ordner lesbar.")
-    path = folder / (addon + ".lua")
-    if not path.exists() and not path.is_symlink():
-        return PersonalInventory((), (), False)
+    return folder / (addon + ".lua")
+
+
+def read_personal_bytes(character: Character, addon: str) -> bytes | None:
+    path = personal_file(character, addon)
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
     if not _safe_path(path, directory=False):
         raise CharacterDataError("SavedVariables-Datei ist nicht als lokale Datei lesbar.")
     with path.open("rb") as file:
         raw = file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise CharacterDataError("SavedVariables-Datei ist zu groß.")
+    return raw
+
+
+def decode_saved_variables(raw: bytes) -> str:
+    if len(raw) > MAX_BYTES:
+        raise CharacterDataError("SavedVariables-Datei ist zu groß.")
     try:
-        source = raw.decode("utf-8-sig")
+        return raw.decode("utf-8-sig")
     except UnicodeError as exc:
         raise CharacterDataError("SavedVariables-Datei ist kein UTF-8.") from exc
-    return parse_personal_texts(source, addon)
+
+
+def inventory_from_bytes(raw: bytes | None, addon: str) -> PersonalInventory:
+    if addon not in ADDONS:
+        raise CharacterDataError("Unbekanntes RP-AddOn.")
+    if raw is None:
+        return PersonalInventory((), (), False)
+    return parse_personal_texts(decode_saved_variables(raw), addon)
+
+
+def read_personal_texts(character: Character, addon: str) -> PersonalInventory:
+    """Read only one known character's explicitly supported AddOn file."""
+    return inventory_from_bytes(read_personal_bytes(character, addon), addon)

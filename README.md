@@ -1,6 +1,26 @@
 # Readme
 
-## RPTextStudio 2.1.0 (Quellstand): Persönliche RP-Texte pro Charakter
+## RPTextStudio 2.2.0 (Quellstand): Persönliche RP-Texte bearbeiten
+
+Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich persönliche
+Sprachpools des gewählten Charakters in deDE, enUS und frFR anlegen, bearbeiten
+und löschen. Die Auswahl unterscheidet weiterhin Client, Account, Realm,
+Charakter, AddOn, Textschlüssel und Kontext. Vorhandene Schlüssel und die
+unterstützte lokale SpellRegistry liefern Vorschläge; eigene Schlüssel werden
+syntaktisch geprüft, ohne ihre Verfügbarkeit im Spiel zu garantieren.
+
+Vor dem Speichern alle WoW-Clients vollständig schließen. Windows-Prozessprüfung,
+exakte Diff-Vorschau, Prüfung der unveränderten SavedVariables, eine eindeutige
+Sicherung und atomarer Dateiaustausch sind verpflichtend. Bearbeitet wird nur
+eine vorhandene charaktergebundene Datei; der sprachunabhängige Altbestand bleibt
+schreibgeschützt. Unbekannte oder nichtliterale Poolformen werden nicht
+überschrieben. Keine Lua-Ausführung, Migration, Änderung anderer Charaktere oder
+automatische Chat-Ausgabe. Siehe [Handbuch](HANDBUCH.md#persönliche-rp-texte-bearbeiten-ab-220).
+
+Import/Export und geführte Wiederherstellung folgen separat; Client-Praxistest
+steht noch aus.
+
+## Historisch: RPTextStudio 2.1.0 (Quellstand): Persönliche RP-Texte pro Charakter
 
 Im Anwender-Modus unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen
 sich die Charaktere des ausgewählten WoW-Clients nach Account, Realm und Name

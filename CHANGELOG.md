@@ -3,7 +3,21 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.1.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.2.0 (unveröffentlicht)
+
+- Persönliche deDE/enUS/frFR-Textpools je Charakter anlegen, bearbeiten und löschen;
+  vorhandene Schlüssel und unterstützte lokale SpellRegistry als Vorschläge.
+- Textvalidierung, reservierte Schlüssel, unterstützte Platzhalter und Emote-Regeln,
+  Warnung bei Platzhalteränderungen, exakte Diff-Vorschau vor der Freigabe.
+- Speichern nur in vorhandene lokale Charakter-SavedVariables unter Windows mit
+  bestätigtem Spielende, Prozessprüfung, Dateisperre, eindeutiger Sicherung,
+  unveränderter Vorschaugrundlage sowie atomarem Austausch.
+- Lua-Literalparser erfasst für gezielte Änderungen Quelltextpositionen;
+  vollständiger Vorher-Nachher-Datenvergleich, andere Einstellungen bleiben erhalten.
+- Offline- und Qt-Regressionstests; Import/Export und geführte Wiederherstellung
+  sind separate Ausbaustufen. Sprachunabhängige Alttexte bleiben schreibgeschützt.
+
+## Historischer Quellstand: APP_VERSION 2.1.0 (unveröffentlicht)
 
 - Schreibgeschützte Charakterverwaltung im Anwender-Modus: Erkennung im
   gewählten Client unter WTF/Account, getrennt nach Account, Realm und Charakter.

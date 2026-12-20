@@ -1,3 +1,40 @@
+## Persönliche RP-Texte bearbeiten ab 2.2.0
+
+1. Im Anwender-Modus den richtigen WoW-Client, Charakter und das gewünschte AddOn
+   auswählen. Sind noch keine SavedVariables vorhanden, zuerst mit aktiviertem
+   AddOn einloggen und den Client beenden. Keine fremden Dateien anlegen.
+2. **Textpool anlegen…** für einen neuen Sprachpool oder eine vorhandene Zeile
+   auswählen und **Textpool bearbeiten…** bzw. **Textpool löschen…** verwenden.
+   Sprache, Schlüssel und Kontext bestehender Pools bleiben fest. Die Sprache
+   `sprachunabhängig` (Altbestand) ist weiterhin schreibgeschützt.
+3. Pro Zeile einen RP-Text eingeben. `%s` ist der Zielname (nicht in
+   Gruppentexten), `%%` ein Prozentzeichen, `%p` ist nur für HexerRP bestätigt.
+   Emotes mit `*Text*` sind für Klassen-AddOns möglich, nicht in RPChatMod.
+   Leere Zeilen, Slash-Befehle, Steuerzeichen, Formatcodes und überlange Texte
+   werden abgelehnt. Texte mit Platzhaltern können zur Laufzeit länger werden.
+   Die Registry ist eine optionale Schlüsselquelle, keine Zusage der Erlernbarkeit
+   oder Abrufbarkeit; eigene Schlüssel müssen im Client geprüft werden.
+4. Die Diff-Vorschau zeigt die genaue Änderung und warnt bei geänderten
+   Platzhalteranzahlen. **Alle WoW-Clients vollständig beenden** (nicht nur
+   /reload) und die Bestätigung aktivieren. Dann **Mit Sicherung speichern**.
+5. Die Anwendung prüft die Prozessliste unter Windows, vergleicht den aktuellen
+   Dateistand mit der Vorschau, legt eine einmalige Sicherung neben der
+   Charakterdatei an und ersetzt nur die geprüfte Datei atomar. Bei unbekannter
+   Prozessliste, fehlerhafter Datei oder zwischenzeitlichen Änderungen wird
+   abgebrochen. WoW erst nach abgeschlossenem Speichern neu starten.
+
+Die Sicherungsdatei `<AddOn>.lua.rptextstudio.<Zufall>.bak` enthält den vollständigen
+vorherigen Stand genau dieser SavedVariables-Datei. Der Pfad wird nach dem Speichern
+angezeigt. Eine geführte Wiederherstellung ist noch nicht enthalten: vorhandene Backups
+nicht blind über neuere Spieldaten kopieren. Eine nach einem Absturz verbliebene
+`.<AddOn>.lua.rptextstudio.lock` sperrt weitere Schreibzugriffe; erst nach Prüfung,
+dass keine RPTextStudio-Instanz mehr schreibt, manuell entfernen.
+
+Nur lokalisierte persönliche Pools werden geändert. Es wird keine Lua-Anweisung
+ausgeführt. Die Bearbeitung ist auf Windows beschränkt; unbekannte Poolformen
+bleiben unberührt. Account-weite Dateien und Dateien anderer Charaktere werden
+nicht geändert. Import/Export und geführte Wiederherstellung folgen separat.
+
 ## Persönliche RP-Texte ab 2.1.0
 
 1. RPTextStudio im Anwender-Modus öffnen und den gewünschten WoW-Client

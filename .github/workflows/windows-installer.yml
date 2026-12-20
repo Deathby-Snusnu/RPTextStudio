@@ -76,6 +76,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character dialog import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character edit safety test failed" }
+          .\.venv\Scripts\python.exe -c "from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog"
+          if ($LASTEXITCODE -ne 0) { throw "Character edit dialog import failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character edit dialog test failed" }
       - name: Verify build identity and package
         id: package
         shell: pwsh
