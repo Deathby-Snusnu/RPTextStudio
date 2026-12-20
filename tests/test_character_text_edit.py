@@ -1,0 +1,232 @@
+"""Regression tests for the surgical, reviewed SavedVariables edit path."""
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from character_texts import CharacterDataError, discover_characters, read_personal_texts
+from character_text_edit import (
+    _check_process_rows, apply_edit, prepare_edit, suggest_keys, validate_entries, validate_key,
+)
+
+ADDON = "JaegerRP"
+KEY = "HUNTERS_MARK"
+BASE = (
+    '-- user settings\r\n'
+    'JaegerRP_CharacterDB = {\r\n'
+    '  ["outputLanguage"] = "deDE", -- keep exactly\r\n'
+    '  ["personalTexts"] = { ["HUNTERS_MARK"] = { "Legacy" } },\r\n'
+    '  ["personalTextsByLocale"] = {\r\n'
+    '    ["deDE"] = { ["HUNTERS_MARK"] = { [1]="Alt", ["ziel"] = {"Ziel %s"}, '
+    '[2]="Alt2", ["gruppe"] = {"Gruppe"} }, ["PET_ATTACK"] = {"Nicht ändern"} },\r\n'
+    '    ["enUS"] = { ["HUNTERS_MARK"] = { "Hello" } },\r\n'
+    '  },\r\n'
+    '  ["musicChance"] = 0.125e-1,\r\n'
+    '}\r\n'
+).encode("utf-8")
+BASE = b"\xef\xbb\xbf" + BASE
+
+
+class EditTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for name in ("Biergar", "Ragna"):
+            folder = self.root / "WTF" / "Account" / "A" / "Realm" / name / "SavedVariables"
+            folder.mkdir(parents=True)
+            (folder / (ADDON + ".lua")).write_bytes(BASE)
+        self.char, self.other = discover_characters(self.root)
+        self.path = self.char.saved_variables / (ADDON + ".lua")
+        self.other_path = self.other.saved_variables / (ADDON + ".lua")
+
+    def plan(self, entries, *, locale="deDE", key=KEY, context="direkt",
+             snapshot=None, create_only=False):
+        if snapshot is None:
+            snapshot = self.path.read_bytes()
+        return prepare_edit(self.char, ADDON, locale, key, context, snapshot,
+                            entries, create_only=create_only)
+
+    def test_patch_direct_pool_only_preserves_other_sources(self):
+        plan = self.plan(("Neu %s", "*zieht den Bogen.*"))
+        self.assertEqual(self.path.read_bytes(), BASE)
+        self.assertEqual(plan.before, ("Alt", "Alt2"))
+        self.assertTrue(plan.placeholder_changed)
+        self.assertIn('Neu %s', plan.diff())
+        self.assertTrue(plan.updated.startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(plan.updated.count(b"\r\n"), BASE.count(b"\r\n"))
+        for keep in (
+            b'["outputLanguage"] = "deDE", -- keep exactly',
+            b'["personalTexts"] = { ["HUNTERS_MARK"] = { "Legacy" } }',
+            b'["ziel"] = {"Ziel %s"}', b'["gruppe"] = {"Gruppe"}',
+            b'["PET_ATTACK"] = {"Nicht \xc3\xa4ndern"}',
+            b'["enUS"] = { ["HUNTERS_MARK"] = { "Hello" } }',
+            b'["musicChance"] = 0.125e-1',
+        ):
+            self.assertIn(keep, plan.updated)
+        with patch("character_text_edit.assert_wow_closed") as closed:
+            backup = apply_edit(plan, confirmed_closed=True)
+        self.assertGreaterEqual(closed.call_count, 2)
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertEqual(self.path.read_bytes(), plan.updated)
+        self.assertEqual(self.other_path.read_bytes(), BASE)
+        pools = {(p.locale, p.key, p.context): p.entries for p in read_personal_texts(self.char, ADDON).pools}
+        self.assertEqual(pools["deDE", KEY, "direkt"], ("Neu %s", "*zieht den Bogen.*"))
+        self.assertEqual(pools["deDE", KEY, "ziel"], ("Ziel %s",))
+        self.assertEqual(pools["enUS", KEY, "direkt"], ("Hello",))
+        self.assertFalse(list(self.path.parent.glob("*.tmp")))
+        self.assertFalse(list(self.path.parent.glob("*.lock")))
+
+    def test_create_at_each_missing_level(self):
+        for start in (
+            b'JaegerRP_CharacterDB = {}',
+            b'JaegerRP_CharacterDB = { personalTextsByLocale = {} }',
+            b'JaegerRP_CharacterDB = { personalTextsByLocale = {frFR={}} }',
+            b'JaegerRP_CharacterDB = { personalTextsByLocale = {frFR={HUNTERS_MARK={}}} }',
+        ):
+            with self.subTest(start=start):
+                self.path.write_bytes(start)
+                plan = self.plan(("Bonjour %s",), locale="frFR", context="ziel", create_only=True)
+                with patch("character_text_edit.assert_wow_closed"):
+                    backup = apply_edit(plan, confirmed_closed=True)
+                self.assertEqual(backup.read_bytes(), start)
+                pool, = read_personal_texts(self.char, ADDON).pools
+                self.assertEqual((pool.locale, pool.key, pool.context, pool.entries),
+                                 ("frFR", KEY, "ziel", ("Bonjour %s",)))
+
+    def test_delete_target_then_last_pool_removes_key(self):
+        plan = self.plan((), context="ziel")
+        self.assertIn(b'["gruppe"] = {"Gruppe"}', plan.updated)
+        self.assertIn(b'[1]="Alt"', plan.updated)
+        self.assertNotIn(b'["ziel"] = {"Ziel %s"}', plan.updated)
+        self.path.write_bytes(b'JaegerRP_CharacterDB = {personalTextsByLocale = {deDE = {HUNTERS_MARK={"Alt"}}}}')
+        plan = self.plan(())
+        self.assertNotIn(b"HUNTERS_MARK", plan.updated)
+
+    def test_existing_named_context_replace_isolated(self):
+        plan = self.plan(("Neues Ziel %s",), context="ziel")
+        self.assertIn(b'[1]="Alt"', plan.updated)
+        self.assertIn(b'[2]="Alt2"', plan.updated)
+        self.assertIn(b'["gruppe"] = {"Gruppe"}', plan.updated)
+        self.assertFalse(plan.placeholder_changed)
+
+    def test_existing_or_malformed_pool_cannot_be_overwritten_by_new(self):
+        with self.assertRaises(CharacterDataError):
+            self.plan(("Neu",), create_only=True)
+        for data in (
+            'personalTextsByLocale = false',
+            'personalTextsByLocale = { deDE = { HUNTERS_MARK = false }}',
+            'personalTextsByLocale = { deDE = { HUNTERS_MARK = {[2]="gap"} }}',
+            'personalTextsByLocale = { deDE = { HUNTERS_MARK = {ziel={"old"}, unsupported={"keep"}} }}',
+            'personalTextsByLocale = { deDE = { HUNTERS_MARK = {ziel={false}} }}',
+        ):
+            with self.subTest(data=data):
+                raw = f'JaegerRP_CharacterDB = {{{data}}}'.encode()
+                self.path.write_bytes(raw)
+                with self.assertRaises(CharacterDataError):
+                    self.plan(("Neu",))
+                self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_noop_does_not_write_backup_or_lock(self):
+        plan = self.plan(("Alt", "Alt2"))
+        self.assertFalse(plan.changed)
+        with patch("character_text_edit.assert_wow_closed") as guard:
+            self.assertIsNone(apply_edit(plan, confirmed_closed=True))
+        guard.assert_not_called()
+        self.assertEqual(tuple(self.path.parent.iterdir()), (self.path,))
+
+    def test_stale_snapshot_before_preview(self):
+        self.path.write_bytes(BASE + b"\r\n")
+        with self.assertRaisesRegex(CharacterDataError, "seit dem Einlesen"):
+            self.plan(("Neu",), snapshot=BASE)
+
+    def test_stale_snapshot_after_preview(self):
+        plan = self.plan(("Neu",))
+        self.path.write_bytes(BASE + b"\r\n")
+        with patch("character_text_edit.assert_wow_closed"), self.assertRaisesRegex(CharacterDataError, "seit der Vorschau"):
+            apply_edit(plan, confirmed_closed=True)
+        self.assertEqual(self.path.read_bytes(), BASE + b"\r\n")
+        self.assertFalse(list(self.path.parent.glob("*.bak")))
+
+    def test_concurrent_change_before_replace_preserves_external_data(self):
+        plan = self.plan(("Neu",))
+        calls = 0
+        def guard():
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                self.path.write_bytes(BASE + b"\r\n")
+        with patch("character_text_edit.assert_wow_closed", side_effect=guard), self.assertRaises(CharacterDataError):
+            apply_edit(plan, confirmed_closed=True)
+        self.assertEqual(self.path.read_bytes(), BASE + b"\r\n")
+        backup, = self.path.parent.glob("*.bak")
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertFalse(list(self.path.parent.glob("*.tmp")))
+
+    def test_unconfirmed_running_and_tampered_plan_never_write(self):
+        plan = self.plan(("Neu",))
+        with self.assertRaises(CharacterDataError):
+            apply_edit(plan, confirmed_closed=False)
+        with patch("character_text_edit.assert_wow_closed", side_effect=CharacterDataError("WoW läuft")), self.assertRaises(CharacterDataError):
+            apply_edit(plan, confirmed_closed=True)
+        with self.assertRaises(CharacterDataError):
+            apply_edit(replace(plan, updated=b"arbitrary"), confirmed_closed=True)
+        self.assertEqual(tuple(self.path.parent.iterdir()), (self.path,))
+        self.assertEqual(self.path.read_bytes(), BASE)
+
+    def test_failed_replace_retains_original_and_backup(self):
+        plan = self.plan(("Neu",))
+        with patch("character_text_edit.assert_wow_closed"), patch("character_text_edit.os.replace", side_effect=OSError("blocked")), self.assertRaises(CharacterDataError):
+            apply_edit(plan, confirmed_closed=True)
+        self.assertEqual(self.path.read_bytes(), BASE)
+        backup, = self.path.parent.glob("*.bak")
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertFalse(list(self.path.parent.glob("*.tmp")))
+
+    def test_missing_file_or_legacy_is_not_writable(self):
+        with self.assertRaises(CharacterDataError):
+            self.plan(("Neu",), locale="sprachunabhängig")
+        self.path.unlink()
+        with self.assertRaises(CharacterDataError):
+            prepare_edit(self.char, ADDON, "deDE", KEY, "direkt", None, ("Neu",))
+        self.assertFalse(self.path.exists())
+
+    def test_validation_contract(self):
+        validate_key(KEY)
+        for key in ("help", "HELP", "X X", "../foo", "Ä", "MUSIC"):
+            with self.subTest(key=key), self.assertRaises(CharacterDataError):
+                validate_key(key)
+        for line in ("", " ", "/yell test", "|cffffffffx", "bad\t", "*oops", "%% %q", "%", "ü"*128):
+            with self.subTest(line=line), self.assertRaises(CharacterDataError):
+                validate_entries(ADDON, "direkt", (line,))
+        validate_entries(ADDON, "direkt", ("*zeigt auf %s.*", "100%%", "Grüße"))
+        validate_entries("HexerRP", "direkt", ("Komm, %p!",))
+        for addon, ctx, line in (
+            (ADDON, "direkt", "%p"),
+            (ADDON, "gruppe", "Für %s"),
+            ("RPChatMod", "direkt", "*grinst.*"),
+        ):
+            with self.assertRaises(CharacterDataError):
+                validate_entries(addon, ctx, (line,))
+
+    def test_suggest_keys_from_installed_literal_registry(self):
+        path = self.root / "Interface" / "AddOns" / "RPChatMod" / "core" / "SpellRegistry.lua"
+        path.parent.mkdir(parents=True)
+        path.write_text('add("HUNTER", "HUNTERS_MARK", {1130})\n'
+                        'add("MAGE", "FIREBALL", {133})\n', encoding="utf-8")
+        self.assertEqual(suggest_keys(self.char, ADDON, ("CUSTOM_HUNT", "HELP")),
+                         ("CUSTOM_HUNT", "HUNTERS_MARK"))
+        path.write_text('add("HUNTER", "HUNTERS_MARK", user_code())', encoding="utf-8")
+        self.assertEqual(suggest_keys(self.char, ADDON, ("CUSTOM_HUNT",)),
+                         ("CUSTOM_HUNT",))
+
+    def test_process_guard_fails_closed(self):
+        _check_process_rows([["explorer.exe", "100", "Console", "1", "1 K"]])
+        for rows in ([], [["INFO: no processes"]], [["WoW-Forever.exe", "100", "Console", "1", "1 K"]]):
+            with self.assertRaises(CharacterDataError):
+                _check_process_rows(rows)
+
+
+if __name__ == "__main__":
+    unittest.main()
