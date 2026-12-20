@@ -33,6 +33,20 @@ RESERVED = frozenset({
 MAX_LINES = 100
 
 
+def _preview_diff(original, updated, addon):
+    def lines(raw):
+        result = re.split(r"\r\n|\r|\n", decode_saved_variables(raw))
+        if result[-1] == "":
+            result.pop()
+        return result
+
+    name = addon + ".lua"
+    diff = unified_diff(lines(original), lines(updated),
+                        fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="")
+    return "\n".join(line.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+                     for line in diff)
+
+
 @dataclass(frozen=True)
 class EditPlan:
     character: Character
@@ -58,12 +72,7 @@ class EditPlan:
     def diff(self) -> str:
         # Keep the preview plain text, including original line endings in the
         # actual bytes (the visual diff itself uses conventional newlines).
-        name = self.addon + ".lua"
-        return "\n".join(unified_diff(
-            decode_saved_variables(self.original).splitlines(),
-            decode_saved_variables(self.updated).splitlines(),
-            fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="",
-        ))
+        return _preview_diff(self.original, self.updated, self.addon)
 
 
 def validate_key(key: str) -> None:

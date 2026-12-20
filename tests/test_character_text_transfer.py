@@ -136,6 +136,47 @@ class TransferTests(unittest.TestCase):
         self.assertIsNone(self.apply(plan))
         self.assertEqual(len(list(self.path.parent.glob("*.bak"))), count)
 
+    def test_diff_shows_unicode_separators_without_splitting_them(self):
+        plan = prepare_import(self.char, ADDON, SOURCE, BUNDLE)
+        original = 'one\r\ntwo\u2028three\rfour\n'.encode()
+        updated = 'one\r\ntwo\u2029three\rfour\n'.encode()
+        diff = replace(plan, original=original, updated=updated).diff()
+        self.assertIn('-two\\u2028three\n+two\\u2029three', diff)
+        self.assertNotIn('\u2028', diff)
+        self.assertNotIn('\u2029', diff)
+        source = SOURCE.replace(b'"Alt"', '"Alt\u2028"'.encode())
+        self.path.write_bytes(source)
+        bundle = Bundle(ADDON, (PersonalPool("deDE", "HUNTERS_MARK", "direkt",
+                                             ("Alt\u2029", "Alt 2")),))
+        diff = prepare_import(self.char, ADDON, source, bundle, mode="replace").diff()
+        self.assertIn('\\u2028', diff)
+        self.assertIn('\\u2029', diff)
+
+    def test_import_does_not_create_unrestorable_backup(self):
+        entries = ', '.join('"Text"' for _ in range(101))
+        source = f'JaegerRP_CharacterDB = {{personalTextsByLocale = {{deDE = {{HUNTERS_MARK = {{{entries}}}}}}}}}'.encode()
+        self.path.write_bytes(source)
+        for mode, bundle in (("replace", BUNDLE), ("missing", BUNDLE)):
+            with self.subTest(mode=mode), self.assertRaisesRegex(CharacterDataError, "Sicherung.*Maximal 100"):
+                prepare_import(self.char, ADDON, source, bundle, mode=mode)
+            self.assertEqual(self.path.read_bytes(), source)
+            self.assertFalse(list(self.path.parent.glob("*.bak")))
+
+        matching = Bundle(ADDON, (PersonalPool("deDE", "HUNTERS_MARK", "direkt", ("Ignored",)),))
+        plan = prepare_import(self.char, ADDON, source, matching, mode="missing")
+        self.assertFalse(plan.changed)
+        self.assertIsNone(self.apply(plan))
+
+    def test_import_backup_at_pool_limit_can_be_restored(self):
+        entries = ', '.join('"Text"' for _ in range(100))
+        source = f'JaegerRP_CharacterDB = {{personalTextsByLocale = {{deDE = {{HUNTERS_MARK = {{{entries}}}}}}}}}'.encode()
+        self.path.write_bytes(source)
+        backup = self.apply(prepare_import(self.char, ADDON, source, BUNDLE, mode="replace"))
+        live = self.path.read_bytes()
+        plan = prepare_restore(self.char, ADDON, live, backup.name)
+        self.apply(plan)
+        self.assertEqual(self.index()["deDE", "HUNTERS_MARK", "direkt"], ("Text",) * 100)
+
     def test_restore_only_personal_localized_pools_not_legacy_or_settings(self):
         first = self.apply(prepare_import(self.char, ADDON, SOURCE, BUNDLE, mode="replace"))
         live = self.path.read_bytes().replace(b'outputLanguage = "enUS"', b'outputLanguage = "frFR"')

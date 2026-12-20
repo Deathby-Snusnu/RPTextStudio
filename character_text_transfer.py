@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
-from difflib import unified_diff
 from pathlib import Path
 import json
 import re
@@ -20,7 +19,7 @@ from character_texts import (
     read_personal_bytes,
 )
 from character_text_edit import (
-    CONTEXTS, _array_entries, _insert, _literal, _patch_source, _remove,
+    CONTEXTS, _array_entries, _insert, _literal, _patch_source, _preview_diff, _remove,
     _save_verified_bytes, validate_entries, validate_key,
 )
 
@@ -261,12 +260,7 @@ class TransferPlan:
         return summary
 
     def diff(self):
-        name = self.addon + ".lua"
-        return "\n".join(unified_diff(
-            decode_saved_variables(self.original).splitlines(),
-            decode_saved_variables(self.updated).splitlines(),
-            fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="",
-        ))
+        return _preview_diff(self.original, self.updated, self.addon)
 
 
 def _plan_import(character, addon, snapshot, bundle, mode):
@@ -293,6 +287,11 @@ def _plan_import(character, addon, snapshot, bundle, mode):
             target[pool.context] = values
     after = _strict_pools(new, addon)
     updated = _patched_bytes(snapshot, source, parser, old, new, addon)
+    if updated != snapshot:
+        try:
+            _validate_bundle(Bundle(addon, before))
+        except CharacterDataError as exc:
+            raise CharacterDataError(f"Import gesperrt: Sicherung wäre nicht wiederherstellbar: {exc}") from exc
     return TransferPlan(character, addon, snapshot, updated, "import", before, after,
                         skipped=skipped, bundle=bundle, mode=mode)
 
