@@ -125,7 +125,7 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.2.0] - 2026-10-26
 
-### AddOn-Verwaltung
+### AddOn-Verwaltung und Installation
 
 - Anwenderdialog für erkannte WoW-Installationen, lokale AddOn-Versionen,
   Interface-Profile und GitHub-Versionsprüfungen erweitert.
@@ -144,7 +144,7 @@ Build dem älteren Stand zugeordnet.
 - Fehlende bekannte RP-AddOns können gesammelt vorbereitet und nach gemeinsamer
   Vorschau installiert werden.
 
-### Windows-Paket
+### Windows-Paket und Batch-Starter
 
 - `build_exe.bat` erstellt mit PyInstaller eine einzelne Windows-EXE samt
   Python, Qt und eingebettetem Handbuch.
@@ -244,7 +244,7 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.8] - 2026-10-19
 
-### Hinzugefügt
+### Rassen- und Klassenverwaltung
 
 - Rassen- und Klassen-Manager mit Name, ID, Sprachstil und Projektregister.
 - Optionale Lua-Textzweige in vorhandenen `Racial.lua`- und `Classes.lua`-Dateien,
@@ -252,7 +252,7 @@ Build dem älteren Stand zugeordnet.
 - Tooltips, Hilfetexte, Dokumentation und zusätzliche Tests.
 - Keine Änderung der AddOn-Laufzeit oder der vom Spiel unterstützten Rassen/Klassen.
 
-### Geändert
+### Verbesserte Einrichtung
 
 - `Start.bat` richtet `.venv` bei Bedarf ein, aktiviert sie,
   prüft/installiert `requirements.txt` und startet die Anwendung.
@@ -261,7 +261,7 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.7]
 
-### Hinzugefügt
+### Zauberverwaltung
 
 - Zauber-Manager mit vorhandenen RP-Schlüsseln, Zuordnung lokalisierter
   Zaubernamen und Makro-Vorschau.
@@ -270,7 +270,7 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.6] - 2026-10-19
 
-### Hinzugefügt
+### Schlüsselanlage
 
 - Dialog zum Anlegen neuer Rassen-, Klassen-, Rassen-Klassen- und allgemeiner
   Text-/Zauberschlüssel.
@@ -282,14 +282,14 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.5] - 2026-10-19
 
-### Hinzugefügt
+### Filter und Dokumentation
 
 - Filter für Textart und Rasse sowie Tooltip-Ergänzungen.
 - Anleitung für HexerRP-Rassentexte erweitert.
 
 ## [0.1.4] - 2026-10-18
 
-### Hinzugefügt
+### Übersetzungsgruppen
 
 - Explizite Übersetzungsgruppen für beliebige Zeilenindizes in drei Sprachen.
 - Separates, versioniertes JSON-Speicherformat mit optionalem Backup.
@@ -298,7 +298,7 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.3] - 2026-10-18
 
-### Hinzugefügt
+### Vergleichsansicht
 
 - Bearbeitbarer dreispaltiger Vergleich deDE/enUS/frFR pro Textzeile.
 - Integrierte Hilfe mit F1, Menü und Tooltips.
@@ -307,6 +307,6 @@ Build dem älteren Stand zugeordnet.
 
 ## [0.1.2]
 
-### Geändert
+### Kompatibilität
 
 - Kompatibilitätsanpassung und Speichern nur bei echten Änderungen.

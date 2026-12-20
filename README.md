@@ -1,3 +1,5 @@
+# Readme
+
 ## RPTextStudio 2.0.0 (Quellstand): Gemeinsame [AddOn-Updates](HANDBUCH.md#gemeinsame-updates-ab-200)
 
 Neue gemeinsame Update-Vorschau im Anwender-Modus: verfügbare Updates nach dem GitHub-Versionsvergleich mit einem Klick markieren; alle ausgewählten installierten AddOns im Hintergrund herunterladen und prüfen. Eine Übersicht zeigt lokale und GitHub-Version, neue und nachweislich unveränderte Originaldateien sowie das Ergebnis pro AddOn. Erst nach gemeinsamer Bestätigung werden konfliktfreie Pakete installiert. AddOns mit geschützten Dateien, geänderter/nicht verifizierter und zu ersetzender TOC, älterer GitHub-Version oder nicht vergleichbaren Versionen werden übersprungen; individuelle Prüfung und Erstinstallation bleiben separat verfügbar. Alle freigegebenen Pläne werden vor Installation erneut geprüft; bei Teilfehlern werden bereits abgeschlossene Updates nach Möglichkeit über ihre Sicherungen zurückgenommen. Unvollständige Wiederherstellung wird ausdrücklich gemeldet. Fortschritt und Sicherungspfade werden angezeigt; Versionsanzeigen werden beim Kanalwechsel zurückgesetzt. Keine Änderungen an SavedVariables oder Entwicklerquellen. WoW vor Installation schließen. Windows-Installer erhält Version 2.0.0 und Commit-ID; Live-Abnahme weiterhin erforderlich.
@@ -48,12 +50,13 @@ SchurkenRP und SchamanenRP sind im vertrauenswürdigen AddOn-Katalog enthalten. 
 
 Im Entwicklermodus den gemeinsamen übergeordneten Ordner mit den lokalen AddOn-Repositories oder den RPAddOns-Sammlungsordner öffnen. Die vorhandene dynamische Erkennung lädt die deDE/enUS/frFR-Textpools und registrierten Slash-Befehle `/srp` und `/shrp`. Beispielmakros:
 
-```
+```text
 #showtooltip Finsterer Stoß
 /cast Finsterer Stoß
 /srp sinister_strike
 ```
-```
+
+```text
 #showtooltip Blitzschlag
 /cast Blitzschlag
 /shrp lightning_bolt
@@ -77,7 +80,7 @@ Die AddOns `MagierRP` und `KriegerRP` führen ihre aktuelle Version in der jewei
 
 Im **Development-Kanal** ist eine neue TOC-Version nach Merge in den GitHub-Hauptbranch sichtbar. Im **Stable-Kanal** muss zusätzlich ein Release mit numerischem Tag (z. B. `v0.1.3`) und passender TOC-Version veröffentlicht sein. Ein Merge erzeugt keinen GitHub-Release. Installation und Updates erfolgen weiterhin ausschließlich mit Vorschau und Sicherung.
 
-# RP Text Studio 1.0.0 (Quellstand, unveröffentlicht)
+## RP Text Studio 1.0.0 (Quellstand, unveröffentlicht)
 
 ![RP Text Studio – Texte gestalten. Welten erzählen.](assets/rp_text_studio_logo.svg)
 
