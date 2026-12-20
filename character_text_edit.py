@@ -33,6 +33,23 @@ RESERVED = frozenset({
 MAX_LINES = 100
 
 
+def _preview_diff(original, updated, addon):
+    def lines(raw):
+        result = re.split(r"\r\n|\r|\n", decode_saved_variables(raw))
+        if result[-1] == "":
+            result.pop()
+        return result
+
+    name = addon + ".lua"
+    diff = unified_diff(lines(original), lines(updated),
+                        fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="")
+    visible_controls = {
+        code: f"\\u{code:04x}"
+        for code in (0x061C, 0x200E, 0x200F, *range(0x2028, 0x202F), *range(0x2066, 0x206A))
+    }
+    return "\n".join(line.translate(visible_controls) for line in diff)
+
+
 @dataclass(frozen=True)
 class EditPlan:
     character: Character
@@ -58,12 +75,7 @@ class EditPlan:
     def diff(self) -> str:
         # Keep the preview plain text, including original line endings in the
         # actual bytes (the visual diff itself uses conventional newlines).
-        name = self.addon + ".lua"
-        return "\n".join(unified_diff(
-            decode_saved_variables(self.original).splitlines(),
-            decode_saved_variables(self.updated).splitlines(),
-            fromfile=name + " (vorher)", tofile=name + " (nachher)", lineterm="",
-        ))
+        return _preview_diff(self.original, self.updated, self.addon)
 
 
 def validate_key(key: str) -> None:
@@ -167,9 +179,13 @@ def _remove(field):
 
 
 def _patch_source(source, patches):
-    for start, end, value in sorted(patches, key=lambda p: (p[0], p[1]), reverse=True):
-        source = source[:start] + value + source[end:]
-    return source
+    parts = []
+    cursor = 0
+    for start, end, value in sorted(patches, key=lambda p: (p[0], p[1])):
+        parts.extend((source[cursor:start], value))
+        cursor = end
+    parts.append(source[cursor:])
+    return "".join(parts)
 
 
 def _prepare(character, addon, locale, key, context, snapshot, entries, *, create_only=False):
@@ -327,21 +343,31 @@ def apply_edit(plan: EditPlan, *, confirmed_closed: bool) -> Path | None:
                        plan.original, plan.after)
     if checked != plan:
         raise CharacterDataError("Änderungsvorschau ist nicht mehr konsistent.")
-    path = personal_file(plan.character, plan.addon)
+    return _save_verified_bytes(plan.character, plan.addon, plan.original, plan.updated,
+                                confirmed_closed=confirmed_closed)
+
+
+def _save_verified_bytes(character, addon, original, updated, *, confirmed_closed):
+    """Common single-file transaction; callers must first verify their patch."""
+    if not confirmed_closed:
+        raise CharacterDataError("Bitte bestätigen, dass alle WoW-Clients geschlossen sind.")
+    if original == updated:
+        return None
+    path = personal_file(character, addon)
     assert_wow_closed()
     with _edit_lock(path):
-        if read_personal_bytes(plan.character, plan.addon) != plan.original:
+        if read_personal_bytes(character, addon) != original:
             raise CharacterDataError("Datei wurde seit der Vorschau geändert. Bitte neu einlesen.")
-        backup = _write_temp(path, plan.original, ".bak")
+        backup = _write_temp(path, original, ".bak")
         output = None
         try:
-            output = _write_temp(path, plan.updated, ".tmp")
+            output = _write_temp(path, updated, ".tmp")
             shutil.copymode(path, output)
             assert_wow_closed()
-            if read_personal_bytes(plan.character, plan.addon) != plan.original:
+            if read_personal_bytes(character, addon) != original:
                 raise CharacterDataError("Datei wurde während des Speicherns geändert. Bitte neu einlesen.")
             os.replace(output, path)
-            if read_personal_bytes(plan.character, plan.addon) != plan.updated:
+            if read_personal_bytes(character, addon) != updated:
                 raise CharacterDataError("Datei nach dem Austausch erneut verändert. Sicherung prüfen.")
         except (OSError, CharacterDataError) as exc:
             raise CharacterDataError(f"Speichern nicht abgeschlossen: {exc}\nSicherung: {backup}") from exc

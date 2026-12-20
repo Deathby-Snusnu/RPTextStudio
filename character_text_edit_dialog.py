@@ -59,9 +59,13 @@ class PoolReviewDialog(QDialog):
         self.resize(850, 620)
         layout = QVBoxLayout(self)
         char = plan.character
+        if hasattr(plan, "review_description"):
+            detail = f"{plan.addon} · {plan.review_description}"
+        else:
+            detail = (f"{plan.addon} · {plan.locale} · {plan.key} · {plan.context}\n"
+                      f"{len(plan.before)} → {len(plan.after)} Texte")
         info = QLabel(f"{char.name} – {char.realm} ({char.account})\n"
-                      f"{plan.addon} · {plan.locale} · {plan.key} · {plan.context}\n"
-                      f"{len(plan.before)} → {len(plan.after)} Texte\n"
+                      f"{detail}\n"
                       f"{char.saved_variables / (plan.addon + '.lua')}")
         info.setTextFormat(Qt.PlainText)
         info.setWordWrap(True)

@@ -98,6 +98,20 @@ class EditTests(unittest.TestCase):
                 self.assertEqual((pool.locale, pool.key, pool.context, pool.entries),
                                  ("frFR", KEY, "ziel", ("Bonjour %s",)))
 
+    def test_diff_shows_unicode_separators_without_splitting_them(self):
+        plan = self.plan(("Neu",))
+        original = 'one\r\ntwo\u2028three\rfour\n'.encode()
+        updated = 'one\r\ntwo\u2029three\rfour\n'.encode()
+        diff = replace(plan, original=original, updated=updated).diff()
+        self.assertIn('-two\\u2028three\n+two\\u2029three', diff)
+        self.assertNotIn('\u2028', diff)
+        self.assertNotIn('\u2029', diff)
+        source = BASE.replace(b'Alt', 'Alt\u2028'.encode(), 1)
+        self.path.write_bytes(source)
+        diff = self.plan(("Alt\u2029", "Alt2")).diff()
+        self.assertIn('\\u2028', diff)
+        self.assertIn('\\u2029', diff)
+
     def test_delete_target_then_last_pool_removes_key(self):
         plan = self.plan((), context="ziel")
         self.assertIn(b'["gruppe"] = {"Gruppe"}', plan.updated)

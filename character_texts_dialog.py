@@ -1,10 +1,11 @@
 """Character-specific personal RP inventory and reviewed localized edits."""
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
+    QFileDialog, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
     QTableWidgetItem, QVBoxLayout,
 )
 
@@ -14,6 +15,10 @@ from character_texts import (
 )
 from character_text_edit import prepare_edit, apply_edit, suggest_keys
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
+from character_text_transfer import (
+    apply_transfer, export_bundle, list_backups, prepare_import, prepare_restore,
+    read_bundle, write_bundle,
+)
 
 
 class CharacterTextsDialog(QDialog):
@@ -81,6 +86,18 @@ class CharacterTextsDialog(QDialog):
         self.edit_button.clicked.connect(self.edit_pool)
         self.delete_button.clicked.connect(self.delete_pool)
         layout.addLayout(actions)
+        transfer = QHBoxLayout()
+        self.export_button = QPushButton("Sammlung exportieren…")
+        self.import_button = QPushButton("Sammlung importieren…")
+        self.restore_button = QPushButton("Sicherung wiederherstellen…")
+        for button in (self.export_button, self.import_button, self.restore_button):
+            button.setEnabled(False)
+            transfer.addWidget(button)
+        transfer.addStretch(1)
+        self.export_button.clicked.connect(self.export_collection)
+        self.import_button.clicked.connect(self.import_collection)
+        self.restore_button.clicked.connect(self.restore_collection)
+        layout.addLayout(transfer)
         self.status = QLabel()
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
@@ -141,7 +158,11 @@ class CharacterTextsDialog(QDialog):
         self.table.clearSelection()
         self.table.setRowCount(0)
         self.visible_pools = []
-        self.add_button.setEnabled(self.snapshot is not None and self.inventory is not None)
+        available = self.snapshot is not None and self.inventory is not None
+        self.add_button.setEnabled(available)
+        self.export_button.setEnabled(available)
+        self.import_button.setEnabled(available)
+        self.restore_button.setEnabled(available)
         self.edit_button.setEnabled(False)
         self.delete_button.setEnabled(False)
         if self.inventory is None:
@@ -236,3 +257,95 @@ class CharacterTextsDialog(QDialog):
             return
         self.load_inventory()
         QMessageBox.information(self, "Persönliche RP-Texte", f"Textpool gespeichert. Sicherung: {backup}")
+
+    def selected_character(self):
+        index = self.character.currentIndex()
+        if self.snapshot is None or not 0 <= index < len(self.characters):
+            return None
+        return self.characters[index]
+
+    def export_collection(self):
+        character = self.selected_character()
+        if character is None:
+            return
+        addon = self.addon.currentText()
+        try:
+            if read_personal_bytes(character, addon) != self.snapshot:
+                raise CharacterDataError("Datei wurde seit dem Einlesen geändert. Bitte neu einlesen.")
+            raw = export_bundle(self.snapshot, addon)
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Lokalisierte persönliche Sammlung exportieren",
+                addon + "-personal.json", "RP-Sammlung (*.json)",
+                options=QFileDialog.Option.DontConfirmOverwrite)
+            if not path:
+                return
+            write_bundle(Path(path), raw)
+        except (OSError, CharacterDataError) as exc:
+            QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
+            return
+        QMessageBox.information(self, "Persönliche RP-Texte",
+                                f"Alle lokalisierten Textpools des AddOns exportiert: {path}\n"
+                                "Sprachunabhängiger Altbestand und Charakteridentität sind nicht enthalten.")
+
+    def import_collection(self):
+        character = self.selected_character()
+        if character is None:
+            return
+        addon = self.addon.currentText()
+        try:
+            path, _ = QFileDialog.getOpenFileName(self, "Persönliche Sammlung importieren",
+                                                   "", "RP-Sammlung (*.json)")
+            if not path:
+                return
+            bundle = read_bundle(Path(path))
+            if bundle.addon != addon:
+                raise CharacterDataError("Sammlung gehört zu einem anderen AddOn.")
+            modes = ("Nur fehlende Pools hinzufügen", "Passende vorhandene Pools ersetzen")
+            choice, ok = QInputDialog.getItem(
+                self, "Importmodus", "Vorhandene Pools im Zielcharakter:", modes, 0, False)
+            if not ok:
+                return
+            plan = prepare_import(character, addon, self.snapshot, bundle,
+                                  mode="missing" if choice == modes[0] else "replace")
+            self.review_transfer(plan)
+        except (OSError, CharacterDataError) as exc:
+            QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
+
+    def restore_collection(self):
+        character = self.selected_character()
+        if character is None:
+            return
+        addon = self.addon.currentText()
+        try:
+            names = list_backups(character, addon)
+            if not names:
+                QMessageBox.information(self, "Persönliche RP-Texte",
+                                        "Keine RPTextStudio-Sicherung in diesem Charakterordner gefunden.")
+                return
+            labels = {}
+            for name in names:
+                modified = datetime.fromtimestamp((character.saved_variables / name).stat().st_mtime)
+                labels[f"{modified:%Y-%m-%d %H:%M:%S} · {name}"] = name
+            choice, ok = QInputDialog.getItem(
+                self, "Persönliche Textpools wiederherstellen",
+                "Sicherung (nur lokalisierte persönliche Texte; neue Pools können entfernt werden):",
+                tuple(labels), 0, False)
+            if not ok:
+                return
+            plan = prepare_restore(character, addon, self.snapshot, labels[choice])
+            self.review_transfer(plan)
+        except (OSError, CharacterDataError) as exc:
+            QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
+
+    def review_transfer(self, plan):
+        if not plan.changed:
+            QMessageBox.information(self, "Persönliche RP-Texte",
+                                    "Keine Dateiänderung.\n" + plan.review_description)
+            return
+        review = PoolReviewDialog(plan, self)
+        if not review.exec():
+            return
+        backup = apply_transfer(plan, confirmed_closed=review.closed.isChecked())
+        self.load_inventory()
+        QMessageBox.information(self, "Persönliche RP-Texte",
+                                f"Sammlung gespeichert. Neue Sicherung: {backup}")

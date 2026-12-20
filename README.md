@@ -1,6 +1,23 @@
 # Readme
 
-## RPTextStudio 2.2.0 (Quellstand): Persönliche RP-Texte bearbeiten
+## RPTextStudio 2.3.0 (Quellstand): Persönliche Sammlungen übertragen
+
+Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich alle lokalisierten
+persönlichen Pools des gewählten AddOns als versionierte JSON-Sammlung exportieren
+und beim ausgewählten Charakter desselben AddOns importieren. Das Format enthält
+keine Account-, Realm-, Charakter- oder Pfadmetadaten. Standardmäßig werden nur
+fehlende Pools ergänzt; optional können passende vorhandene Pools ersetzt
+werden. Nicht enthaltene Pools bleiben beim Import unverändert.
+
+Die geführte Wiederherstellung aus einer RPTextStudio-Sicherungsdatei desselben
+Charakters/AddOns betrifft ausschließlich `personalTextsByLocale`; neuere
+sonstige SavedVariables und sprachunabhängige Alttexte bleiben erhalten.
+Import und Wiederherstellung nutzen die bestehende Vorschau, WoW-Prozessprüfung,
+Sicherung und atomare Einzeldatei-Transaktion. Siehe
+[Handbuch](HANDBUCH.md#persönliche-rp-sammlungen-ab-230).
+Der Praxistest im tatsächlichen Spielclient bleibt erforderlich.
+
+## Historisch: RPTextStudio 2.2.0 (Quellstand): Persönliche RP-Texte bearbeiten
 
 Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich persönliche
 Sprachpools des gewählten Charakters in deDE, enUS und frFR anlegen, bearbeiten
