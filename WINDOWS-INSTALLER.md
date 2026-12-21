@@ -18,8 +18,8 @@ ist 3.11–3.13; eine vollständige Testmatrix ist nicht belegt.
 
 Im RPTextStudio-Verzeichnis `build_installer.bat` ausführen. Das Skript ruft
 erst `build_exe.bat` auf und beendet sich bei einem Fehler. Danach baut Inno
-Setup das Installationspaket unter `installer-dist`. Ein neuer Build des
-aktuellen Quellstands würde `RPTextStudio-Setup-1.0.0.exe` heißen; die Version
+Setup das Installationspaket unter `installer-dist`. Ein neuer Build heißt `RPTextStudio-Setup-<Version>.exe` (für den aktuellen
+Quellstand beispielsweise `RPTextStudio-Setup-2.5.0.exe`); die Version
 stammt aus `app_build_info.py` und wird beim Build nach `build_version.issinc`
 übernommen. Vorhandene Build-Metadaten und Installer können noch zu einem
 älteren Build gehören. `build_setup.bat` baut ebenfalls zuerst die EXE und
@@ -55,4 +55,42 @@ Windows SmartScreen kann bei nicht signierten Downloads warnen.
 
 ## Automatischer Windows-Build
 
-Der Workflow `Windows installer build` baut die geprüfte Quellversion mit Python 3.12 und Inno Setup auf Windows. Das Artefakt enthält Setup, `build_info.json` und `SHA256SUMS.txt`; es wird nicht automatisch veröffentlicht. Die PR-Version ist ein Test-Build, kein Release. Im eigenständigen Checkout wird das mitgelieferte Schnellstart-Handbuch eingebettet, im Sammlungs-Checkout bevorzugt das ausführliche Handbuch. Windows-GUI- und Ingame-Abnahme bleiben erforderlich.
+Der Workflow `Windows installer build` baut die geprüfte Quellversion mit Python 3.12 und Inno Setup auf Windows. Das Artefakt enthält Setup, `build_info.json` und `SHA256SUMS.txt`; es bleibt zunächst 14 Tage als CI-Artefakt verfügbar und wird nicht automatisch veröffentlicht. Die PR-Version ist ein Test-Build, kein Release. Im eigenständigen Checkout wird das mitgelieferte Schnellstart-Handbuch eingebettet, im Sammlungs-Checkout bevorzugt das ausführliche Handbuch. Windows-GUI- und Ingame-Abnahme bleiben erforderlich.
+
+## Manueller Release-Entwurf über GitHub Actions
+
+Diese Option ist für Maintainer gedacht. Pushes, Pull Requests und normale
+manuelle Builds bleiben schreibgeschützt. Ein Build veröffentlicht **niemals**
+automatisch eine Version.
+
+1. Änderungen mergen und die für den Hauptbranch relevanten CI-Prüfungen
+   abwarten. Die deklarierte Version in `app_build_info.py` muss stimmen.
+2. Unter [Actions → Windows installer build](https://github.com/Deathby-Snusnu/RPTextStudio/actions/workflows/windows-installer.yml)
+   auf **Run workflow** klicken; Branch `main` wählen.
+3. `prepare_draft_release` aktivieren und bei `release_version` die exakte
+   numerische Quellversion ohne vorangestelltes `v` eintragen (aktuell `2.5.0`).
+   Ohne aktivierte Option entsteht nur das normale CI-Artefakt.
+4. Der Workflow baut und testet den Stand des ausgewählten Commits. Erst
+   danach lädt der gesonderte Draft-Job das Artefakt aus demselben Lauf und
+   prüft erneut Version, Commit, die drei erwarteten Dateien und SHA-256.
+   Dabei darf weder der gewünschte Tag noch ein Release/Entwurf mit dieser
+   Version bereits existieren. Netzwerk- oder API-Fehler brechen ab.
+5. Unter [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases)
+   erscheint ein **unveröffentlichter Entwurf** mit dem Setup, `build_info.json`
+   und `SHA256SUMS.txt`. Bei Uploadfehlern kann ein unvollständiger Entwurf
+   zurückbleiben; nicht veröffentlichen und manuell prüfen/bereinigen. Der
+   Workflow überschreibt weder vorhandene Entwürfe noch Tags.
+6. Den Setup-Download mit dem Hash vergleichen, Versionsangabe und Commit
+   im Programm prüfen und die oben dokumentierte Windows-Abnahme durchführen.
+   Den [Praxistest der RPAddOns](https://github.com/Deathby-Snusnu/RPAddOns/blob/main/docs/GESAMTINTEGRATION.md#manuelle-abnahme-am-wow-client-noch-offen)
+   durchführen und dessen Ergebnis festhalten. Release-Notizen und alle drei
+   Assets kontrollieren. Erst nach dieser manuellen Freigabe den Entwurf
+   veröffentlichen; bis dahin bleibt die bisherige veröffentlichte Version
+   unverändert.
+
+Der Hash bestätigt Integrität der heruntergeladenen Datei, ersetzt jedoch
+keine Codesignatur. Unter Windows lässt sich das heruntergeladene Setup
+beispielsweise mit `Get-FileHash .\RPTextStudio-Setup-2.5.0.exe -Algorithm SHA256`
+prüfen und mit `SHA256SUMS.txt` vergleichen. Der Workflow verändert weder
+installierte AddOns noch lokale Charakterdaten und bietet keinen automatischen
+Editor-Updater.

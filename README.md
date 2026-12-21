@@ -1,5 +1,14 @@
 # Readme
 
+## Windows-Installer und Release-Entwurf
+Der aktuelle Quellstand ist 2.5.0; die veröffentlichten Downloads stehen unter
+[Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
+Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
+und Prüfsumme. Maintainer können über den manuellen Workflow einen
+unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlichung
+bleibt ein separater manueller Schritt. Siehe
+[Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
+
 ## RPTextStudio 2.5.0 (Quellstand): Persönliche Textpriorität
 
 Unter **AddOn-Verwaltung → Persönliche RP-Texte… → Priorität ändern…** kann die
