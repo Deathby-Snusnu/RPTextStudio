@@ -1,4 +1,4 @@
-# Persönliche Ambient-/MusicRP-Kompatibilität (RPTextStudio 2.4.0)
+# Persönliche Ambient-/MusicRP-Kompatibilität (RPTextStudio 2.5.0)
 
 Diese Seite dokumentiert die geprüfte Runtime-Baseline unabhängig vom zentralen GitHub-Issue.
 Die Kategorien im Editor sind eine bewusst versionierte Auswahlhilfe für die neun
@@ -7,15 +7,15 @@ installierten Editor. Sie werden gegen echte Lua-Runtimes in CI getestet.
 
 | Klasse | Geprüfte Version und Commit | Ambient-Auswahlpfad | MusicRP-Auswahlpfad |
 | --- | --- | --- | --- |
-| JaegerRP | [0.7.5 · 8324dd03190f](https://github.com/Deathby-Snusnu/JaegerRP/commit/8324dd03190f17d5911114dc68035481fdddfe44) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/JaegerRP/blob/8324dd03190f17d5911114dc68035481fdddfe44/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/JaegerRP/blob/8324dd03190f17d5911114dc68035481fdddfe44/music/MusicRP.lua) |
-| PaladinRP | [0.9.5 · 8c1b76ea964f](https://github.com/Deathby-Snusnu/PaladinRP/commit/8c1b76ea964f8ee41e588eae339c183c9857b027) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/PaladinRP/blob/8c1b76ea964f8ee41e588eae339c183c9857b027/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/PaladinRP/blob/8c1b76ea964f8ee41e588eae339c183c9857b027/music/MusicRP.lua) |
-| DruidenRP | [0.5.6 · 56f57f4fed54](https://github.com/Deathby-Snusnu/DruidenRP/commit/56f57f4fed543f40216a307a07eac6b1610346bd) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/DruidenRP/blob/56f57f4fed543f40216a307a07eac6b1610346bd/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/DruidenRP/blob/56f57f4fed543f40216a307a07eac6b1610346bd/music/MusicRP.lua) |
-| HexerRP | [0.7.5 · 731798f7cb6c](https://github.com/Deathby-Snusnu/HexerRP/commit/731798f7cb6c185ff0bed13a6a17464e4e7014e1) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/HexerRP/blob/731798f7cb6c185ff0bed13a6a17464e4e7014e1/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/HexerRP/blob/731798f7cb6c185ff0bed13a6a17464e4e7014e1/music/MusicRP.lua) |
-| MagierRP | [0.2.6 · f09e468dba05](https://github.com/Deathby-Snusnu/MagierRP/commit/f09e468dba05a4ca57c8a5f67a2c1a1ac076e1e3) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/MagierRP/blob/f09e468dba05a4ca57c8a5f67a2c1a1ac076e1e3/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/MagierRP/blob/f09e468dba05a4ca57c8a5f67a2c1a1ac076e1e3/music/MusicRP.lua) |
-| KriegerRP | [0.2.6 · 0767dd363312](https://github.com/Deathby-Snusnu/KriegerRP/commit/0767dd36331299d9d4583a37190a8de4afa391a8) | [core/Text.lua](https://github.com/Deathby-Snusnu/KriegerRP/blob/0767dd36331299d9d4583a37190a8de4afa391a8/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/KriegerRP/blob/0767dd36331299d9d4583a37190a8de4afa391a8/core/Music.lua) |
-| PriesterRP | [0.2.6 · 89af79554513](https://github.com/Deathby-Snusnu/PriesterRP/commit/89af79554513647e69f3a44dfcc9bae2a729769a) | [core/Text.lua](https://github.com/Deathby-Snusnu/PriesterRP/blob/89af79554513647e69f3a44dfcc9bae2a729769a/core/Text.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/PriesterRP/blob/89af79554513647e69f3a44dfcc9bae2a729769a/music/MusicRP.lua) |
-| SchurkenRP | [0.2.5 · 7457e17e2f65](https://github.com/Deathby-Snusnu/SchurkenRP/commit/7457e17e2f653f4446a84554b434a8f2bfe83ec5) | [core/Text.lua](https://github.com/Deathby-Snusnu/SchurkenRP/blob/7457e17e2f653f4446a84554b434a8f2bfe83ec5/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/SchurkenRP/blob/7457e17e2f653f4446a84554b434a8f2bfe83ec5/core/Music.lua) |
-| SchamanenRP | [0.2.5 · 6a66b32ab85c](https://github.com/Deathby-Snusnu/SchamanenRP/commit/6a66b32ab85c0394d9cca1750ba17871f027e66f) | [core/Text.lua](https://github.com/Deathby-Snusnu/SchamanenRP/blob/6a66b32ab85c0394d9cca1750ba17871f027e66f/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/SchamanenRP/blob/6a66b32ab85c0394d9cca1750ba17871f027e66f/core/Music.lua) |
+| JaegerRP | [0.7.6 · 11a6434fdb23](https://github.com/Deathby-Snusnu/JaegerRP/commit/11a6434fdb235a0cf9d10e49f10d242407541119) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/JaegerRP/blob/11a6434fdb235a0cf9d10e49f10d242407541119/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/JaegerRP/blob/11a6434fdb235a0cf9d10e49f10d242407541119/music/MusicRP.lua) |
+| PaladinRP | [0.9.6 · 00d6573381d1](https://github.com/Deathby-Snusnu/PaladinRP/commit/00d6573381d1e8068b4c40e56bf2498bca74d8d8) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/PaladinRP/blob/00d6573381d1e8068b4c40e56bf2498bca74d8d8/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/PaladinRP/blob/00d6573381d1e8068b4c40e56bf2498bca74d8d8/music/MusicRP.lua) |
+| DruidenRP | [0.5.7 · 297ae5162117](https://github.com/Deathby-Snusnu/DruidenRP/commit/297ae51621171d861815f553a477953bffd9d785) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/DruidenRP/blob/297ae51621171d861815f553a477953bffd9d785/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/DruidenRP/blob/297ae51621171d861815f553a477953bffd9d785/music/MusicRP.lua) |
+| HexerRP | [0.7.6 · ee371cbcf6e4](https://github.com/Deathby-Snusnu/HexerRP/commit/ee371cbcf6e40ad33c22b4e0fc63f523fc5c3a10) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/HexerRP/blob/ee371cbcf6e40ad33c22b4e0fc63f523fc5c3a10/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/HexerRP/blob/ee371cbcf6e40ad33c22b4e0fc63f523fc5c3a10/music/MusicRP.lua) |
+| MagierRP | [0.2.7 · d5f25e36c2b6](https://github.com/Deathby-Snusnu/MagierRP/commit/d5f25e36c2b63c9c969d22880df04c997df19995) | [core/Ambient.lua](https://github.com/Deathby-Snusnu/MagierRP/blob/d5f25e36c2b63c9c969d22880df04c997df19995/core/Ambient.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/MagierRP/blob/d5f25e36c2b63c9c969d22880df04c997df19995/music/MusicRP.lua) |
+| KriegerRP | [0.2.7 · 38457e854734](https://github.com/Deathby-Snusnu/KriegerRP/commit/38457e8547341fd8c2fea84d6274bc15dd5c197c) | [core/Text.lua](https://github.com/Deathby-Snusnu/KriegerRP/blob/38457e8547341fd8c2fea84d6274bc15dd5c197c/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/KriegerRP/blob/38457e8547341fd8c2fea84d6274bc15dd5c197c/core/Music.lua) |
+| PriesterRP | [0.2.7 · cf13110e9023](https://github.com/Deathby-Snusnu/PriesterRP/commit/cf13110e902350e617ca0b028e82c091097d328e) | [core/Text.lua](https://github.com/Deathby-Snusnu/PriesterRP/blob/cf13110e902350e617ca0b028e82c091097d328e/core/Text.lua) | [music/MusicRP.lua](https://github.com/Deathby-Snusnu/PriesterRP/blob/cf13110e902350e617ca0b028e82c091097d328e/music/MusicRP.lua) |
+| SchurkenRP | [0.2.6 · 8cd81c6b6f1f](https://github.com/Deathby-Snusnu/SchurkenRP/commit/8cd81c6b6f1ffadabc1ab02921ea2e43b1bdaa76) | [core/Text.lua](https://github.com/Deathby-Snusnu/SchurkenRP/blob/8cd81c6b6f1ffadabc1ab02921ea2e43b1bdaa76/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/SchurkenRP/blob/8cd81c6b6f1ffadabc1ab02921ea2e43b1bdaa76/core/Music.lua) |
+| SchamanenRP | [0.2.6 · 07c4e7dde6ce](https://github.com/Deathby-Snusnu/SchamanenRP/commit/07c4e7dde6ce7c242eab2ce9564a27661c13b9ff) | [core/Text.lua](https://github.com/Deathby-Snusnu/SchamanenRP/blob/07c4e7dde6ce7c242eab2ce9564a27661c13b9ff/core/Text.lua) | [core/Music.lua](https://github.com/Deathby-Snusnu/SchamanenRP/blob/07c4e7dde6ce7c242eab2ce9564a27661c13b9ff/core/Music.lua) |
 
 ## Aus dem Runtime-Code abgeleiteter Vertrag
 
@@ -41,6 +41,15 @@ installierten Editor. Sie werden gegen echte Lua-Runtimes in CI getestet.
   Eingabe-/Aufrufpfade, alte Klassenstände und zukünftige Versionen sind damit
   nicht pauschal bestätigt; insbesondere bleibt die echte WoW-Client-Abnahme offen.
 - `RPChatMod` besitzt in diesem Umfang keinen Klassen-Ambient-/MusicRP-Selektor.
+
+## Persönliche Textpriorität
+
+Die gepinnten Hauptbranch-Revisionen enthalten jetzt auch persönliche
+Textpriorität (0–100 je Charakter und AddOn). Der upstream-Vertragstest prüft
+zusätzlich die gewichtete Wahl, Rückfälle und unveränderte MusicRP-Gates.
+RPChatMod 0.7.9 unterstützt die Priorität für normale RP-Texte; es besitzt
+keinen Klassen-Ambient-/MusicRP-Pfad und wird in seiner eigenen CI geprüft.
+Die Priorität gilt stufenbezogen und ist keine garantierte Gesamt-Ausgabequote.
 
 ## Reproduzierbarer Test
 

@@ -15,6 +15,10 @@ from character_text_edit import (
     _check_process_rows, apply_edit, assert_wow_closed, prepare_edit, suggest_keys, validate_entries, validate_key,
 )
 
+from character_text_priority import (
+    MIN_VERSIONS, Priority, apply_priority, prepare_priority, read_priority, runtime_supported,
+)
+
 ADDON = "JaegerRP"
 KEY = "HUNTERS_MARK"
 BASE = (
@@ -52,6 +56,79 @@ class EditTests(unittest.TestCase):
             snapshot = self.path.read_bytes()
         return prepare_edit(self.char, ADDON, locale, key, context, snapshot,
                             entries, create_only=create_only)
+
+    def _install_priority_version(self, version="0.7.6"):
+        toc = self.root / "Interface" / "AddOns" / ADDON / (ADDON + ".toc")
+        toc.parent.mkdir(parents=True, exist_ok=True)
+        toc.write_text("## Version: " + version + "\n", encoding="utf-8")
+        return toc
+
+    def test_priority_runtime_versions_and_default(self):
+        self.assertEqual(len(MIN_VERSIONS), 10)
+        self.assertEqual(read_priority(BASE, ADDON), Priority(100, "default"))
+        self.assertFalse(runtime_supported(self.root, ADDON))
+        with self.assertRaises(CharacterDataError):
+            prepare_priority(self.char, ADDON, BASE, 50)
+        toc = self._install_priority_version("0.7.5")
+        self.assertFalse(runtime_supported(self.root, ADDON))
+        self._install_priority_version()
+        self.assertTrue(runtime_supported(self.root, ADDON))
+        self.assertFalse(prepare_priority(self.char, ADDON, BASE, 100).changed)
+        toc.write_text("## Version: 0.7.6\n## Version: bad\n", encoding="utf-8")
+        self.assertFalse(runtime_supported(self.root, ADDON))
+
+    def test_priority_exact_single_field_transaction_and_backup(self):
+        self._install_priority_version()
+        plan = prepare_priority(self.char, ADDON, BASE, 37)
+        self.assertEqual(plan.before, Priority(100, "default"))
+        self.assertIn('["personalTextChance"] = 37', plan.diff())
+        self.assertEqual(plan.updated.replace(b' ["personalTextChance"] = 37, ', b'', 1), BASE)
+        self.assertEqual(self.path.read_bytes(), BASE)
+        with self.assertRaises(CharacterDataError):
+            apply_priority(plan, confirmed_closed=False)
+        with patch("character_text_edit.assert_wow_closed") as closed:
+            backup = apply_priority(plan, confirmed_closed=True)
+        self.assertGreaterEqual(closed.call_count, 2)
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertEqual(self.other_path.read_bytes(), BASE)
+        self.assertEqual(read_priority(self.path.read_bytes(), ADDON), Priority(37, "valid"))
+        updated = self.path.read_bytes()
+        plan = prepare_priority(self.char, ADDON, updated, 0)
+        self.assertEqual(plan.updated, updated.replace(b'= 37, ', b'= 0, ', 1))
+        with patch("character_text_edit.assert_wow_closed"):
+            apply_priority(plan, confirmed_closed=True)
+        self.assertEqual(read_priority(self.path.read_bytes(), ADDON), Priority(0, "valid"))
+
+    def test_priority_invalid_values_and_no_implicit_repair(self):
+        self._install_priority_version()
+        for spelling, expected in (
+            ("true", Priority(100,"invalid")), ('"37"', Priority(100,"invalid")),
+            ("101", Priority(100,"invalid")), ("-1", Priority(100,"invalid")),
+            ("12.5", Priority(100,"invalid")), ("nil", Priority(100,"default")),
+            ("5e1", Priority(50,"valid")), ("50.0", Priority(50,"valid")),
+        ):
+            with self.subTest(spelling=spelling):
+                raw = f"{ADDON}_CharacterDB = {{ personalTextChance = {spelling}, musicChance = 15 }}".encode()
+                self.path.write_bytes(raw)
+                self.assertEqual(read_priority(raw, ADDON), expected)
+                plan = prepare_priority(self.char, ADDON, raw, 100)
+                self.assertEqual(plan.changed, expected != Priority(100,"default"))
+                self.assertEqual(self.path.read_bytes(), raw)
+        for invalid in (True, "50", 50.0, -1, 101):
+            with self.assertRaises(CharacterDataError):
+                prepare_priority(self.char, ADDON, self.path.read_bytes(), invalid)
+
+    def test_priority_stale_and_forged_plans_fail_closed(self):
+        self._install_priority_version()
+        plan = prepare_priority(self.char, ADDON, BASE, 50)
+        with patch("character_text_edit.assert_wow_closed"):
+            with self.assertRaises(CharacterDataError):
+                apply_priority(replace(plan, updated=BASE), confirmed_closed=True)
+            self.path.write_bytes(BASE + b"-- concurrent")
+            with self.assertRaises(CharacterDataError):
+                apply_priority(plan, confirmed_closed=True)
+        self.assertFalse(list(self.path.parent.glob("*.bak")))
+        self.assertEqual(self.other_path.read_bytes(), BASE)
 
     def test_ambient_categories_match_class_runtime(self):
         expected = {

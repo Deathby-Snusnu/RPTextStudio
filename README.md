@@ -1,6 +1,16 @@
 # Readme
 
-## RPTextStudio 2.4.0 (Quellstand): Persönliches Ambient und MusicRP
+## RPTextStudio 2.5.0 (Quellstand): Persönliche Textpriorität
+
+Unter **AddOn-Verwaltung → Persönliche RP-Texte… → Priorität ändern…** kann die
+Priorität persönlicher Textpools je Charakter und AddOn auf 0 bis 100 % eingestellt
+werden. 0 bedeutet ausschließlich Standard, 100 bedeutet persönlichen Vorrang
+(bisheriges Verhalten). Zwischenwerte wählen gewichtete Quellen mit Rückfall.
+Eine lokal erkannte kompatible TOC-Version ist Voraussetzung; Speichern erfolgt
+über Diff-Vorschau, WoW-Prozessprüfung und Sicherung. Transfer und Wiederherstellung
+von Textsammlungen verändern diese Einstellung nicht. Siehe [Handbuch](HANDBUCH.md#persönliche-textpriorität-ab-250).
+
+## Historisch: RPTextStudio 2.4.0 (Quellstand): Persönliches Ambient und MusicRP
 
 Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich die Textpools
 der neun Klassen-AddOns nach RP-Texte, Ambient und MusicRP filtern. Beim Anlegen

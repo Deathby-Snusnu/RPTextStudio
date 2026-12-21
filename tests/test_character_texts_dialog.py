@@ -14,6 +14,36 @@ if QApplication is not None:
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class CharacterDialogTests(unittest.TestCase):
+    def test_priority_display_tracks_character_and_runtime_version(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, value in (("Alpha", 25), ("Beta", 80)):
+                folder = root / "WTF" / "Account" / "A" / "Realm" / name / "SavedVariables"
+                folder.mkdir(parents=True)
+                (folder / "RPChatMod.lua").write_text(
+                    f"RPChatMod_CharacterDB = {{ personalTextChance = {value} }}", encoding="utf-8")
+            toc = root / "Interface" / "AddOns" / "RPChatMod" / "RPChatMod.toc"
+            toc.parent.mkdir(parents=True)
+            toc.write_text("## Version: 0.7.8\n", encoding="utf-8")
+            dlg = CharacterTextsDialog(root)
+            try:
+                self.assertIn("25 %", dlg.priority_label.text())
+                self.assertFalse(dlg.priority_button.isEnabled())
+                toc.write_text("## Version: 0.7.9\n", encoding="utf-8")
+                dlg.reload()
+                self.assertTrue(dlg.priority_button.isEnabled())
+                dlg.character.setCurrentIndex(1)
+                self.assertIn("80 %", dlg.priority_label.text())
+                dlg.addon.setCurrentText("JaegerRP")
+                self.assertFalse(dlg.priority_button.isEnabled())
+                dlg.addon.setCurrentText("RPChatMod")
+                self.assertIn("80 %", dlg.priority_label.text())
+                self.assertIn("80", (root / "WTF" / "Account" / "A" / "Realm" / "Beta" / "SavedVariables" / "RPChatMod.lua").read_text())
+            finally:
+                dlg.close()
+                app.processEvents()
+
     def test_kind_filter_is_addon_specific_and_read_only(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:
