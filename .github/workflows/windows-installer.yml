@@ -1,6 +1,15 @@
 name: Windows installer build
 on:
   workflow_dispatch:
+    inputs:
+      prepare_draft_release:
+        description: "Create an unpublished GitHub release draft after a successful build"
+        type: boolean
+        default: false
+      release_version:
+        description: "Exact APP_VERSION, e.g. 2.5.0 (required only for a draft)"
+        type: string
+        required: false
   pull_request:
     paths:
       - "**.py"
@@ -40,6 +49,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check release request before build
+        if: github.event_name == 'workflow_dispatch' && inputs.prepare_draft_release
+        shell: pwsh
+        env:
+          DRAFT_RELEASE_REQUESTED: "true"
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          python release_package.py request --version "$env:RELEASE_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "Invalid release request" }
+      - name: Test release package guards
+        shell: pwsh
+        run: python -m unittest discover -s tests -p test_release_package.py -v
       - name: Prepare build tools
         shell: pwsh
         run: |
@@ -102,6 +123,8 @@ jobs:
           Copy-Item $installer package/
           Copy-Item build_info.json package/
           "$hash  RPTextStudio-Setup-$version.exe" | Set-Content -Encoding ascii package/SHA256SUMS.txt
+          python release_package.py verify --package package --version "$version" --commit "$head"
+          if ($LASTEXITCODE -ne 0) { throw "Release package verification failed" }
           "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
@@ -109,3 +132,33 @@ jobs:
           path: package/
           if-no-files-found: error
           retention-days: 14
+
+  draft-release:
+    # No write-capable job on PRs, pushes, tags or normal manual artifact builds.
+    if: github.event_name == 'workflow_dispatch' && inputs.prepare_draft_release && github.ref == 'refs/heads/main'
+    needs: build-installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: rptextstudio-draft-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: RPTextStudio-Setup-${{ inputs.release_version }}
+          path: package
+      - name: Verify and create unpublished release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_RELEASE_REQUESTED: "true"
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: python release_package.py draft --package package --version "$RELEASE_VERSION"

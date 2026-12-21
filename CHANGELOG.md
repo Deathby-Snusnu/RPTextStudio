@@ -11,6 +11,10 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   Sicherung und atomarem Austausch; keine Änderung von Textpools beim Speichern.
 - Runtime-Matrix auf die neun gemergten Mischmodus-Versionen aktualisiert.
 - Backend- und Qt-Regressionen; Ingame-Abnahme bleibt offen.
+- Windows-CI prüft das fertige Paket auf Quellversion, Commit und SHA-256.
+  Optionaler, expliziter Main-Workflow für einen unveröffentlichten GitHub-
+  Release-Entwurf; kein automatisches Veröffentlichungsrecht für PR-/Push-Builds,
+  kein Überschreiben bereits vorhandener Tags oder Release-Entwürfe.
 
 ## Historischer Quellstand: APP_VERSION 2.4.0 (unveröffentlicht)
 
