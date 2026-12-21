@@ -13,7 +13,8 @@ from character_texts import (
     ADDONS, LOCALES, LEGACY, CharacterDataError, discover_characters,
     read_personal_bytes, inventory_from_bytes,
 )
-from character_text_edit import prepare_edit, apply_edit, suggest_keys
+from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATTERN, RESERVED
+from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_transfer import (
     apply_transfer, export_bundle, list_backups, prepare_import, prepare_restore,
@@ -59,12 +60,15 @@ class CharacterTextsDialog(QDialog):
         for locale in (*LOCALES, LEGACY):
             self.locale.addItem(locale, locale)
         filters.addWidget(self.locale)
+        filters.addWidget(QLabel("Bereich:"))
+        self.kind = QComboBox()
+        filters.addWidget(self.kind)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Textschlüssel oder RP-Text suchen")
         filters.addWidget(self.search, 1)
         layout.addLayout(filters)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(("Sprache", "Schlüssel", "Kontext", "Texte"))
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(("Sprache", "Bereich", "Schlüssel", "Kontext", "Texte"))
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -108,6 +112,7 @@ class CharacterTextsDialog(QDialog):
         self.character.currentIndexChanged.connect(self.load_inventory)
         self.addon.currentIndexChanged.connect(self.load_inventory)
         self.locale.currentIndexChanged.connect(self.refresh_table)
+        self.kind.currentIndexChanged.connect(self.refresh_table)
         self.search.textChanged.connect(self.refresh_table)
         self.table.itemSelectionChanged.connect(self.show_pool)
         self.reload_button.clicked.connect(self.reload)
@@ -136,6 +141,16 @@ class CharacterTextsDialog(QDialog):
         self.load_inventory()
 
     def load_inventory(self, *_):
+        # Preserve a valid filter on character changes; reset on unsupported add-ons.
+        previous = self.kind.currentData()
+        self.kind.blockSignals(True)
+        self.kind.clear()
+        self.kind.addItem("Alle", "")
+        for kind in available_kinds(self.addon.currentText()):
+            self.kind.addItem(KIND_LABELS[kind], kind)
+        index = self.kind.findData(previous)
+        self.kind.setCurrentIndex(max(0, index))
+        self.kind.blockSignals(False)
         self.inventory = None
         self.snapshot = None
         index = self.character.currentIndex()
@@ -171,16 +186,19 @@ class CharacterTextsDialog(QDialog):
             self.status.setText("Keine persönliche SavedVariables-Datei dieses AddOns vorhanden.")
             return
         locale = self.locale.currentData()
+        kind = self.kind.currentData()
+        addon = self.addon.currentText()
         search = self.search.text().casefold().strip()
         self.visible_pools = [
             p for p in self.inventory.pools
             if (not locale or p.locale == locale) and
+            (not kind or pool_kind(addon, p.key) == kind) and
             (not search or search in p.key.casefold() or
              any(search in line.casefold() for line in p.entries))
         ]
         self.table.setRowCount(len(self.visible_pools))
         for row, pool in enumerate(self.visible_pools):
-            for col, value in enumerate((pool.locale, pool.key, pool.context, str(len(pool.entries)))):
+            for col, value in enumerate((pool.locale, KIND_LABELS[pool_kind(addon, pool.key)], pool.key, pool.context, str(len(pool.entries)))):
                 self.table.setItem(row, col, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()
         total = len(self.inventory.pools)
@@ -220,10 +238,14 @@ class CharacterTextsDialog(QDialog):
             return
         character = self.characters[index]
         addon = self.addon.currentText()
-        keys = suggest_keys(character, addon, (p.key for p in self.inventory.pools))
+        registry_keys = suggest_keys(character, addon, ())
+        keys = tuple(sorted(set(registry_keys) | {
+            p.key for p in self.inventory.pools if KEY_PATTERN.fullmatch(p.key) and p.key not in RESERVED
+        }))
         locale = self.locale.currentData()
-        dialog = PoolEditDialog(pool=pool, keys=keys, default_locale=locale if locale in LOCALES else "deDE",
-                                parent=self)
+        dialog = PoolEditDialog(pool=pool, keys=keys, registry_keys=registry_keys,
+                                addon=addon, default_kind=self.kind.currentData() or ORDINARY,
+                                default_locale=locale if locale in LOCALES else "deDE", parent=self)
         if not dialog.exec():
             return
         entries = tuple(dialog.entries.toPlainText().splitlines())
@@ -231,7 +253,7 @@ class CharacterTextsDialog(QDialog):
             QMessageBox.warning(self, "Persönliche RP-Texte",
                                 "Bitte mindestens einen Text eingeben oder den separaten Löschvorgang nutzen.")
             return
-        self.review_edit(character, addon, dialog.locale.currentText(), dialog.key.currentText().strip(),
+        self.review_edit(character, addon, dialog.locale.currentText(), dialog.selected_key(),
                          dialog.context.currentText(), entries, create_only=pool is None)
 
     def delete_pool(self):

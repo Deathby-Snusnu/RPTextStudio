@@ -14,6 +14,34 @@ if QApplication is not None:
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class CharacterDialogTests(unittest.TestCase):
+    def test_kind_filter_is_addon_specific_and_read_only(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "WTF" / "Account" / "A" / "Realm" / "Test" / "SavedVariables"
+            folder.mkdir(parents=True)
+            raw = (b'JaegerRP_CharacterDB = { personalTextsByLocale = { deDE = { '
+                   b'HUNTERS_MARK = {"normal"}, AMBIENT_PET = {"ambient"}, '
+                   b'MUSIC_HUNTERS_MARK = {"music"} } } }')
+            path = folder / "JaegerRP.lua"
+            path.write_bytes(raw)
+            dlg = CharacterTextsDialog(root)
+            try:
+                dlg.addon.setCurrentText("JaegerRP")
+                self.assertEqual(dlg.table.rowCount(), 3)
+                for kind, body in (("ordinary", "normal"), ("ambient", "ambient"), ("music", "music")):
+                    dlg.kind.setCurrentIndex(dlg.kind.findData(kind))
+                    self.assertEqual(dlg.table.rowCount(), 1)
+                    dlg.table.selectRow(0)
+                    self.assertEqual(dlg.preview.toPlainText(), body)
+                dlg.addon.setCurrentText("RPChatMod")
+                self.assertEqual(dlg.kind.currentData(), "")
+                self.assertEqual(dlg.kind.findData("ambient"), -1)
+                self.assertEqual(path.read_bytes(), raw)
+            finally:
+                dlg.close()
+                app.processEvents()
+
     def test_select_search_reload_without_modifying_game_files(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:

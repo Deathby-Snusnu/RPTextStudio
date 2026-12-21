@@ -1,6 +1,24 @@
 # Readme
 
-## RPTextStudio 2.3.0 (Quellstand): Persönliche Sammlungen übertragen
+## RPTextStudio 2.4.0 (Quellstand): Persönliches Ambient und MusicRP
+
+Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich die Textpools
+der neun Klassen-AddOns nach RP-Texte, Ambient und MusicRP filtern. Beim Anlegen
+werden die zum AddOn passenden Ambient-Kategorien bzw. MusicRP-Schlüssel
+aus der lokal gelesenen SpellRegistry angeboten. MusicRP nimmt auch einen
+manuell angegebenen Zauberschlüssel an und ergänzt bei Bedarf das Präfix
+`MUSIC_`. Ältere individuelle Schlüssel bleiben sichtbar und bearbeitbar.
+
+Dabei bleiben dieselben persönlichen SavedVariables, Sprachen und
+Sicherungs-/Vorschauverfahren erhalten. Voraussetzung für die automatische
+Sonderauswahl sind die aktualisierten Klassen-AddOns aus
+[RPAddOns #38](https://github.com/Deathby-Snusnu/RPAddOns/issues/38). RPChatMod
+verwendet weiterhin nur die normale persönliche Textverwaltung. Die
+Zauberregistrierung ist ein Vorschlag, kein Nachweis der Erreichbarkeit im
+laufenden Client; dessen tatsächlicher Praxistest steht aus.
+Siehe [Handbuch](HANDBUCH.md#persönliches-ambient-und-musicrp-ab-240).
+
+## Historisch: RPTextStudio 2.3.0 (Quellstand): Persönliche Sammlungen übertragen
 
 Unter **AddOn-Verwaltung → Persönliche RP-Texte…** lassen sich alle lokalisierten
 persönlichen Pools des gewählten AddOns als versionierte JSON-Sammlung exportieren

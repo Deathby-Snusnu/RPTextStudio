@@ -1,3 +1,40 @@
+## Persönliches Ambient und MusicRP ab 2.4.0
+
+Öffne **AddOn-Verwaltung → Persönliche RP-Texte…**, wähle den gewünschten Client,
+Charakter und das Klassen-AddOn. Über **Bereich** kannst du RP-Texte, Ambient und
+MusicRP getrennt ansehen. Mit **Textpool anlegen…** übernimmt der Dialog den
+gewählten Bereich; auch ein Wechsel im Dialog ist möglich.
+
+| Bereich | Auswahl |
+| --- | --- |
+| RP-Texte | Bestehende persönliche oder registrierte Zauberschlüssel; freie Eingabe möglich. |
+| Ambient | `AMBIENT_DEFAULT`, bei Jäger, Paladin, Druide und Hexer zusätzlich die unterstützten Kategorien. |
+| MusicRP | Zauberschlüssel aus der lokalen SpellRegistry oder individuelle Eingabe. Das Präfix `MUSIC_` wird automatisch ergänzt, z. B. FIREBALL → MUSIC_FIREBALL. |
+
+- Wähle die Sprache (deDE, enUS, frFR) und gib pro Zeile einen eigenen RP-Text ein.
+  Für Ambient ist `direkt` die einfachste Auswahl. Ambient und der MusicRP-Pfad
+  außerhalb von HexerRP benötigen zielunabhängige Texte. Verwende dort kein
+  `%s`. `%%` ergibt ein Prozentzeichen; `*Text*` ist ein Emote. HexerRP kann
+  in geeigneten Pools den verfügbaren Dämon über `%p` und in MusicRP bei
+  vorhandenem Ziel auch `%s` verwenden. Dämonisches Flüstern als Sternchen-Emote
+  schreiben; explizite dämonische Kategorien haben keine allgemeine
+  AMBIENT_DEFAULT-Übernahme.
+- Speichern erfolgt ausschließlich über die bestehende Änderungsvorschau und
+  Sicherung, nach vollständigem Beenden aller WoW-Clients. Bestehende individuelle
+  Schlüssel bleiben sichtbar; die Bereichsfilter verändern keine Dateien.
+- Für MusicRP werden nur lokale Registry-Einträge des gewählten AddOns vorgeschlagen
+  sowie bereits vorhandene MusicRP-Schlüssel. Ohne passende Registry sind eigene
+  manuelle Eingaben möglich; die erreichbaren Schlüssel hängen von der installierten
+  AddOn-Version ab. Normaler persönlicher Zaubertext hat weiterhin Vorrang.
+- Die neuen Klassenversionen sind Voraussetzung für die automatische Ambient-
+  und MusicRP-Auswahl. RPChatMod selbst hat keinen entsprechenden Klassenmotor.
+  MusicRP-Aktivierung und -Wahrscheinlichkeit sowie Ambient-Einstellungen bleiben
+  im bisherigen Ingame-Menü. Keine Änderung der Ausgabeauslöser.
+- Import/Export und Wiederherstellung behalten das kompatible Schema 1 und die
+  bisherige allgemeine Validierung; spezielle Zielplatzhalterregeln greifen bei
+  der Einzelbearbeitung. Nicht passende Laufzeittexte fallen auf Standard zurück.
+  Die Anzeige-Filter beeinflussen den Sammlungs-Export nicht.
+
 ## Persönliche RP-Sammlungen ab 2.3.0
 
 - **Sammlung exportieren…** speichert alle lokalisierten Textpools des gewählten

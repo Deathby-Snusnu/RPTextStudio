@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from character_texts import CharacterDataError, discover_characters, read_personal_texts
+from character_pool_kinds import (ORDINARY, AMBIENT, MUSIC, available_kinds, ambient_keys,
+                                  pool_kind, key_options, editor_key)
 from character_text_edit import (
     _check_process_rows, apply_edit, assert_wow_closed, prepare_edit, suggest_keys, validate_entries, validate_key,
 )
@@ -50,6 +52,67 @@ class EditTests(unittest.TestCase):
             snapshot = self.path.read_bytes()
         return prepare_edit(self.char, ADDON, locale, key, context, snapshot,
                             entries, create_only=create_only)
+
+    def test_ambient_categories_match_class_runtime(self):
+        expected = {
+            "JaegerRP": "PET WEAPON TRACKING CAMP WILDERNESS WEATHER PROVISIONS TROPHY BOW FIREARM WATCH TRAVEL",
+            "PaladinRP": "PRAYER OATH REFLECTION VIGIL BLESSING",
+            "DruidenRP": "NATURE BALANCE DREAM SHAPESHIFT SPIRITS",
+            "HexerRP": "MURMUR DISTURBED OUTBURST DEMONIC_WHISPER DEMONIC_SAY DEMONIC_YELL",
+            "MagierRP": "", "KriegerRP": "", "PriesterRP": "", "SchurkenRP": "", "SchamanenRP": "",
+        }
+        for addon, categories in expected.items():
+            with self.subTest(addon=addon):
+                self.assertEqual(available_kinds(addon), (ORDINARY, AMBIENT, MUSIC))
+                self.assertEqual(ambient_keys(addon), ("AMBIENT_DEFAULT",
+                    *("AMBIENT_" + c for c in categories.split())))
+                self.assertEqual(pool_kind(addon, "AMBIENT_DEFAULT"), AMBIENT)
+                self.assertEqual(pool_kind(addon, "MUSIC_TEST"), MUSIC)
+                self.assertEqual(pool_kind(addon, "TEST"), ORDINARY)
+        self.assertEqual(available_kinds("RPChatMod"), (ORDINARY,))
+        self.assertEqual(ambient_keys("RPChatMod"), ())
+        self.assertEqual(pool_kind("RPChatMod", "AMBIENT_DEFAULT"), ORDINARY)
+
+    def test_music_suggestions_are_prefixed_and_use_class_registry(self):
+        keys = ("HUNTERS_MARK", "CUSTOM", "AMBIENT_PET", "MUSIC_CUSTOM")
+        self.assertEqual(key_options(ADDON, ORDINARY, keys), ("CUSTOM", "HUNTERS_MARK"))
+        self.assertEqual(key_options(ADDON, MUSIC, keys, ("HUNTERS_MARK", "PET_ATTACK")),
+                         ("MUSIC_CUSTOM", "MUSIC_HUNTERS_MARK", "MUSIC_PET_ATTACK"))
+        self.assertEqual(key_options(ADDON, MUSIC, keys, ()), ("MUSIC_CUSTOM",))
+        self.assertNotIn("MUSIC_MUSIC_CUSTOM", key_options(ADDON, MUSIC, (), keys))
+        self.assertEqual(key_options("RPChatMod", MUSIC, keys, keys), ())
+        self.assertEqual(editor_key(ADDON, MUSIC, "HUNTERS_MARK"), "MUSIC_HUNTERS_MARK")
+        self.assertEqual(editor_key(ADDON, MUSIC, "MUSIC_HUNTERS_MARK"), "MUSIC_HUNTERS_MARK")
+        self.assertEqual(editor_key(ADDON, MUSIC, ""), "")
+        self.assertEqual(editor_key(ADDON, ORDINARY, "HUNTERS_MARK"), "HUNTERS_MARK")
+
+    def test_special_pool_target_validation_and_literal_percent(self):
+        for key in ("AMBIENT_DEFAULT", "AMBIENT_PET", "MUSIC_HUNTERS_MARK"):
+            with self.subTest(key=key):
+                with self.assertRaises(CharacterDataError):
+                    self.plan(("Hallo %s",), key=key)
+                plan = self.plan(("100%% bereit", "*hält Wache.*"), key=key)
+                self.assertTrue(plan.changed)
+                self.assertIn(key.encode(), plan.updated)
+        validate_entries("HexerRP", "direkt", ("Hallo %p",), key="AMBIENT_MURMUR")
+        validate_entries("HexerRP", "ziel", ("%s und %p",), key="MUSIC_SHADOW_BOLT")
+        with self.assertRaises(CharacterDataError):
+            validate_entries("HexerRP", "direkt", ("%s",), key="AMBIENT_MURMUR")
+        # Ordinary custom keys and RPChatMod's manual keys remain compatible.
+        validate_entries("RPChatMod", "direkt", ("%s",), key="MUSIC_TEST")
+        validate_entries(ADDON, "direkt", ("%s",), key="AMBIENT_OLD_CUSTOM")
+        self.assertEqual(self.path.read_bytes(), BASE)
+
+    def test_special_pools_reuse_review_backup_and_character_scope(self):
+        plan = self.plan(("Durchatmen.",), key="AMBIENT_PET", locale="frFR", create_only=True)
+        with patch("character_text_edit.assert_wow_closed"):
+            backup = apply_edit(plan, confirmed_closed=True)
+        self.assertEqual(backup.read_bytes(), BASE)
+        self.assertEqual(self.other_path.read_bytes(), BASE)
+        inv = read_personal_texts(self.char, ADDON)
+        self.assertEqual([p.entries for p in inv.pools if p.key == "AMBIENT_PET"],
+                         [("Durchatmen.",)])
+        self.assertIn(b'["musicChance"] = 0.125e-1', self.path.read_bytes())
 
     def test_patch_direct_pool_only_preserves_other_sources(self):
         plan = self.plan(("Neu %s", "*zieht den Bogen.*"))
