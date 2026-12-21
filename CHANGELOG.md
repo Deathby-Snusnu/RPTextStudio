@@ -3,7 +3,17 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.5.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.5.1 (unveröffentlicht)
+
+- WoW-Prozessprüfung erkennt den WoW-Lua-Sprachserver `wowlua_ls.exe`
+  nicht mehr fälschlich als Spielclient. Andere passende Prozessnamen
+  und nicht eindeutig prüfbare Prozesslisten sperren weiterhin das Schreiben.
+- Die Warnung nennt erkannte Client-Prozesse einschließlich PID, damit
+  blockierende Prozesse im Taskmanager identifiziert werden können.
+- Regressionstests für den Sprachserver, echte und unbekannte Clientvarianten
+  sowie die abgesicherte Speicherung.
+
+## Historischer Quellstand: APP_VERSION 2.5.0 (unveröffentlicht)
 
 - Persönliche Textpriorität 0–100 je Charakter und AddOn, mit Anzeige des
   effektiven Standardwerts und Versionsprüfung der installierten TOC.

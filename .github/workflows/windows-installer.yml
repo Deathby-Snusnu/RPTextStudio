@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
       release_version:
-        description: "Exact APP_VERSION, e.g. 2.5.0 (required only for a draft)"
+        description: "Exact APP_VERSION, e.g. 2.5.1 (required only for a draft)"
         type: string
         required: false
   pull_request:

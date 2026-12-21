@@ -2,7 +2,10 @@
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import codecs
 import json
+import os
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -104,6 +107,32 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(actual["frFR", "HUNTERS_MARK", "direkt"], ("Bonjour",))
         self.assertEqual(actual["deDE", "SERPENT_STING", "gruppe"], ("Für den Wald!",))
         self.assertEqual(actual["enUS", "HUNTERS_MARK", "direkt"], ("Hello",))
+
+    def test_import_with_running_wow_lua_language_server(self):
+        if os.name != "nt":
+            lookup = lambda name: codecs.lookup("cp437") if name == "oem" else None
+            codecs.register(lookup)
+            self.addCleanup(codecs.unregister, lookup)
+        language_server = b'"wowlua_ls.exe","102","Console","1","42 K"\r\n'
+        client = b'"WoW-Forever.exe","103","Console","1","42 K"\r\n'
+        plan = prepare_import(self.char, ADDON, SOURCE, BUNDLE)
+        with patch("character_text_edit.os", wraps=os) as windows_os, \
+             patch("character_text_edit.hidden_subprocess_kwargs", return_value={}), \
+             patch("character_text_edit.subprocess.run") as run:
+            windows_os.name = "nt"
+            windows_os.O_CREAT, windows_os.O_EXCL, windows_os.O_WRONLY = os.O_CREAT, os.O_EXCL, os.O_WRONLY
+            run.return_value = subprocess.CompletedProcess([], 0, stdout=language_server + client)
+            with self.assertRaisesRegex(CharacterDataError, r"WoW-Forever\.exe \(PID 103\)"):
+                apply_transfer(plan, confirmed_closed=True)
+            self.assertEqual(self.path.read_bytes(), SOURCE)
+            self.assertFalse(list(self.path.parent.glob("*.bak")))
+            run.reset_mock()
+            run.return_value = subprocess.CompletedProcess([], 0, stdout=language_server)
+            backup = apply_transfer(plan, confirmed_closed=True)
+            self.assertEqual(run.call_count, 2)
+        self.assertEqual(backup.read_bytes(), SOURCE)
+        self.assertEqual(self.path.read_bytes(), plan.updated)
+        self.assertEqual(self.other_path.read_bytes(), SOURCE)
 
     def test_import_replace_multiple_pools_one_backup_and_preserve_unmatched(self):
         plan = prepare_import(self.char, ADDON, SOURCE, BUNDLE, mode="replace")
