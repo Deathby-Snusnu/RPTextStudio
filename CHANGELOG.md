@@ -13,7 +13,9 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 - Bei Einzelbearbeitung zusätzliche Platzhalterprüfung passend zur Runtime;
   bestehende unbekannte Schlüssel bleiben erhalten. Keine SavedVariables-Migration,
   unveränderter kompatibler JSON-Transfer und Sicherungs-/Freigabepfad.
-- Backend- und Qt-Regressionstests; kein neuer Chat-Ausgabeweg und keine
+- Backend- und Qt-Regressionstests, zusätzlich separater
+  Laufzeit-Kompatibilitätstest gegen die neun exakt gepinnten Klassen-Checkouts
+  und eigenständige Dokumentation der Quellreferenzen; kein neuer Chat-Ausgabeweg und keine
   Änderung der Ingame-Timer oder -Zufallswahrscheinlichkeit.
 
 ## Historischer Quellstand: APP_VERSION 2.3.0 (unveröffentlicht)

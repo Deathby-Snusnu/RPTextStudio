@@ -27,7 +27,8 @@ gewählten Bereich; auch ein Wechsel im Dialog ist möglich.
   manuelle Eingaben möglich; die erreichbaren Schlüssel hängen von der installierten
   AddOn-Version ab. Normaler persönlicher Zaubertext hat weiterhin Vorrang.
 - Die neuen Klassenversionen sind Voraussetzung für die automatische Ambient-
-  und MusicRP-Auswahl. RPChatMod selbst hat keinen entsprechenden Klassenmotor.
+  und MusicRP-Auswahl (siehe [geprüfte Runtime-Baseline](docs/personal-runtime-compatibility.md)).
+  RPChatMod selbst hat keinen entsprechenden Klassenmotor.
   MusicRP-Aktivierung und -Wahrscheinlichkeit sowie Ambient-Einstellungen bleiben
   im bisherigen Ingame-Menü. Keine Änderung der Ausgabeauslöser.
 - Import/Export und Wiederherstellung behalten das kompatible Schema 1 und die

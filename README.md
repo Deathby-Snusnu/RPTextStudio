@@ -11,8 +11,10 @@ manuell angegebenen Zauberschlüssel an und ergänzt bei Bedarf das Präfix
 
 Dabei bleiben dieselben persönlichen SavedVariables, Sprachen und
 Sicherungs-/Vorschauverfahren erhalten. Voraussetzung für die automatische
-Sonderauswahl sind die aktualisierten Klassen-AddOns aus
-[RPAddOns #38](https://github.com/Deathby-Snusnu/RPAddOns/issues/38). RPChatMod
+Sonderauswahl sind die aktualisierten Klassen-AddOns aus der
+[geprüften Runtime-Baseline](docs/personal-runtime-compatibility.md).
+Die tatsächlichen Klassen-Runtimes werden in einem separaten CI-Workflow
+gegen die Editor-Regeln getestet. RPChatMod
 verwendet weiterhin nur die normale persönliche Textverwaltung. Die
 Zauberregistrierung ist ein Vorschlag, kein Nachweis der Erreichbarkeit im
 laufenden Client; dessen tatsächlicher Praxistest steht aus.

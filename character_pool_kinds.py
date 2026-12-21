@@ -10,8 +10,10 @@ AMBIENT = "ambient"
 MUSIC = "music"
 KIND_LABELS = {ORDINARY: "RP-Texte", AMBIENT: "Ambient", MUSIC: "MusicRP"}
 
-# These are the category arguments used by each merged runtime. The other
-# five class engines consume AMBIENT_DEFAULT only.
+# Versioned compatibility baseline, not a discovery of arbitrary Lua.
+# See docs/personal-runtime-compatibility.md for source revisions.
+# tests/check_personal_runtime.py verifies these keys against the real schedulers.
+# The other five class engines consume AMBIENT_DEFAULT only.
 AMBIENT_CATEGORIES = {
     "JaegerRP": ("PET", "WEAPON", "TRACKING", "CAMP", "WILDERNESS", "WEATHER",
                  "PROVISIONS", "TROPHY", "BOW", "FIREARM", "WATCH", "TRAVEL"),
@@ -67,6 +69,8 @@ def editor_key(addon: str, kind: str, value: str) -> str:
 
 
 def needs_target_free(addon: str, key: str) -> bool:
+    # The pinned HexerRP MusicRP selector passes target and demon; the other
+    # selectors pass neither. The same cross-repository probe checks this.
     # Unknown Ambient keys may be older manually callable custom keys.
     return key in ambient_keys(addon) or (
         pool_kind(addon, key) == MUSIC and addon != "HexerRP"
