@@ -2,17 +2,26 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
-    QPlainTextEdit, QVBoxLayout,
+    QPlainTextEdit, QVBoxLayout, QMessageBox,
 )
-from character_texts import LOCALES
-from character_text_edit import CONTEXTS
+from character_texts import LOCALES, CharacterDataError
+from character_text_edit import CONTEXTS, validate_key, validate_entries
+from character_pool_kinds import (
+    ORDINARY, AMBIENT, MUSIC, KIND_LABELS, available_kinds, ambient_keys,
+    pool_kind, key_options, editor_key,
+)
 
 
 class PoolEditDialog(QDialog):
-    def __init__(self, *, pool=None, keys=(), default_locale="deDE", parent=None):
+    def __init__(self, *, pool=None, keys=(), registry_keys=(), addon="RPChatMod",
+                 default_kind=ORDINARY, default_locale="deDE", parent=None):
         super().__init__(parent)
         self.setWindowTitle("Persönlichen Textpool bearbeiten" if pool else "Persönlichen Textpool anlegen")
-        self.resize(690, 480)
+        self.resize(730, 510)
+        self.pool = pool
+        self.addon = addon
+        self.keys = tuple(keys)
+        self.registry_keys = tuple(registry_keys)
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.locale = QComboBox()
@@ -20,13 +29,16 @@ class PoolEditDialog(QDialog):
         self.locale.setCurrentText(pool.locale if pool else default_locale)
         self.locale.setEnabled(pool is None)
         form.addRow("Sprache:", self.locale)
+        self.kind = QComboBox()
+        for kind in available_kinds(addon):
+            self.kind.addItem(KIND_LABELS[kind], kind)
+        initial = pool_kind(addon, pool.key) if pool else default_kind
+        self.kind.setCurrentIndex(max(0, self.kind.findData(initial)))
+        self.kind.setEnabled(pool is None)
+        form.addRow("Bereich:", self.kind)
         self.key = QComboBox()
-        self.key.setEditable(True)
         self.key.setInsertPolicy(QComboBox.NoInsert)
-        self.key.addItems(keys)
-        self.key.setCurrentText(pool.key if pool else "")
         self.key.setEnabled(pool is None)
-        self.key.lineEdit().setPlaceholderText("z. B. HUNTERS_MARK")
         form.addRow("RP-Schlüssel:", self.key)
         self.context = QComboBox()
         self.context.addItems(CONTEXTS)
@@ -34,12 +46,12 @@ class PoolEditDialog(QDialog):
         self.context.setEnabled(pool is None)
         form.addRow("Kontext:", self.context)
         layout.addLayout(form)
-        hint = QLabel("Eine RP-Zeile pro Zeile. %s = Ziel, %% = Prozent, *Text* = Emote "
-                      "(außer RPChatMod); %p ist nur für HexerRP bestätigt. "
-                      "Gruppentexte ohne Zielnamen. Eigene Schlüssel werden syntaktisch geprüft, "
-                      "ihre Erreichbarkeit im Client ist nicht garantiert.")
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        self.hint = QLabel()
+        self.hint.setTextFormat(Qt.PlainText)
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
+        self.kind.currentIndexChanged.connect(self.configure_kind)
+        self.configure_kind()
         self.entries = QPlainTextEdit()
         if pool:
             self.entries.setPlainText("\n".join(pool.entries))
@@ -50,6 +62,72 @@ class PoolEditDialog(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def configure_kind(self, *_):
+        kind = self.kind.currentData()
+        self.key.clear()
+        if self.pool:
+            self.key.setEditable(False)
+            self.key.addItem(self.pool.key)
+        else:
+            self.key.setEditable(kind != AMBIENT)
+            self.key.addItems(key_options(self.addon, kind, self.keys, self.registry_keys))
+            if kind != AMBIENT:
+                # A choice is explicit; do not silently create the first suggestion.
+                self.key.setCurrentIndex(-1)
+                self.key.setEditText("")
+                self.key.lineEdit().setPlaceholderText(
+                    "z. B. FIREBALL oder MUSIC_FIREBALL" if kind == MUSIC else "z. B. HUNTERS_MARK")
+        common = ("Eine RP-Zeile pro Zeile. %% = Prozent; *Text* = Emote "
+                  "(außer RPChatMod). Gruppentexte ohne Zielnamen.")
+        if kind == AMBIENT:
+            specific = ("Nur Texte ohne %s; AMBIENT_DEFAULT gilt allgemein, Kategorien haben Vorrang. "
+                        "Es gelten weiterhin Ambient-Einstellungen und der vorhandene Ausgabeweg.")
+            if self.addon == "HexerRP":
+                specific += (" %p = verfügbarer Dämon. Dämonische Kategorien nur explizit; "
+                             "DEMONIC_WHISPER als *…* schreiben.")
+            if self.pool and self.pool.key not in ambient_keys(self.addon):
+                specific += " Vorhandener individueller Schlüssel; Ambient-Erreichbarkeit nicht bestätigt."
+        elif kind == MUSIC:
+            specific = ("Schlüssel aus der lokalen Zauberregistrierung oder manuell eingeben; "
+                        "MUSIC_ wird bei Bedarf ergänzt. MusicRP muss aktiviert sein und die "
+                        "Zufallsauswahl erfolgreich sein. Normale persönliche Zaubertexte haben Vorrang.")
+            if self.addon == "HexerRP":
+                specific += " %s = Ziel, %p = Dämon, sofern verfügbar."
+            else:
+                specific += " Diese MusicRP-Texte funktionieren ohne Zielplatzhalter %s."
+            if not self.registry_keys and not self.pool:
+                specific += " Lokale Zauberregistrierung fehlt oder enthält keine Schlüssel für dieses AddOn."
+        else:
+            specific = ("%s = Ziel; %p nur für HexerRP. Eigene Schlüssel sind syntaktisch prüfbar, "
+                        "ihre Erreichbarkeit im Client ist nicht garantiert.")
+        self.hint.setText(common + "\n" + specific)
+
+    def selected_key(self):
+        if self.pool:
+            return self.pool.key
+        return editor_key(self.addon, self.kind.currentData(), self.key.currentText())
+
+    def accept(self):
+        try:
+            key = self.selected_key()
+            validate_key(key)
+            kind = self.kind.currentData()
+            if not self.pool:
+                if pool_kind(self.addon, key) != kind:
+                    raise CharacterDataError("Bitte den passenden Bereich für diesen RP-Schlüssel auswählen.")
+                if kind == AMBIENT and key not in ambient_keys(self.addon):
+                    raise CharacterDataError("Bitte eine unterstützte Ambient-Kategorie auswählen.")
+                if kind == MUSIC:
+                    validate_key(key.removeprefix("MUSIC_"))
+            entries = tuple(self.entries.toPlainText().splitlines())
+            if not entries:
+                raise CharacterDataError("Bitte mindestens einen Text eingeben.")
+            validate_entries(self.addon, self.context.currentText(), entries, key=key)
+        except CharacterDataError as exc:
+            QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
+            return
+        super().accept()
 
 
 class PoolReviewDialog(QDialog):

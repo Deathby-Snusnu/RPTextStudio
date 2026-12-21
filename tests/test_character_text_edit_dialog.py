@@ -17,6 +17,52 @@ if QApplication is not None:
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class PersonalEditDialogTests(unittest.TestCase):
+    def test_editor_kind_and_manual_music_key(self):
+        app = QApplication.instance() or QApplication([])
+        dlg = PoolEditDialog(addon="JaegerRP", keys=("HUNTERS_MARK", "MUSIC_CUSTOM"),
+                             registry_keys=("HUNTERS_MARK",), default_kind="ambient")
+        try:
+            self.assertFalse(dlg.key.isEditable())
+            self.assertEqual(dlg.selected_key(), "AMBIENT_DEFAULT")
+            self.assertGreaterEqual(dlg.key.findText("AMBIENT_PET"), 0)
+            self.assertEqual(dlg.key.findText("AMBIENT_PRAYER"), -1)
+            dlg.kind.setCurrentIndex(dlg.kind.findData("music"))
+            self.assertTrue(dlg.key.isEditable())
+            self.assertGreaterEqual(dlg.key.findText("MUSIC_HUNTERS_MARK"), 0)
+            self.assertEqual(dlg.selected_key(), "")
+            dlg.key.setEditText("HUNTERS_MARK")
+            self.assertEqual(dlg.selected_key(), "MUSIC_HUNTERS_MARK")
+            dlg.entries.setPlainText("Ziel %s")
+            with patch("character_text_edit_dialog.QMessageBox.warning") as warning:
+                dlg.accept()
+                warning.assert_called_once()
+            self.assertEqual(dlg.result(), QDialog.Rejected)
+            dlg.entries.setPlainText("Ein eigener Refrain")
+            dlg.accept()
+            self.assertEqual(dlg.result(), QDialog.Accepted)
+        finally:
+            dlg.close()
+            app.processEvents()
+        basic = PoolEditDialog(addon="RPChatMod")
+        try:
+            self.assertEqual(basic.kind.count(), 1)
+        finally:
+            basic.close()
+
+    def test_existing_special_pool_key_stays_fixed(self):
+        from character_texts import PersonalPool
+        app = QApplication.instance() or QApplication([])
+        pool = PersonalPool("frFR", "AMBIENT_OLD", "direkt", ("Texte.",))
+        dlg = PoolEditDialog(addon="JaegerRP", pool=pool)
+        try:
+            self.assertEqual(dlg.selected_key(), "AMBIENT_OLD")
+            self.assertFalse(dlg.key.isEnabled())
+            self.assertFalse(dlg.kind.isEnabled())
+            self.assertEqual(dlg.kind.currentData(), "ambient")
+        finally:
+            dlg.close()
+            app.processEvents()
+
     def test_inventory_edit_preview_cancel_and_confirm(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:

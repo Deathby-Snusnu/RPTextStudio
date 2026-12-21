@@ -19,6 +19,7 @@ from character_texts import (
     _LiteralParser, _safe_path, decode_saved_variables, personal_file,
     read_personal_bytes,
 )
+from character_pool_kinds import needs_target_free
 from lua_text import encode_string
 from subprocess_windows import hidden_subprocess_kwargs
 
@@ -83,7 +84,7 @@ def validate_key(key: str) -> None:
         raise CharacterDataError("Ungültiger oder reservierter RP-Schlüssel (A–Z, 0–9, _).")
 
 
-def validate_entries(addon: str, context: str, entries: tuple[str, ...]) -> None:
+def validate_entries(addon: str, context: str, entries: tuple[str, ...], *, key: str | None = None) -> None:
     """Safe common subset of the current runtime's localized text contract."""
     if len(entries) > MAX_LINES:
         raise CharacterDataError(f"Maximal {MAX_LINES} Texte pro Pool.")
@@ -106,6 +107,8 @@ def validate_entries(addon: str, context: str, entries: tuple[str, ...]) -> None
         tokens = re.findall(r"%[%sp]", line)
         if "%p" in tokens and addon != "HexerRP":
             fail("%p ist in dieser Ausbaustufe nur für HexerRP bestätigt.")
+        if "%s" in tokens and key is not None and needs_target_free(addon, key):
+            fail("Dieser Ambient-/MusicRP-Pool benötigt Texte ohne Zielplatzhalter %s.")
         if "%s" in tokens and context == "gruppe":
             fail("Gruppentexte müssen ohne Zielnamen funktionieren.")
         try:
@@ -193,7 +196,7 @@ def _prepare(character, addon, locale, key, context, snapshot, entries, *, creat
     if addon not in ADDONS or locale not in LOCALES or context not in CONTEXTS:
         raise CharacterDataError("Nicht unterstütztes AddOn, Sprache oder Textkontext.")
     validate_key(key)
-    validate_entries(addon, context, entries)
+    validate_entries(addon, context, entries, key=key)
     source = decode_saved_variables(snapshot)
     parser = _LiteralParser(source, capture_spans=True)
     data = parser.parse(addon + "_CharacterDB")

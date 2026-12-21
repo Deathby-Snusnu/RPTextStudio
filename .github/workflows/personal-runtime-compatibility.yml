@@ -1,0 +1,56 @@
+name: Personal runtime compatibility
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    name: ${{ matrix.addon }} contract
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - addon: JaegerRP
+            ref: 8324dd03190f17d5911114dc68035481fdddfe44
+          - addon: PaladinRP
+            ref: 8c1b76ea964f8ee41e588eae339c183c9857b027
+          - addon: DruidenRP
+            ref: 56f57f4fed543f40216a307a07eac6b1610346bd
+          - addon: HexerRP
+            ref: 731798f7cb6c185ff0bed13a6a17464e4e7014e1
+          - addon: MagierRP
+            ref: f09e468dba05a4ca57c8a5f67a2c1a1ac076e1e3
+          - addon: KriegerRP
+            ref: 0767dd36331299d9d4583a37190a8de4afa391a8
+          - addon: PriesterRP
+            ref: 89af79554513647e69f3a44dfcc9bae2a729769a
+          - addon: SchurkenRP
+            ref: 7457e17e2f653f4446a84554b434a8f2bfe83ec5
+          - addon: SchamanenRP
+            ref: 6a66b32ab85c0394d9cca1750ba17871f027e66f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Deathby-Snusnu/${{ matrix.addon }}
+          ref: ${{ matrix.ref }}
+          path: runtime-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Verify the checked-out runtime revision
+        env:
+          EXPECTED_REF: ${{ matrix.ref }}
+        run: test "$(git -C runtime-fixture rev-parse HEAD)" = "$EXPECTED_REF"
+      - name: Compare editor contract with actual class Lua
+        env:
+          PROFILE: ${{ matrix.addon }}
+        run: python tests/check_personal_runtime.py --addon "$PROFILE" --runtime runtime-fixture

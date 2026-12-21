@@ -3,7 +3,22 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.3.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.4.0 (unveröffentlicht)
+
+- Persönliche Textinventur mit Bereichsfilter und getrennten RP-, Ambient- und
+  MusicRP-Schlüsselvorschlägen für die neun Klassen-AddOns.
+- AddOn-spezifische Ambient-Kategorien einschließlich der dämonischen Stimmen;
+  MusicRP-Key-Vorschläge aus der lokalen klassengebundenen SpellRegistry, manuelle
+  Eingabe mit automatischem Präfix `MUSIC_` bleibt möglich.
+- Bei Einzelbearbeitung zusätzliche Platzhalterprüfung passend zur Runtime;
+  bestehende unbekannte Schlüssel bleiben erhalten. Keine SavedVariables-Migration,
+  unveränderter kompatibler JSON-Transfer und Sicherungs-/Freigabepfad.
+- Backend- und Qt-Regressionstests, zusätzlich separater
+  Laufzeit-Kompatibilitätstest gegen die neun exakt gepinnten Klassen-Checkouts
+  und eigenständige Dokumentation der Quellreferenzen; kein neuer Chat-Ausgabeweg und keine
+  Änderung der Ingame-Timer oder -Zufallswahrscheinlichkeit.
+
+## Historischer Quellstand: APP_VERSION 2.3.0 (unveröffentlicht)
 
 - Portabler, versionierter JSON-Export aller lokalisierten persönlichen Textpools
   eines AddOns, ohne Charakter-, Account-, Realm- oder Pfadmetadaten.
