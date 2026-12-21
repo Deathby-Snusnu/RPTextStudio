@@ -27,7 +27,7 @@ class ReleasePackageTests(unittest.TestCase):
         self.checksum = self.package / "SHA256SUMS.txt"
         self.installer.write_bytes(b"synthetic executable")
         self.metadata.write_text(json.dumps({"version": APP_VERSION, "commit": COMMIT}), encoding="utf-8")
-        self.checksum.write_text(f"{hashlib.sha256(self.installer.read_bytes()).hexdigest()}  {NAME}\n", encoding="ascii")
+        self.checksum.write_bytes(f"{hashlib.sha256(self.installer.read_bytes()).hexdigest()}  {NAME}\n".encode("ascii"))
         env = patch.dict(os.environ, {"GITHUB_EVENT_NAME": "workflow_dispatch",
                                      "GITHUB_REF": "refs/heads/main",
                                      "DRAFT_RELEASE_REQUESTED": "true",
