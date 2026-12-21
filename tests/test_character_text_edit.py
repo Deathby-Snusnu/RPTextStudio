@@ -384,12 +384,35 @@ class EditTests(unittest.TestCase):
             with self.assertRaises(CharacterDataError):
                 _check_process_rows(rows)
 
+    def test_process_guard_allows_only_exact_language_server_exception(self):
+        language_server = ["WoWLua_LS.exe", "101", "Console", "1", "42 K"]
+        _check_process_rows([language_server])
+        _check_process_rows([["wowlua_ls.exe", "102", "Console", "1", "42 K"],
+                             ["Battle.net.exe", "103", "Console", "1", "42 K"]])
+        for name in ("Wow.exe", "WowClassic.exe", "WowClassicEra.exe",
+                     "WoW-Forever.exe", "WoW-64.exe", "wowunknownvariant.exe",
+                     "wowlua_ls_helper.exe"):
+            with self.subTest(name=name), self.assertRaises(CharacterDataError) as error:
+                _check_process_rows([language_server, [name, "104", "Console", "1", "42 K"]])
+            self.assertIn(f"{name} (PID 104)", str(error.exception))
+            self.assertNotIn("WoWLua_LS.exe", str(error.exception))
+
+    def test_process_guard_reports_all_matching_clients(self):
+        with self.assertRaises(CharacterDataError) as error:
+            _check_process_rows([["Wow.exe", "100", "Console", "1", "42 K"],
+                                 ["wowlua_ls.exe", "101", "Console", "1", "42 K"],
+                                 ["WowClassic.exe", "102", "Console", "1", "42 K"]])
+        self.assertIn("Wow.exe (PID 100), WowClassic.exe (PID 102)", str(error.exception))
+        self.assertNotIn("wowlua_ls.exe", str(error.exception))
+
     def test_process_guard_runs_tasklist_and_allows_save(self):
         if os.name != "nt":
             lookup = lambda name: codecs.lookup("cp437") if name == "oem" else None
             codecs.register(lookup)
             self.addCleanup(codecs.unregister, lookup)
-        output = b'"explorer.exe","100","Console","1","1,234 K"\r\n"caf\x82.exe","101","Console","1","42 K"\r\n'
+        output = (b'"explorer.exe","100","Console","1","1,234 K"\r\n'
+                  b'"caf\x82.exe","101","Console","1","42 K"\r\n'
+                  b'"wowlua_ls.exe","102","Console","1","42 K"\r\n')
         result = subprocess.CompletedProcess([], 0, stdout=output)
         with patch("character_text_edit.os", wraps=os) as windows_os, \
              patch("character_text_edit.hidden_subprocess_kwargs", return_value={"creationflags": 123}), \

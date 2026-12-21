@@ -1,7 +1,7 @@
 # Readme
 
 ## Windows-Installer und Release-Entwurf
-Der aktuelle Quellstand ist 2.5.0; die veröffentlichten Downloads stehen unter
+Der aktuelle Quellstand ist 2.5.1; die veröffentlichten Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
 und Prüfsumme. Maintainer können über den manuellen Workflow einen
@@ -9,7 +9,13 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
-## RPTextStudio 2.5.0 (Quellstand): Persönliche Textpriorität
+## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
+
+Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher
+RP-Texte weiterlaufen. Tatsächliche und unbekannte WoW-Clientvarianten bleiben
+gesperrt; die Warnung zeigt die erkannten Prozessnamen und PIDs an.
+
+## Historisch: RPTextStudio 2.5.0 (Quellstand): Persönliche Textpriorität
 
 Unter **AddOn-Verwaltung → Persönliche RP-Texte… → Priorität ändern…** kann die
 Priorität persönlicher Textpools je Charakter und AddOn auf 0 bis 100 % eingestellt

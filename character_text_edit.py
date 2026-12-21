@@ -302,8 +302,19 @@ def assert_wow_closed() -> None:
 def _check_process_rows(rows):
     if not rows or any(len(row) < 5 or not row[1].strip().isdigit() for row in rows):
         raise CharacterDataError("WoW-Prozessliste konnte nicht eindeutig geprüft werden.")
-    if any(re.fullmatch(r"wow[^/\\]*\.exe", row[0], re.IGNORECASE) for row in rows):
-        raise CharacterDataError("WoW läuft noch. Bitte alle WoW-Clients vollständig beenden.")
+    # The WoW Lua language server used by editors is not a game client.
+    # Keep the conservative match for all other (including unknown) variants.
+    clients = [
+        f"{row[0]} (PID {row[1].strip()})"
+        for row in rows
+        if row[0].casefold() != "wowlua_ls.exe"
+        and re.fullmatch(r"wow[^/\\]*\.exe", row[0], re.IGNORECASE)
+    ]
+    if clients:
+        raise CharacterDataError(
+            "WoW läuft noch. Bitte alle WoW-Clients vollständig beenden.\n"
+            "Erkannte Prozesse: " + ", ".join(clients)
+        )
 
 
 @contextmanager
