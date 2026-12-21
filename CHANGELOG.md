@@ -3,7 +3,16 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Aktueller Quellstand: APP_VERSION 2.4.0 (unveröffentlicht)
+## Aktueller Quellstand: APP_VERSION 2.5.0 (unveröffentlicht)
+
+- Persönliche Textpriorität 0–100 je Charakter und AddOn, mit Anzeige des
+  effektiven Standardwerts und Versionsprüfung der installierten TOC.
+- Bearbeitung nur als expliziter Einzelfeld-Patch mit Vorschau, WoW-Prozessprüfung,
+  Sicherung und atomarem Austausch; keine Änderung von Textpools beim Speichern.
+- Runtime-Matrix auf die neun gemergten Mischmodus-Versionen aktualisiert.
+- Backend- und Qt-Regressionen; Ingame-Abnahme bleibt offen.
+
+## Historischer Quellstand: APP_VERSION 2.4.0 (unveröffentlicht)
 
 - Persönliche Textinventur mit Bereichsfilter und getrennten RP-, Ambient- und
   MusicRP-Schlüsselvorschlägen für die neun Klassen-AddOns.

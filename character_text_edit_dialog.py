@@ -91,7 +91,7 @@ class PoolEditDialog(QDialog):
         elif kind == MUSIC:
             specific = ("Schlüssel aus der lokalen Zauberregistrierung oder manuell eingeben; "
                         "MUSIC_ wird bei Bedarf ergänzt. MusicRP muss aktiviert sein und die "
-                        "Zufallsauswahl erfolgreich sein. Normale persönliche Zaubertexte haben Vorrang.")
+                        "Zufallsauswahl erfolgreich sein. Die persönliche Textpriorität steuert die Quellenwahl.")
             if self.addon == "HexerRP":
                 specific += " %s = Ziel, %p = Dämon, sofern verfügbar."
             else:

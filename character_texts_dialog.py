@@ -16,6 +16,9 @@ from character_texts import (
 from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATTERN, RESERVED
 from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
+from character_text_priority import (
+    apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
+)
 from character_text_transfer import (
     apply_transfer, export_bundle, list_backups, prepare_import, prepare_restore,
     read_bundle, write_bundle,
@@ -53,6 +56,15 @@ class CharacterTextsDialog(QDialog):
         self.reload_button = QPushButton("Neu einlesen")
         controls.addWidget(self.reload_button)
         layout.addLayout(controls)
+        priority_row = QHBoxLayout()
+        self.priority_label = QLabel("Persönliche Textpriorität: –")
+        self.priority_label.setWordWrap(True)
+        priority_row.addWidget(self.priority_label, 1)
+        self.priority_button = QPushButton("Priorität ändern…")
+        self.priority_button.setEnabled(False)
+        self.priority_button.clicked.connect(self.edit_priority)
+        priority_row.addWidget(self.priority_button)
+        layout.addLayout(priority_row)
         filters = QHBoxLayout()
         filters.addWidget(QLabel("Sprache:"))
         self.locale = QComboBox()
@@ -133,6 +145,7 @@ class CharacterTextsDialog(QDialog):
             self.characters = ()
             self.inventory = None
             self.snapshot = None
+            self.refresh_priority()
             self.refresh_table()
             self.status.setText(f"Charaktersuche fehlgeschlagen: {exc}")
             return
@@ -153,6 +166,7 @@ class CharacterTextsDialog(QDialog):
         self.kind.blockSignals(False)
         self.inventory = None
         self.snapshot = None
+        self.refresh_priority()
         index = self.character.currentIndex()
         if not 0 <= index < len(self.characters):
             self.refresh_table()
@@ -166,7 +180,54 @@ class CharacterTextsDialog(QDialog):
             self.refresh_table()
             self.status.setText(f"Datei nicht ausgewertet: {exc}")
             return
+        self.refresh_priority()
         self.refresh_table()
+
+    def refresh_priority(self):
+        self.priority_button.setEnabled(False)
+        self.priority_label.setText("Persönliche Textpriorität: –")
+        if self.snapshot is None:
+            return
+        addon = self.addon.currentText()
+        try:
+            priority = read_priority(self.snapshot, addon)
+        except CharacterDataError:
+            return
+        suffix = {"valid": "", "default": " (Standard)", "invalid": " (ungültiger Wert; Runtime nutzt 100 %)"}[priority.state]
+        supported = runtime_supported(self.client_root, addon)
+        if not supported:
+            suffix += f" · benötigt {addon} {minimum_version(addon)} oder neuer"
+        self.priority_label.setText(f"Persönliche Textpriorität: {priority.value} %{suffix}")
+        self.priority_button.setEnabled(supported)
+
+    def edit_priority(self):
+        character = self.selected_character()
+        if character is None or not self.priority_button.isEnabled():
+            return
+        addon = self.addon.currentText()
+        try:
+            priority = read_priority(self.snapshot, addon)
+            value, ok = QInputDialog.getInt(
+                self, "Persönliche Textpriorität",
+                "0 = nur Standard, 100 = persönliche Texte bevorzugen;\n"
+                "dazwischen gewichtete Auswahl mit Rückfall.\n"
+                "Die allgemeine Text-/Ambient-/MusicRP-Chance bleibt unabhängig.",
+                priority.value, 0, 100, 1)
+            if not ok:
+                return
+            plan = prepare_priority(character, addon, self.snapshot, value)
+            if not plan.changed:
+                QMessageBox.information(self, "Persönliche RP-Texte", "Keine Änderung.")
+                return
+            review = PoolReviewDialog(plan, self)
+            if not review.exec():
+                return
+            backup = apply_priority(plan, confirmed_closed=review.closed.isChecked())
+        except (OSError, CharacterDataError) as exc:
+            QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
+            return
+        self.load_inventory()
+        QMessageBox.information(self, "Persönliche RP-Texte", f"Priorität gespeichert. Sicherung: {backup}")
 
     def refresh_table(self, *_):
         self.preview.clear()

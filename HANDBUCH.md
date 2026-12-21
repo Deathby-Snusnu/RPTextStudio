@@ -1,3 +1,21 @@
+## Persönliche Textpriorität ab 2.5.0
+
+Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein
+AddOn. Die Anzeige zeigt den gespeicherten oder effektiven Standardwert.
+Mit **Priorität ändern…** stellst du einen ganzzahligen Wert von 0 bis 100 ein:
+0 = nur Standard, 100 = persönliche Pools bevorzugen (Standardwert); dazwischen
+gewichtete Auswahl mit Rückfall. Ausschließlich persönliche Schlüssel können bei 0
+stumm bleiben. Die Priorität ist keine zusätzliche Auslösechance und keine
+garantierte Gesamt-Ausgabequote. Ambient und MusicRP behalten ihre eigenen Gates.
+
+Aktualisiere bei deaktiviertem Knopf zuerst das gewählte AddOn (die lokal
+angezeigte Mindestversion). Der TOC-Abgleich prüft die installierte Versionsangabe,
+nicht die tatsächliche Ausführung im Client. Vor dem Speichern alle WoW-Clients
+schließen, genaue Änderung prüfen und die Sicherung bestätigen. Import/Export und
+selektive Wiederherstellung der Textsammlung betreffen weiterhin nur Textpools,
+nicht die Priorität. Im Spiel kann dieselbe Einstellung per Slash-Unterbefehl
+personal chance [0-100] oder RPControlCenter geändert werden.
+
 ## Persönliches Ambient und MusicRP ab 2.4.0
 
 Öffne **AddOn-Verwaltung → Persönliche RP-Texte…**, wähle den gewünschten Client,

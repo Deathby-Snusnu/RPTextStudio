@@ -15,23 +15,23 @@ jobs:
       matrix:
         include:
           - addon: JaegerRP
-            ref: 8324dd03190f17d5911114dc68035481fdddfe44
+            ref: 11a6434fdb235a0cf9d10e49f10d242407541119
           - addon: PaladinRP
-            ref: 8c1b76ea964f8ee41e588eae339c183c9857b027
+            ref: 00d6573381d1e8068b4c40e56bf2498bca74d8d8
           - addon: DruidenRP
-            ref: 56f57f4fed543f40216a307a07eac6b1610346bd
+            ref: 297ae51621171d861815f553a477953bffd9d785
           - addon: HexerRP
-            ref: 731798f7cb6c185ff0bed13a6a17464e4e7014e1
+            ref: ee371cbcf6e40ad33c22b4e0fc63f523fc5c3a10
           - addon: MagierRP
-            ref: f09e468dba05a4ca57c8a5f67a2c1a1ac076e1e3
+            ref: d5f25e36c2b63c9c969d22880df04c997df19995
           - addon: KriegerRP
-            ref: 0767dd36331299d9d4583a37190a8de4afa391a8
+            ref: 38457e8547341fd8c2fea84d6274bc15dd5c197c
           - addon: PriesterRP
-            ref: 89af79554513647e69f3a44dfcc9bae2a729769a
+            ref: cf13110e902350e617ca0b028e82c091097d328e
           - addon: SchurkenRP
-            ref: 7457e17e2f653f4446a84554b434a8f2bfe83ec5
+            ref: 8cd81c6b6f1ffadabc1ab02921ea2e43b1bdaa76
           - addon: SchamanenRP
-            ref: 6a66b32ab85c0394d9cca1750ba17871f027e66f
+            ref: 07c4e7dde6ce7c242eab2ce9564a27661c13b9ff
     steps:
       - uses: actions/checkout@v4
         with:

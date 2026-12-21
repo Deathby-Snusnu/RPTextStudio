@@ -63,6 +63,49 @@ class PersonalEditDialogTests(unittest.TestCase):
             dlg.close()
             app.processEvents()
 
+    def test_priority_preview_cancel_and_confirm(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "WTF" / "Account" / "A" / "Realm" / "Test" / "SavedVariables"
+            folder.mkdir(parents=True)
+            path = folder / "RPChatMod.lua"
+            original = b'RPChatMod_CharacterDB = { personalTextsByLocale = {deDE = {WAVE = {"Hallo"}}}, textChance = 30 }'
+            path.write_bytes(original)
+            toc = root / "Interface" / "AddOns" / "RPChatMod" / "RPChatMod.toc"
+            toc.parent.mkdir(parents=True)
+            toc.write_text("## Version: 0.7.9\n", encoding="utf-8")
+            dlg = CharacterTextsDialog(root)
+            try:
+                self.assertTrue(dlg.priority_button.isEnabled())
+                with patch("character_texts_dialog.QInputDialog.getInt", return_value=(40, False)):
+                    dlg.priority_button.click()
+                with patch("character_texts_dialog.QInputDialog.getInt", return_value=(40, True)), \
+                     patch.object(PoolReviewDialog, "exec", return_value=QDialog.Rejected):
+                    dlg.priority_button.click()
+                self.assertEqual(path.read_bytes(), original)
+                self.assertFalse(list(folder.glob("*.bak")))
+
+                def accept_review(review):
+                    self.assertFalse(review.save.isEnabled())
+                    review.closed.setChecked(True)
+                    self.assertTrue(review.save.isEnabled())
+                    return QDialog.Accepted
+
+                with patch("character_texts_dialog.QInputDialog.getInt", return_value=(40, True)), \
+                     patch.object(PoolReviewDialog, "exec", accept_review), \
+                     patch("character_text_edit.assert_wow_closed"), \
+                     patch("character_texts_dialog.QMessageBox.information"):
+                    dlg.priority_button.click()
+                self.assertEqual(path.read_bytes().replace(b' ["personalTextChance"] = 40, ', b'', 1), original)
+                backup, = folder.glob("*.bak")
+                self.assertEqual(backup.read_bytes(), original)
+                self.assertIn("40 %", dlg.priority_label.text())
+                self.assertEqual(dlg.table.rowCount(), 1)
+            finally:
+                dlg.close()
+                app.processEvents()
+
     def test_inventory_edit_preview_cancel_and_confirm(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:
