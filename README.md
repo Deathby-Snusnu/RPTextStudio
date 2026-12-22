@@ -1,6 +1,7 @@
 # Readme
 
 ## Windows-Installer und Release-Entwurf
+
 Der aktuelle Quellstand ist 2.5.1; die veröffentlichten Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
