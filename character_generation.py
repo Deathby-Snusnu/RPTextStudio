@@ -150,8 +150,10 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
 
     candidates = defaultdict(list)
     rejected_identities = set()
+    rejected_source_paths = set()
+    candidate_paths = defaultdict(set)
 
-    def add(key, context, entries):
+    def add(key, context, entries, source_path=None):
         try:
             validate_key(key)
         except CharacterDataError:
@@ -159,6 +161,8 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
         if not entries:
             return
         candidates[(locale, key, context)].append(_tokens(addon, key, context, entries))
+        if source_path is not None:
+            candidate_paths[(locale, key, context)].add(source_path)
 
     if addon == "RPChatMod":
         filenames = ("General.lua", "SocialVoices.lua", *(f"SpokenEmotes{i:02}.lua" for i in range(1, 6)))
@@ -176,6 +180,7 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
         except (OSError, UnicodeError, ValueError, RecursionError, ParseError):
             warnings.append(f"{filename}: Quelle nicht sicher lesbar, ausgelassen.")
             continue
+        rejected_source_paths.update(rejected)
         for parts in rejected:
             if parts[:2] != ("localeData", locale):
                 continue
@@ -203,14 +208,15 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
                 ambient_entries.extend(pool.entries)
                 key = "AMBIENT_" + parts[3]
                 if key != "AMBIENT_DEFAULT" and key in ambient_keys(addon):
-                    add(key, "direkt", pool.entries)
+                    add(key, "direkt", pool.entries, parts)
+                candidate_paths[(locale, "AMBIENT_DEFAULT", "direkt")].add(parts)
                 continue
             if len(parts) != 5 or parts[4] not in ("ziel", "gruppe"):
                 continue
             section, key, context = parts[2:]
             if addon == "RPChatMod":
                 if section == "generalTexts":
-                    add(key, context, pool.entries)
+                    add(key, context, pool.entries, parts)
                 continue
             expected = filename[:-4] if addon == "PaladinRP" else "texts"
             if section != expected:
@@ -222,10 +228,14 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
             keys = pool.aliases if section == "Seals" and pool.aliases else (key,)
             for candidate in keys:
                 if candidate in registered and pool_kind(addon, candidate) == ORDINARY:
-                    add(candidate, context, pool.entries)
+                    add(candidate, context, pool.entries, parts)
         if ambient_entries and "AMBIENT_DEFAULT" in ambient_keys(addon):
             # Only the reviewed default selector is public for generic/racial lists.
             add("AMBIENT_DEFAULT", "direkt", ambient_entries)
+    for identity, paths in candidate_paths.items():
+        if any(path[:len(rejected)] == rejected or rejected[:len(path)] == path
+               for path in paths for rejected in rejected_source_paths):
+            rejected_identities.add(identity)
     if addon != "RPChatMod":
         try:
             file = base / "music" / "MusicRP.lua"

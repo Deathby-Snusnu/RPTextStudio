@@ -142,6 +142,26 @@ class GenerationTests(Fixture, unittest.TestCase):
         self.assertEqual({t.identity for t in catalog.targets}, {(LOCALE, "AGREE", "ziel")})
         self.assertTrue(catalog.warnings)
 
+    def test_conflicting_writes_exclude_affected_catalog_targets(self):
+        base = ('addon.localeData.deDE.generalTexts = {'
+                'AGREE={gruppe={"Ja"},ziel={"%s"}}, OTHER={gruppe={"Andere"}}}\n')
+        for write, expected in (
+            ('addon.localeData.deDE.generalTexts.AGREE.gruppe = dynamic',
+             {(LOCALE, "AGREE", "ziel"), (LOCALE, "OTHER", "gruppe")}),
+            ('addon.localeData.deDE.generalTexts["AGREE"] = nil',
+             {(LOCALE, "OTHER", "gruppe")}),
+            ('addon.localeData.deDE.generalTexts.AGREE[context] = dynamic',
+             {(LOCALE, "OTHER", "gruppe")}),
+        ):
+            for other_file in (False, True):
+                with self.subTest(write=write, other_file=other_file):
+                    self.write("RPChatMod/locales/deDE/General.lua",
+                               base if other_file else base + write)
+                    self.write("RPChatMod/locales/deDE/SocialVoices.lua",
+                               write if other_file else "")
+                    catalog = discover_catalog(self.root, "RPChatMod", LOCALE)
+                    self.assertEqual({t.identity for t in catalog.targets}, expected)
+
     def test_hexer_ambient_is_target_free_and_pet_observed(self):
         self.write("HexerRP/locales/deDE/Texts.lua",
                    'addon.localeData.deDE.texts = {SHADOW_BOLT={ziel={"%s, %p!"}}}')

@@ -350,15 +350,18 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
     """Find nonempty literal leaf lists and supported extension source pools.
 
     Paths omit the leading ``addon``. When supplied, ``rejected_paths`` is
-    updated for nonliteral leaf lists that contain string entries; Lua is
-    never executed. The strict duplicate option omits repeated literal paths
-    instead of allowing the last assignment to win.
+    updated for rejected paths; Lua is never executed. The strict duplicate
+    option also rejects conflicting writes and their affected pools.
     """
-    ts=lex(src); pools={}; n=len(ts); seen_paths=set(); duplicates=set()
+    ts=lex(src); pools={}; n=len(ts); seen_paths=set(); duplicates=set(); unsafe=set()
+    def write(path):
+        if path in seen_paths: duplicates.add(path)
+        seen_paths.add(path)
+    def expression_suffix(idx):
+        return idx<n and ts[idx].value in ('.', '[', '(', ':', '+', '-', '*', '/', '%', '^', 'and', 'or')
     def table(idx: int, path: tuple[str,...]):
         if reject_duplicate_paths:
-            if path in seen_paths: duplicates.add(path)
-            seen_paths.add(path)
+            write(path)
         opener=ts[idx]; idx+=1; entries=[]; children=False; is_literal=True
         while idx<n and ts[idx].value != '}':
             if ts[idx].value in {',',';'}:idx+=1;continue
@@ -367,14 +370,28 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
                 key=ts[idx].value;idx+=2
             elif idx+3<n and ts[idx].value=='[' and ts[idx+1].kind=='string' and ts[idx+2].value==']' and ts[idx+3].value=='=':
                 key=decode_string(ts[idx+1].value);idx+=4
+            elif reject_duplicate_paths and ts[idx].value=='[':
+                depth=1; end=idx+1
+                while end<n and depth:
+                    if ts[end].value=='[': depth+=1
+                    elif ts[end].value==']': depth-=1
+                    end+=1
+                if end<n and ts[end].value=='=':
+                    unsafe.add(path)
             if idx>=n:break
             if ts[idx].value=='{':
                 children=True
-                idx=table(idx,path+((key or f'#{len(entries)}'),))
+                child=path+((key or f'#{len(entries)}'),)
+                idx=table(idx,child)
+                if reject_duplicate_paths and expression_suffix(idx):
+                    unsafe.add(child)
             elif ts[idx].kind=='string' and key is None:
                 entries.append(decode_string(ts[idx].value));idx+=1
             else:
                 is_literal=False
+                if reject_duplicate_paths and key is not None:
+                    write(path+(key,))
+                    unsafe.add(path+(key,))
                 # Skip expressions up to top-level delimiter/closing brace.
                 depth=0
                 while idx<n:
@@ -396,8 +413,50 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
         return idx+1
     # Look for top-level literal assignment addon.localeData.<locale>.<name> = {
     # or other addon.* assignment; selected expansion source shapes follow.
+    def assignment_path(i):
+        if i>=n or ts[i].kind!='ident':
+            return None, i
+        is_addon=ts[i].value=='addon'
+        j=i+1; fields=[]; dynamic=False
+        while j<n:
+            if j+1<n and ts[j].value=='.' and ts[j+1].kind=='ident':
+                if not dynamic: fields.append(ts[j+1].value)
+                j+=2
+            elif ts[j].value=='[':
+                if j+2<n and ts[j+1].kind=='string' and ts[j+2].value==']':
+                    if not dynamic: fields.append(decode_string(ts[j+1].value))
+                    j+=3
+                else:
+                    dynamic=True; depth=1; j+=1
+                    while j<n and depth:
+                        if ts[j].value=='[': depth+=1
+                        elif ts[j].value==']': depth-=1
+                        j+=1
+            else:
+                break
+        return (tuple(fields), dynamic) if is_addon else (None, dynamic), j
     for i,t in enumerate(ts):
         if t.kind!='ident' or t.value!='addon':continue
+        if reject_duplicate_paths:
+            if i and ts[i-1].value in ('.', ':'): continue
+            item,j=assignment_path(i)
+            assignments=[item]
+            while j<n and ts[j].value==',':
+                item,end=assignment_path(j+1)
+                if item is None: break
+                assignments.append(item); j=end
+            if j>=n or ts[j].value!='=' or (j+1<n and ts[j+1].value=='='):
+                continue
+            for path,dynamic in assignments:
+                if path is None: continue
+                if len(assignments)==1 and not dynamic and j+1<n and ts[j+1].value=='{':
+                    end=table(j+1,path)
+                    if expression_suffix(end):
+                        unsafe.add(path)
+                else:
+                    write(path)
+                    unsafe.add(path)
+            continue
         j=i+1; fields=[]
         while j+1<n and ts[j].value=='.' and ts[j+1].kind=='ident':
             fields.append(ts[j+1].value);j+=2
@@ -407,10 +466,13 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
         if key not in pools:
             pools[key] = pool
     if reject_duplicate_paths:
+        conflicts=duplicates | unsafe
         for path in tuple(pools):
-            if any(path[:length] in duplicates for length in range(1, len(path)+1)):
+            if any(path[:len(conflict)]==conflict or conflict[:len(path)]==path for conflict in conflicts):
                 pools.pop(path)
                 if rejected_paths is not None: rejected_paths.add(path)
+        if rejected_paths is not None:
+            rejected_paths.update(conflicts)
     _attach_seal_alias(src, ts, pools)
     return pools
 
