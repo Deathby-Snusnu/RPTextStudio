@@ -97,6 +97,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character dialog import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_profiles.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character lore profile test failed" }
+          .\.venv\Scripts\python.exe -c "from character_profiles_dialog import CharacterProfileDialog"
+          if ($LASTEXITCODE -ne 0) { throw "Character lore profile dialog import failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_profiles_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character lore profile dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character edit safety test failed" }
           .\.venv\Scripts\python.exe -c "from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog"

@@ -1,3 +1,38 @@
+## AI Character Workshop – Charakterprofile (Phase 1, Zielversion 2.6.0)
+
+1. Öffne **AddOn-Verwaltung → Persönliche RP-Texte…** und wähle den gewünschten
+   WoW-Charakter (Installation, Account und Realm beachten).
+2. Klicke **Charakterprofil…**. Der RP-Name ist vorbelegt; Volk, Klasse,
+   Spezialisierung, Berufe und übrige Lore bleiben frei editierbar. Der Name
+   darf vom Ingame-Namen abweichen; er ändert die Zuordnung nicht.
+3. Ergänze auf **Lore & Beziehungen** die Geschichte, Persönlichkeit,
+   Freunde, Familie, Rivalen, Sprachvorlieben und unerwünschte Themen.
+4. Stelle unter **Sprachstil** Humor, Dialekt, Pathos/Epik, Lore-Bezug, Ironie
+   und den gewünschten Anteil gesprochener Texte/Handlungen ein.
+   Die Regler sind zunächst gespeicherte Präferenzen für die nächste Phase,
+   keine Ingame-Wahrscheinlichkeiten.
+5. Mit **Speichern** übernimmst du alle Angaben. **Abbrechen** verwirft nach
+   Rückfrage Änderungen. **Profil löschen…** entfernt nur das lokale Profil.
+
+Das Profil wird in einem eigenen per-user-Verzeichnis gespeichert
+(Windows: `%LOCALAPPDATA%/RPTextStudio/character_profiles`; ohne LOCALAPPDATA:
+`~/.rptextstudio/character_profiles`). Es gilt für alle AddOns des gewählten
+Charakters. WoW darf geöffnet bleiben: Das Profil verändert keine WoW-Datei.
+
+**Profil exportieren…** schreibt eine neue JSON-Datei aus dem aktuellen Entwurf
+(ohne lokale Account-/Realm-/Pfad-Zuordnung und ohne API-Schlüssel). Mit
+**Profil importieren…** wird sie als Entwurf für den ausdrücklich ausgewählten
+Zielcharakter geladen; erst **Speichern** übernimmt sie. Exporte enthalten
+natürlich die eingegebene Lore einschließlich eventuell genannter RP-Namen.
+Sie sind keine RP-Textsammlungen und verwenden einen eigenen Importdialog.
+Bei einer verschobenen WoW-Installation oder einem neuen Account kann das
+exportierte Profil gezielt importiert werden. Beschädigte Profildateien werden
+nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog neu
+öffnen. Vor dem Löschen bei Bedarf exportieren.
+
+Die Textgenerierung mit KI und deren Anbieter-/Modellauswahl folgen separat.
+Bis dahin ist kein Internetzugriff durch die Charakterwerkstatt erforderlich.
+
 ## Persönliche Textpriorität ab 2.5.0
 
 Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein

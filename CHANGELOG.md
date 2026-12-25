@@ -3,6 +3,18 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phase 1)
+
+- Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
+  Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
+- Tab-Dialog mit Grunddaten, Lore/Beziehungen und sechs Stilreglern; frei
+  editierbare Charaktereigenschaften ohne fest verdrahtete Persönlichkeiten.
+- Versionierter JSON-Import als Entwurf, Export ohne lokale Zuordnung,
+  explizites Speichern/Löschen, atomarer Schreibpfad mit Bestandsprüfung.
+- Backend- und Qt-Regressionstests; Windows-CI prüft die neuen Funktionen.
+- Noch keine KI-Generierung, keine Änderung der Ingame-Textpriorität und
+  kein vorzeitiger Versionssprung vor Fertigstellung des Feature-Releases.
+
 ## Aktueller Quellstand: APP_VERSION 2.5.1 (unveröffentlicht)
 
 - WoW-Prozessprüfung erkennt den WoW-Lua-Sprachserver `wowlua_ls.exe`

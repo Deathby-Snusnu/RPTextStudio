@@ -15,6 +15,8 @@ from character_texts import (
 )
 from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATTERN, RESERVED
 from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
+from character_profiles import ProfileError
+from character_profiles_dialog import CharacterProfileDialog
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_priority import (
     apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
@@ -49,6 +51,11 @@ class CharacterTextsDialog(QDialog):
         controls.addWidget(QLabel("Charakter:"))
         self.character = QComboBox()
         controls.addWidget(self.character, 2)
+        self.lore_profile_button = QPushButton("Charakterprofil…")
+        self.lore_profile_button.setEnabled(False)
+        self.lore_profile_button.setToolTip("Lore und Sprachstil für diesen Charakter, unabhängig vom AddOn.")
+        self.lore_profile_button.clicked.connect(self.open_lore_profile)
+        controls.addWidget(self.lore_profile_button)
         controls.addWidget(QLabel("AddOn:"))
         self.addon = QComboBox()
         self.addon.addItems(ADDONS)
@@ -143,6 +150,7 @@ class CharacterTextsDialog(QDialog):
                 self.character.setCurrentIndex(self.characters.index(previous))
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
+            self.lore_profile_button.setEnabled(False)
             self.inventory = None
             self.snapshot = None
             self.refresh_priority()
@@ -168,6 +176,7 @@ class CharacterTextsDialog(QDialog):
         self.snapshot = None
         self.refresh_priority()
         index = self.character.currentIndex()
+        self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
         if not 0 <= index < len(self.characters):
             self.refresh_table()
             self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
@@ -340,6 +349,19 @@ class CharacterTextsDialog(QDialog):
             return
         self.load_inventory()
         QMessageBox.information(self, "Persönliche RP-Texte", f"Textpool gespeichert. Sicherung: {backup}")
+
+    def open_lore_profile(self):
+        # A profile is independent of the selected AddOn and its SavedVariables.
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        try:
+            CharacterProfileDialog(self.characters[index], self).exec()
+        except (OSError, ProfileError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "Charakterprofil",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
 
     def selected_character(self):
         index = self.character.currentIndex()
