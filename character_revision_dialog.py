@@ -257,6 +257,10 @@ class RevisionDialog(QDialog):
             if not plan.changed:
                 self.status.setText("Die freigegebenen Texte entsprechen den Originalen.")
                 return
+            if self.proposed_indices - {line.index for line in approved} and not self._confirm(
+                    "Beim Speichern wird der Dialog geschlossen und alle nicht freigegebenen "
+                    "Vorschläge werden verworfen. Fortfahren?"):
+                return
             review = PoolReviewDialog(plan, self)
             if review.exec() != QDialog.Accepted:
                 return
