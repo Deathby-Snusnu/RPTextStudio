@@ -17,6 +17,8 @@ from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATT
 from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
 from character_profiles import ProfileError
 from character_profiles_dialog import CharacterProfileDialog
+from character_generation import GenerationError
+from character_generation_dialog import GenerationDialog
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_priority import (
     apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
@@ -71,6 +73,10 @@ class CharacterTextsDialog(QDialog):
         self.priority_button.setEnabled(False)
         self.priority_button.clicked.connect(self.edit_priority)
         priority_row.addWidget(self.priority_button)
+        self.generate_button = QPushButton("KI-Textentwurf…")
+        self.generate_button.setEnabled(False)
+        self.generate_button.clicked.connect(self.open_generator)
+        priority_row.addWidget(self.generate_button)
         layout.addLayout(priority_row)
         filters = QHBoxLayout()
         filters.addWidget(QLabel("Sprache:"))
@@ -151,6 +157,7 @@ class CharacterTextsDialog(QDialog):
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
             self.lore_profile_button.setEnabled(False)
+            self.generate_button.setEnabled(False)
             self.inventory = None
             self.snapshot = None
             self.refresh_priority()
@@ -177,6 +184,7 @@ class CharacterTextsDialog(QDialog):
         self.refresh_priority()
         index = self.character.currentIndex()
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
+        self.generate_button.setEnabled(0 <= index < len(self.characters))
         if not 0 <= index < len(self.characters):
             self.refresh_table()
             self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
@@ -359,6 +367,18 @@ class CharacterTextsDialog(QDialog):
             CharacterProfileDialog(self.characters[index], self).exec()
         except (OSError, ProfileError) as exc:
             warning = QMessageBox(QMessageBox.Warning, "Charakterprofil",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
+
+    def open_generator(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        try:
+            GenerationDialog(self.characters[index], self.addon.currentText(), self).exec()
+        except (OSError, ProfileError, GenerationError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "Character Workshop",
                                   str(exc), QMessageBox.Ok, self)
             warning.setTextFormat(Qt.PlainText)
             warning.exec()

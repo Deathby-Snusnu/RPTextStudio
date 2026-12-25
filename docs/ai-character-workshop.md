@@ -42,22 +42,57 @@ Bei einer verschobenen Installation oder umbenannten Figur das Profil
 portabel exportieren bzw. auf den ausdrücklich gewählten neuen Bezug
 importieren. Es existiert keine Migration der SavedVariables.
 
-## Phase 2: KI-Generierungsengine (geplant)
+## Phase 2: KI-Generierungsengine (implementiert)
 
-- [ ] Aus der vorhandenen AddOn-Quelle und SpellRegistry einen verifizierten
+- [x] Aus der vorhandenen AddOn-Quelle und SpellRegistry einen konservativen
   lokalen Generierungsplan aus Sprache, Bereich, Schlüssel und Kontext erzeugen.
-  Unbekannte oder nicht sicher zielgebundene Zauber werden nicht geraten.
-- [ ] Die ausgewählten Profilfelder und Stilwerte als Daten übergeben, niemals
+  Unbekannte Zauber und Zielkontexte werden nicht geraten.
+- [x] Die ausgewählten Profilfelder und Stilwerte als Daten übergeben, niemals
   lokale Pfade, Account-/Realm-Zuordnungen oder SavedVariables versenden.
   Vor dem ersten Request anzeigen, welche Daten übermittelt werden.
-- [ ] Anbieterneutrale Schnittstelle; zunächst die bestehende OpenAI-Anbindung
+- [x] Anbieterneutrale Schnittstelle; zunächst die bestehende OpenAI-Anbindung
   sinnvoll wiederverwenden. Modell konfigurierbar, Schlüssel nicht in Profilen
   bzw. Logs. Keine automatische oder wiederholte kostenpflichtige Anfrage.
-- [ ] Strukturierte, begrenzte Antworten strikt validieren: genaue erlaubte
+- [x] Strukturierte, begrenzte Antworten strikt validieren: genaue erlaubte
   Pool-Identitäten, `%s`/`%p`/`%%` passend zur Runtime, Emotes nur in
   unterstützten Klassen-AddOns, Textlänge in UTF-8, leere Texte, Steuerzeichen,
   Duplikate und unbekannte Felder. Kein Ausführen vom Modell erzeugten Codes.
-- [ ] Unit-Tests mit stubbed Provider (keine echten API-Kosten).
+- [x] Unit-Tests mit stubbed Provider (keine echten API-Kosten).
+
+### Erste Oberfläche und Grenzen
+
+**KI-Textentwurf…** in Persönliche RP-Texte ermöglicht einen einzelnen Pool
+(während die Engine bis zu acht pro Request unterstützt) und 1–8 Varianten.
+Die ausgewählten Profilfelder und Stilwerte werden vor jedem Request gemeinsam
+mit Anweisungen, Modell und Ausgabeschema angezeigt. Senden ist ausdrücklich
+freiwillig. Ein API-Key wird nur im Speicher gehalten; das OpenAI-Konto muss
+getrennt vom ChatGPT-Abo für API-Nutzung eingerichtet sein. Der Adapter setzt
+`store: false`; das ist keine Zusicherung über sonstige providerseitige
+Aufbewahrung. Die Responses API wird mit `text.format` und striktem JSON-Schema
+verwendet ([OpenAI-Dokumentation](https://developers.openai.com/api/docs/guides/structured-outputs)).
+Ein abgelehnter, unvollständiger oder ungültiger Request erzeugt keinen Entwurf.
+
+Quellenbelege stammen aus den bekannten Basisdateien im gewählten
+installierten AddOn (keine Lua-Ausführung). Klassen-Zauber benötigen einen
+passenden Registry-Schlüssel; unbekannte/nur manuelle Aktionsschlüssel,
+Extensions, Rassen-/Klassenvarianten von RPChatMod und nichtliteral
+aufgelöste Aliasse werden vorerst nicht angeboten. Paladin-GreaterBlessings
+und der explizite Seal-of-Wisdom-Alias nutzen die vorhandene Konvention.
+Ambient-Kategorien und MusicRP-Basispools folgen der
+[geprüften Runtime-Baseline](personal-runtime-compatibility.md) und benötigen
+lokale Literalquellen. Direkte MusicRP-Entwürfe sind bewusst zielunabhängig
+(auch HexerRP); %p ist nur bei HexerRP und bei tatsächlichem Quellbeleg
+möglich. `%%` bleibt ein zulässiges literales Prozentzeichen.
+Es wird **keine Live-Zauber-/Client-Kompatibilität** garantiert.
+Die Engine verschickt keine vorhandenen RP-Textzeilen, nur Pool-Identitäten
+und die aus ihnen abgeleiteten optionalen Platzhalter.
+
+Der Export nutzt das vorhandene Sammlungsformat und ist ausschließlich ein
+Entwurf; die normale Importvorschau und WoW-Prozessprüfung bleiben Pflicht.
+Schließen während einer laufenden Anfrage ist bis zum Ende gesperrt.
+Keine automatische Wiederholung, keine direkte Übernahme, keine Versionsanhebung.
+Die Tests verwenden simulierte Antworten und lokale Quellfixtures;
+ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 
 ## Phase 3: Generator und selektive Übernahme (geplant)
 

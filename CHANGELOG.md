@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phase 1)
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–2)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -12,8 +12,15 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 - Versionierter JSON-Import als Entwurf, Export ohne lokale Zuordnung,
   explizites Speichern/Löschen, atomarer Schreibpfad mit Bestandsprüfung.
 - Backend- und Qt-Regressionstests; Windows-CI prüft die neuen Funktionen.
-- Noch keine KI-Generierung, keine Änderung der Ingame-Textpriorität und
-  kein vorzeitiger Versionssprung vor Fertigstellung des Feature-Releases.
+- KI-Generierungsplan aus lokalen Basisquellen und SpellRegistry mit
+  konservativen Platzhalterregeln, inklusive RPChatMod, Ambient und MusicRP.
+- Anbieterneutrale Engine und optionaler OpenAI-Responses-Adapter mit
+  Structured Outputs, begrenzter Antwort, strenger Prüfung, ohne Wiederholung.
+- KI-Textentwurf für einen Pool: bewusste Auswahl der Profilfelder, vollständige
+  Datenvorschau, explizite Anfrage im Hintergrund und Export als separate
+  persönliche Sammlung. Keine automatische Speicherung oder Übernahme.
+- Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
+  vor Fertigstellung des Feature-Releases.
 
 ## Aktueller Quellstand: APP_VERSION 2.5.1 (unveröffentlicht)
 

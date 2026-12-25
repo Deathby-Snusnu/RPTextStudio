@@ -1,0 +1,147 @@
+"""Opt-in OpenAI Responses adapter; no dependency, persistence or retries."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+import multiprocessing
+import re
+import time
+import urllib.error
+import urllib.request
+
+from character_generation import GenerationError, INSTRUCTIONS, Request, unique_pairs
+
+ENDPOINT = "https://api.openai.com/v1/responses"
+MAX_RESPONSE_BYTES = 512 * 1024
+DEFAULT_MODEL = "gpt-5-mini"
+
+SCHEMA = {
+    "type": "object",
+    "properties": {"pools": {"type": "array", "items": {
+        "type": "object", "properties": {
+            "locale": {"type": "string"}, "key": {"type": "string"},
+            "context": {"type": "string"},
+            "entries": {"type": "array", "items": {"type": "string"}},
+        }, "required": ["locale", "key", "context", "entries"], "additionalProperties": False,
+    }}},
+    "required": ["pools"], "additionalProperties": False,
+}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Never forward a bearer token or profile content to another URL.
+        return None
+
+
+def _fetch(req, timeout):
+    try:
+        with urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+            return response.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        raise GenerationError(f"OpenAI API HTTP {exc.code}. Schlüssel, Modell und Guthaben prüfen.") from None
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+
+
+def _fetch_child(req, timeout, sender):
+    try:
+        try:
+            sender.send((True, _fetch(req, timeout)))
+        except GenerationError as exc:
+            sender.send((False, str(exc)))
+    finally:
+        sender.close()
+
+
+def _fetch_with_deadline(req, timeout):
+    deadline = time.monotonic() + timeout
+    context = multiprocessing.get_context("spawn")
+    receiver, sender = context.Pipe(duplex=False)
+    process = context.Process(target=_fetch_child, args=(req, timeout, sender), daemon=True)
+    started = False
+    try:
+        process.start()
+        started = True
+        sender.close()
+        if not receiver.poll(max(0, deadline - time.monotonic())):
+            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        success, result = receiver.recv()
+        if time.monotonic() >= deadline:
+            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        if not success:
+            raise GenerationError(result)
+        return result
+    except (OSError, EOFError, RuntimeError):
+        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+    finally:
+        sender.close()
+        receiver.close()
+        if started:
+            if process.is_alive():
+                process.terminate()
+            process.join(timeout=1)
+            if process.is_alive():
+                process.kill()
+                process.join()
+            process.close()
+
+
+@dataclass(frozen=True)
+class OpenAIProvider:
+    api_key: str = field(repr=False)
+    model: str = DEFAULT_MODEL
+    timeout: int = 60
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[!-~]{1,512}", self.api_key.strip()):
+            raise GenerationError("Bitte einen gültigen OpenAI API-Key eingeben.")
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,120}", self.model.strip()):
+            raise GenerationError("Bitte eine gültige Modellkennung eingeben.")
+        if type(self.timeout) is not int or not 1 <= self.timeout <= 120:
+            raise GenerationError("Ungültiges Anfrage-Zeitlimit.")
+
+    def payload(self, request: Request):
+        return {
+            "model": self.model.strip(), "instructions": INSTRUCTIONS,
+            "input": request.input_json, "store": False,
+            "max_output_tokens": min(16000, 3000 + len(request.targets) * request.variants * 160),
+            "text": {"format": {"type": "json_schema", "name": "rp_drafts",
+                                "strict": True, "schema": SCHEMA}},
+        }
+
+    def __call__(self, request: Request) -> str:
+        req = urllib.request.Request(
+            ENDPOINT, data=json.dumps(self.payload(request), ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},
+            method="POST",
+        )
+        raw = _fetch_with_deadline(req, self.timeout)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise GenerationError("OpenAI-Antwort überschreitet das Größenlimit.")
+        try:
+            data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        except (ValueError, UnicodeError, RecursionError):
+            raise GenerationError("OpenAI-Antwort ist nicht lesbar.") from None
+        if type(data) is not dict or data.get("status") != "completed" or type(data.get("output")) is not list:
+            raise GenerationError("OpenAI-Anfrage unvollständig oder fehlgeschlagen. Keine automatische Wiederholung.")
+        texts = []
+        for item in data["output"]:
+            if type(item) is not dict:
+                raise GenerationError("Unerwartete OpenAI-Antwortstruktur.")
+            if item.get("type") == "reasoning":
+                continue
+            if (item.get("type") != "message" or item.get("role") != "assistant"
+                    or item.get("status") != "completed" or type(item.get("content")) is not list):
+                raise GenerationError("Unerwartete oder unvollständige OpenAI-Nachricht.")
+            for part in item["content"]:
+                if type(part) is not dict:
+                    raise GenerationError("Unerwartete OpenAI-Antwortstruktur.")
+                if part.get("type") == "refusal":
+                    raise GenerationError("Das Modell hat die Anfrage abgelehnt.")
+                if part.get("type") != "output_text" or type(part.get("text")) is not str:
+                    raise GenerationError("Unerwarteter OpenAI-Antwortinhalt.")
+                texts.append(part["text"])
+        if len(texts) != 1 or not texts[0].strip():
+            raise GenerationError("OpenAI hat keinen eindeutigen Antworttext geliefert.")
+        return texts[0]

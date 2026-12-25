@@ -29,6 +29,40 @@ class Tests(unittest.TestCase):
   parse_pools('addon.texts = { HUNTERS_MARK = { gruppe = {"Neu", build_text()} } }',
               rejected_paths=rejected)
   self.assertEqual(rejected,{('texts','HUNTERS_MARK','gruppe')})
+ def test_strict_rejects_conflicting_writes(self):
+  base='addon.texts = { A = { gruppe = {"old"}, ziel = {"keep"} }, B = { gruppe = {"safe"} } }\n'
+  cases=(
+   'addon.texts.A.gruppe = build_text()',
+   'addon.texts.A.gruppe = nil',
+   'addon.texts.A = replacement',
+   'addon["texts"]["A"]["gruppe"] = replacement',
+   'addon.texts.A.gruppe[1] = "new"',
+   'addon.texts.A.gruppe, other = dynamic, 1',
+   'addon.texts.A[context] = replacement',
+   'addon.texts.A = {}',
+  )
+  for write in cases:
+   for source in (base+write, write+'\n'+base):
+    with self.subTest(write=write, before=source.startswith(write)):
+     rejected=set()
+     pools=parse_pools(source,rejected_paths=rejected,reject_duplicate_paths=True)
+     self.assertNotIn(('texts','A','gruppe'),pools)
+     self.assertIn(('texts','B','gruppe'),pools)
+     self.assertTrue(any(('texts','A','gruppe')[:len(p)] == p
+                         or p[:3] == ('texts','A','gruppe') for p in rejected))
+     if '.A.gruppe' in write or '["gruppe"]' in write:
+      self.assertIn(('texts','A','ziel'),pools)
+ def test_strict_rejects_duplicate_nested_fields(self):
+  for fields in ('gruppe={"old"}, gruppe=dynamic',
+                 'gruppe=dynamic, gruppe={"old"}',
+                 'gruppe={"old"}, ["gruppe"]={"new"}',
+                 'gruppe={"old"} or dynamic',
+                 'gruppe={"old"}, [context]=dynamic'):
+   with self.subTest(fields=fields):
+    pools=parse_pools('addon.texts={A={' + fields + '},B={gruppe={"safe"}}}',
+                      reject_duplicate_paths=True)
+    self.assertNotIn(('texts','A','gruppe'),pools)
+    self.assertIn(('texts','B','gruppe'),pools)
  def test_roundtrip(self):
   with tempfile.TemporaryDirectory() as d:
    file=Path(d)/'Texts.lua';file.write_text(SAMPLE,encoding='utf8')

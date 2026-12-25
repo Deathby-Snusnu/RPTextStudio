@@ -9,7 +9,7 @@
    Freunde, Familie, Rivalen, Sprachvorlieben und unerwünschte Themen.
 4. Stelle unter **Sprachstil** Humor, Dialekt, Pathos/Epik, Lore-Bezug, Ironie
    und den gewünschten Anteil gesprochener Texte/Handlungen ein.
-   Die Regler sind zunächst gespeicherte Präferenzen für die nächste Phase,
+   Die Regler sind Präferenzen für die KI-Generierung,
    keine Ingame-Wahrscheinlichkeiten.
 5. Mit **Speichern** übernimmst du alle Angaben. **Abbrechen** verwirft nach
    Rückfrage Änderungen. **Profil löschen…** entfernt nur das lokale Profil.
@@ -30,8 +30,44 @@ exportierte Profil gezielt importiert werden. Beschädigte Profildateien werden
 nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog neu
 öffnen. Vor dem Löschen bei Bedarf exportieren.
 
-Die Textgenerierung mit KI und deren Anbieter-/Modellauswahl folgen separat.
-Bis dahin ist kein Internetzugriff durch die Charakterwerkstatt erforderlich.
+## AI Character Workshop – KI-Textentwurf (Phase 2)
+
+1. Speichere ein Charakterprofil. Wähle im Fenster **Persönliche RP-Texte…**
+   den passenden Charakter und das gewünschte AddOn, dann **KI-Textentwurf…**.
+2. Wähle deDE, enUS oder frFR und einen angebotenen Textpool. Klassen-Zauber
+   werden nur angeboten, wenn lokale Basisliterale und SpellRegistry
+   zusammenpassen. RPChatMod bietet belegte allgemeine gesprochene Aktionen;
+   Ambient/MusicRP folgen den dokumentierten Basispfaden. Nichtliterale,
+   mehrdeutige, nicht registrierte oder fehlende Quellen werden nicht geraten.
+   Die Auswahl ist keine Aussage darüber, welche Zauber der Charakter erlernt hat.
+3. Wähle 1–8 Varianten, ein Modell und die freigegebenen Profilfelder. Die
+   sechs Stilwerte werden mitgeschickt, bei RPChatMod sind nur gesprochene
+   Texte erlaubt. Ausführliche Lore, Beziehungen, Begleiter und Musik sind
+   zunächst nicht markiert. Du kannst sie bewusst auswählen.
+4. Nutze einen eigenen OpenAI API-Key (alternativ die Umgebungsvariable
+   `OPENAI_API_KEY`). Der Schlüssel wird nicht in Profilen oder Einstellungen
+   gespeichert. Das Modell ist auf `gpt-5-mini` vorbelegt und frei einstellbar;
+   ein Modell mit Structured Outputs für die Responses API ist erforderlich.
+   API-Nutzung wird separat von ChatGPT abgerechnet; Kosten sind möglich.
+5. **Anfrage prüfen & erzeugen…** zeigt die Anweisungen, Daten, Modell und
+   Grenzen. Erst **An OpenAI senden** löst genau einen Request aus.
+   Selbst eingegebene Angaben bitte vor der Übermittlung kontrollieren.
+   Keine lokalen Pfade, Account-/Realm-IDs, Quelldialoge oder SavedVariables
+   werden automatisch übermittelt; `store: false` wird gesetzt.
+6. Nach der Prüfung der Struktur, Identitäten, Platzhalter und Textlängen
+   werden die Varianten als unveränderlicher Entwurf angezeigt. Inhaltliche
+   Qualität, Sprache und tatsächlicher Einsatz bleiben menschlich zu prüfen.
+   **Entwurf exportieren…** schreibt eine neue JSON-Textsammlung;
+   anschließend kann sie über den bestehenden Sammlungsimport geprüft
+   und importiert werden. Der KI-Dialog ändert keinerlei WoW-Dateien.
+   Vor dem tatsächlichen Import alle WoW-Clients beenden.
+
+Die erste Oberfläche unterstützt absichtlich einen Pool je Anfrage. Mehrfach-
+auswahl, Bearbeitung, selektive Übernahme und Abbruch laufender Anfragen folgen
+in Phase 3. Während eines Requests bleibt das Hauptfenster im modalen Dialog;
+der Hintergrund-Thread blockiert die Qt-Ereignisschleife nicht. Schließen ist
+erst nach Request-Ende möglich; Fehler werden nicht automatisch wiederholt.
+Ohne API-Key bleiben Charakterprofile und manuelle Editorfunktionen lokal.
 
 ## Persönliche Textpriorität ab 2.5.0
 
