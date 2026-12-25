@@ -438,7 +438,11 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
     for i,t in enumerate(ts):
         if t.kind!='ident' or t.value!='addon':continue
         if reject_duplicate_paths:
-            if i and ts[i-1].value in ('.', ':'): continue
+            if i and (ts[i-1].value==':' or ts[i-1].value=='.' and not (i>1 and ts[i-2].value=='.')):
+                continue
+            if i>=3 and tuple(token.value for token in ts[i-3:i+5]) == (
+                    'local', '_', ',', 'addon', '=', '.', '.', '.'):
+                continue
             item,j=assignment_path(i)
             assignments=[item]
             while j<n and ts[j].value==',':
