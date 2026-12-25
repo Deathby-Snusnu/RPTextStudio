@@ -226,9 +226,9 @@ def compose_approved(addon: str, pool: PersonalPool, approved) -> tuple[str, ...
     if not seen:
         raise GenerationError("Mindestens einen Vorschlag ausdrücklich freigeben.")
     # Older duplicate variants can remain unchanged; only reject new ones.
-    before = Counter(_normalized(line) for line in pool.entries)
     after = Counter(_normalized(line) for line in result)
-    if any(n > 1 and n > before[k] for k, n in after.items()):
+    if any(_normalized(result[i]) != _normalized(pool.entries[i])
+           and after[_normalized(result[i])] > 1 for i in seen):
         raise GenerationError("Die Auswahl erzeugt doppelte Varianten im Textpool.")
     return tuple(result)
 
