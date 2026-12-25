@@ -346,15 +346,19 @@ def _attach_seal_alias(src, tokens, pools):
             if key in pools:
                 pools[key].aliases = ("SEAL_OF_WISDOM",)
 
-def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) -> dict[tuple[str,...],Pool]:
+def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, reject_duplicate_paths: bool = False) -> dict[tuple[str,...],Pool]:
     """Find nonempty literal leaf lists and supported extension source pools.
 
     Paths omit the leading ``addon``. When supplied, ``rejected_paths`` is
     updated for nonliteral leaf lists that contain string entries; Lua is
-    never executed.
+    never executed. The strict duplicate option omits repeated literal paths
+    instead of allowing the last assignment to win.
     """
-    ts=lex(src); pools={}; n=len(ts)
+    ts=lex(src); pools={}; n=len(ts); seen_paths=set(); duplicates=set()
     def table(idx: int, path: tuple[str,...]):
+        if reject_duplicate_paths:
+            if path in seen_paths: duplicates.add(path)
+            seen_paths.add(path)
         opener=ts[idx]; idx+=1; entries=[]; children=False; is_literal=True
         while idx<n and ts[idx].value != '}':
             if ts[idx].value in {',',';'}:idx+=1;continue
@@ -402,6 +406,11 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None) 
     for key, pool in _extension_pools(src, ts).items():
         if key not in pools:
             pools[key] = pool
+    if reject_duplicate_paths:
+        for path in tuple(pools):
+            if any(path[:length] in duplicates for length in range(1, len(path)+1)):
+                pools.pop(path)
+                if rejected_paths is not None: rejected_paths.add(path)
     _attach_seal_alias(src, ts, pools)
     return pools
 
