@@ -28,7 +28,7 @@ FIELD_LABELS = {
     "companions": "Begleiter", "music": "Musik", "speech": "Sprachstil",
     "avoid": "Unerwünschte Inhalte",
 }
-DEFAULT_FIELDS = {"name", "race", "character_class", "specialization", "personality", "speech", "avoid"}
+DEFAULT_FIELDS = {"race", "character_class", "specialization", "personality", "speech", "avoid"}
 
 
 class _Worker(QThread):
