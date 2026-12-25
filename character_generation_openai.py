@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 
 from character_generation import GenerationError, INSTRUCTIONS, Request, unique_pairs
+from character_revision import RevisionRequest, INSTRUCTIONS as REVISION_INSTRUCTIONS
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 MAX_RESPONSE_BYTES = 512 * 1024
@@ -25,6 +26,21 @@ SCHEMA = {
         }, "required": ["locale", "key", "context", "entries"], "additionalProperties": False,
     }}},
     "required": ["pools"], "additionalProperties": False,
+}
+
+
+REVISION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "locale": {"type": "string"}, "key": {"type": "string"},
+        "context": {"type": "string"},
+        "revisions": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"index": {"type": "integer"}, "text": {"type": "string"}},
+            "required": ["index", "text"], "additionalProperties": False,
+        }},
+    },
+    "required": ["locale", "key", "context", "revisions"], "additionalProperties": False,
 }
 
 
@@ -101,16 +117,18 @@ class OpenAIProvider:
         if type(self.timeout) is not int or not 1 <= self.timeout <= 120:
             raise GenerationError("Ungültiges Anfrage-Zeitlimit.")
 
-    def payload(self, request: Request):
+    def payload(self, request: Request | RevisionRequest):
+        revision = isinstance(request, RevisionRequest)
+        entries = len(request.rows) if revision else len(request.targets) * request.variants
         return {
-            "model": self.model.strip(), "instructions": INSTRUCTIONS,
+            "model": self.model.strip(), "instructions": REVISION_INSTRUCTIONS if revision else INSTRUCTIONS,
             "input": request.input_json, "store": False,
-            "max_output_tokens": min(16000, 3000 + len(request.targets) * request.variants * 160),
-            "text": {"format": {"type": "json_schema", "name": "rp_drafts",
-                                "strict": True, "schema": SCHEMA}},
+            "max_output_tokens": min(16000, 3000 + entries * 160),
+            "text": {"format": {"type": "json_schema", "name": "rp_revisions" if revision else "rp_drafts",
+                                "strict": True, "schema": REVISION_SCHEMA if revision else SCHEMA}},
         }
 
-    def __call__(self, request: Request) -> str:
+    def __call__(self, request: Request | RevisionRequest) -> str:
         req = urllib.request.Request(
             ENDPOINT, data=json.dumps(self.payload(request), ensure_ascii=False).encode("utf-8"),
             headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},

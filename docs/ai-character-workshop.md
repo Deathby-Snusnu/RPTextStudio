@@ -84,24 +84,53 @@ lokale Literalquellen. Direkte MusicRP-Entwürfe sind bewusst zielunabhängig
 (auch HexerRP); %p ist nur bei HexerRP und bei tatsächlichem Quellbeleg
 möglich. `%%` bleibt ein zulässiges literales Prozentzeichen.
 Es wird **keine Live-Zauber-/Client-Kompatibilität** garantiert.
-Die Engine verschickt keine vorhandenen RP-Textzeilen, nur Pool-Identitäten
-und die aus ihnen abgeleiteten optionalen Platzhalter.
+Bei der Neuerzeugung verschickt die Engine keine vorhandenen RP-Textzeilen,
+nur Pool-Identitäten und die aus ihnen abgeleiteten optionalen Platzhalter.
+Der separate Überarbeitungsmodus (Phase 3a) übermittelt ausschließlich
+explizit ausgewählte persönliche Originalzeilen.
 
 Der Export nutzt das vorhandene Sammlungsformat und ist ausschließlich ein
 Entwurf; die normale Importvorschau und WoW-Prozessprüfung bleiben Pflicht.
 Schließen während einer laufenden Anfrage ist bis zum Ende gesperrt.
-Keine automatische Wiederholung, keine direkte Übernahme, keine Versionsanhebung.
+Keine automatische Wiederholung, keine direkte Übernahme neuer Entwürfe, keine Versionsanhebung.
 Die Tests verwenden simulierte Antworten und lokale Quellfixtures;
 ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 
-## Phase 3: Generator und selektive Übernahme (geplant)
+## Phase 3a: KI-Überarbeitung vorhandener persönlicher Texte (implementiert)
 
-- [ ] Auswahl von AddOns, Sprachen, Fähigkeiten, Ambient, MusicRP, RPChatMod
+- [x] Vorhandene lokalisierte persönliche Pools aus der exakt ausgewählten
+  SavedVariables-Datei übernehmen, inklusive manuell gepflegter Schlüssel,
+  die nicht in der SpellRegistry auftauchen. Keine neue Schlüsselzuordnung.
+- [x] Vollständige Literalstruktur des ausgewählten Schlüssels und aktuellen
+  Datei-Snapshot prüfen; sprachunabhängigen Altbestand und unvollständige
+  Pools nicht zur Überarbeitung anbieten.
+- [x] Bis zu acht Zeilen je ausdrücklicher Anfrage auswählen. Nur diese
+  Originalzeilen, Überarbeitungsziel, optionaler Zusatzwunsch sowie bewusst
+  ausgewählte Profildaten und Stilwerte übermitteln. Ohne Lore-Profil bleibt
+  der Modus nutzbar. Auswahl und alle tatsächlich übertragenen Daten vor
+  jedem Request zeigen, keine automatische Wiederholung.
+- [x] Eigenes striktes Antwortschema aus Pool-Identität und indizierten
+  Vorschlägen; dieselben Zeilenindizes, Platzhalteranzahlen und Emote-Typen
+  pro Zeile erzwingen. Wiederholte Platzhalter im Original bleiben erhalten.
+  Inhalt und Sprache sind durch den Nutzer zu prüfen.
+- [x] Vergleich Original/Vorschlag, manuelle Nachbearbeitung mit erneuter
+  Freigabe, mehrere explizit ausgelöste Anfragen für verschiedene Zeilen.
+  Nur akzeptierte Änderungen in Originalreihenfolge und gleicher Anzahl
+  übernehmen. Neue Duplikate auch gegenüber nicht gewählten Zeilen erkennen.
+- [x] Übernahme über bestehenden Edit-Plan mit Datei-Diff, WoW-Prozessprüfung,
+  eindeutiger Sicherung, Snapshot-Prüfung und atomarem Austausch. Andere
+  persönliche Pools, sprachunabhängiger Bestand und Priorität bleiben erhalten.
+- [x] Lokale Unit- und GUI-Tests mit stubbed Provider; kein echter API-Aufruf.
+  Windows-/WoW-Abnahme steht weiterhin aus.
+
+## Phase 3b: Generator für ganze Sammlungen und selektive Übernahme (geplant)
+
+- [ ] Mehrfachauswahl von AddOns, Sprachen, Fähigkeiten, Ambient, MusicRP, RPChatMod
   und Variantenanzahl. Vorschau des Umfangs vor einer Anfrage.
 - [ ] Abbrechbare, nicht blockierende Anfragen in überschaubaren Batches;
   Fehler und unvollständige Antworten verständlich anzeigen. Keine
   ungeprüfte Übernahme und keine automatische Wiederholung.
-- [ ] Vorschläge einzeln oder poolweise bearbeiten, akzeptieren oder ablehnen;
+- [ ] Auch neue Vorschläge einzeln oder poolweise bearbeiten, akzeptieren oder ablehnen;
   vorhandene persönliche Texte standardmäßig erhalten. Erweitern/Ersetzen
   nur als bewusst ausgewählter und geprüfter Änderungsmodus.
 - [ ] Bestehenden JSON-Transfer und dessen abgesicherte Schreibmechanismen

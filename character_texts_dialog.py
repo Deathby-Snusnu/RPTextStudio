@@ -19,6 +19,7 @@ from character_profiles import ProfileError
 from character_profiles_dialog import CharacterProfileDialog
 from character_generation import GenerationError
 from character_generation_dialog import GenerationDialog
+from character_revision_dialog import RevisionDialog
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_priority import (
     apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
@@ -107,13 +108,16 @@ class CharacterTextsDialog(QDialog):
         self.add_button = QPushButton("Textpool anlegen…")
         self.edit_button = QPushButton("Textpool bearbeiten…")
         self.delete_button = QPushButton("Textpool löschen…")
-        for button in (self.add_button, self.edit_button, self.delete_button):
+        self.revision_button = QPushButton("KI-Überarbeitung…")
+        self.revision_button.setToolTip("Vorhandene Zeilen dieses persönlichen Pools gezielt überarbeiten.")
+        for button in (self.add_button, self.edit_button, self.revision_button, self.delete_button):
             button.setEnabled(False)
             actions.addWidget(button)
         actions.addStretch(1)
         self.add_button.clicked.connect(self.create_pool)
         self.edit_button.clicked.connect(self.edit_pool)
         self.delete_button.clicked.connect(self.delete_pool)
+        self.revision_button.clicked.connect(self.open_revision)
         layout.addLayout(actions)
         transfer = QHBoxLayout()
         self.export_button = QPushButton("Sammlung exportieren…")
@@ -258,6 +262,7 @@ class CharacterTextsDialog(QDialog):
         self.restore_button.setEnabled(available)
         self.edit_button.setEnabled(False)
         self.delete_button.setEnabled(False)
+        self.revision_button.setEnabled(False)
         if self.inventory is None:
             return
         if not self.inventory.present:
@@ -300,6 +305,7 @@ class CharacterTextsDialog(QDialog):
         editable = pool is not None and pool.locale in LOCALES and self.snapshot is not None
         self.edit_button.setEnabled(editable)
         self.delete_button.setEnabled(editable)
+        self.revision_button.setEnabled(editable)
         self.preview.setPlainText("\n".join(pool.entries) if pool else "")
 
     def create_pool(self):
@@ -309,6 +315,25 @@ class CharacterTextsDialog(QDialog):
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_revision(self):
+        pool = self.selected_pool()
+        index = self.character.currentIndex()
+        if (pool is None or pool.locale not in LOCALES or self.snapshot is None
+                or not 0 <= index < len(self.characters)):
+            return
+        try:
+            dialog = RevisionDialog(self.characters[index], self.addon.currentText(),
+                                    self.snapshot, pool, self)
+            if dialog.exec() == QDialog.Accepted:
+                self.load_inventory()
+                QMessageBox.information(self, "KI-Überarbeitung",
+                                        f"Textpool gespeichert. Sicherung: {dialog.backup}")
+        except (OSError, ProfileError, CharacterDataError, GenerationError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "KI-Überarbeitung",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
 
     def open_editor(self, pool):
         index = self.character.currentIndex()

@@ -35,13 +35,13 @@ class _Worker(QThread):
     succeeded = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, request, provider, parent=None):
+    def __init__(self, request, provider, parent=None, *, runner=generate):
         super().__init__(parent)
-        self.request, self.provider = request, provider
+        self.request, self.provider, self.runner = request, provider, runner
 
     def run(self):
         try:
-            self.succeeded.emit(generate(self.request, self.provider))
+            self.succeeded.emit(self.runner(self.request, self.provider))
         except GenerationError as exc:
             self.failed.emit(str(exc))
         except Exception:
@@ -49,6 +49,37 @@ class _Worker(QThread):
             self.failed.emit("KI-Anfrage fehlgeschlagen. Keine automatische Wiederholung.")
         finally:
             self.provider = None
+
+
+def preview_request(parent, request, provider):
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("OpenAI-Anfrage freigeben")
+    dialog.resize(780, 620)
+    layout = QVBoxLayout(dialog)
+    label = QLabel("Die folgenden Anweisungen und ausgewählten RP-Daten werden an "
+                   "api.openai.com gesendet. Eine API-Anfrage kann Kosten verursachen. "
+                   "Bitte auch selbst eingegebene Namen und sensible Angaben kontrollieren. "
+                   "Nur im angezeigten Inhalt enthaltene Profildaten und ggf. Originalzeilen werden gesendet. Die Antwort wird nicht automatisch gespeichert.")
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    payload = QPlainTextEdit()
+    # Display nested input as JSON instead of escaped text for readability.
+    data = provider.payload(request)
+    data["input"] = json.loads(request.input_json)
+    payload.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
+    payload.setReadOnly(True)
+    layout.addWidget(payload, 1)
+    row = QHBoxLayout()
+    send = QPushButton("An OpenAI senden")
+    send.clicked.connect(dialog.accept)
+    cancel = QPushButton("Abbrechen")
+    cancel.clicked.connect(dialog.reject)
+    send.setAutoDefault(False)
+    cancel.setDefault(True)
+    row.addWidget(send)
+    row.addWidget(cancel)
+    layout.addLayout(row)
+    return dialog.exec() == QDialog.Accepted
 
 
 class GenerationDialog(QDialog):
@@ -149,33 +180,7 @@ class GenerationDialog(QDialog):
         box.exec()
 
     def _preview(self, request, provider):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("OpenAI-Anfrage freigeben")
-        dialog.resize(780, 620)
-        layout = QVBoxLayout(dialog)
-        label = QLabel("Die folgenden Anweisungen und ausgewählten RP-Daten werden an "
-                       "api.openai.com gesendet. Eine API-Anfrage kann Kosten verursachen. "
-                       "Bitte auch selbst eingegebene Namen und sensible Angaben kontrollieren. "
-                       "Die Antwort wird nicht automatisch gespeichert.")
-        label.setWordWrap(True)
-        layout.addWidget(label)
-        payload = QPlainTextEdit()
-        # Display nested input as JSON instead of escaped text for readability.
-        data = provider.payload(request)
-        data["input"] = json.loads(request.input_json)
-        payload.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
-        payload.setReadOnly(True)
-        layout.addWidget(payload, 1)
-        row = QHBoxLayout()
-        send = QPushButton("An OpenAI senden")
-        send.clicked.connect(dialog.accept)
-        cancel = QPushButton("Abbrechen")
-        cancel.clicked.connect(dialog.reject)
-        cancel.setDefault(True)
-        row.addWidget(send)
-        row.addWidget(cancel)
-        layout.addLayout(row)
-        return dialog.exec() == QDialog.Accepted
+        return preview_request(self, request, provider)
 
     def preview_and_request(self):
         if self.worker is not None or not self.catalog:

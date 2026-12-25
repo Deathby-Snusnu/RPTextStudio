@@ -69,6 +69,53 @@ der Hintergrund-Thread blockiert die Qt-Ereignisschleife nicht. Schließen ist
 erst nach Request-Ende möglich; Fehler werden nicht automatisch wiederholt.
 Ohne API-Key bleiben Charakterprofile und manuelle Editorfunktionen lokal.
 
+## AI Character Workshop – persönliche Texte überarbeiten (Phase 3a)
+
+Bereits gepflegte persönliche Texte müssen nicht neu erzeugt werden. Der
+Überarbeitungsmodus liest den ausdrücklich gewählten lokalen Textpool aus den
+gespeicherten SavedVariables des Charakters. Er benötigt keine lokale
+SpellRegistry oder Klasse im Profil, weil Schlüssel, Sprache und Kontext
+bereits im persönlichen Pool vorliegen. Daraus folgt keine Garantie, dass
+ein manueller Schlüssel in der Runtime erreichbar ist.
+
+1. Wähle unter **Persönliche RP-Texte…** den Charakter, das AddOn und einen
+   bestehenden lokalisierten Textpool. **KI-Überarbeitung…** öffnet die Zeilen.
+   Sprachunabhängiger Altbestand bleibt schreibgeschützt. Unvollständige oder
+   ungültige Tabellen bzw. Pools müssen zunächst manuell korrigiert werden.
+2. Wähle **Charakterstimme vertiefen**, **Stil und Ausdruck verbessern**,
+   **Weniger Wiederholungen, mehr Abwechslung** oder **Kürzer und natürlicher
+   formulieren**. Optional einen Zusatzwunsch eingeben. Ein gespeichertes
+   Lore-Profil kann einbezogen werden; die ausgewählten Profilfelder und
+   Stilwerte gehen mit, ein Profil ist aber nicht erforderlich.
+3. Markiere in **Senden** bis zu acht Originalzeilen. **Bis zu 8 offene
+   Zeilen markieren** wählt die nächsten bisher nicht bearbeiteten Zeilen.
+   **Anfrage prüfen & überarbeiten…** zeigt die vollständige Anfrage.
+   Erst nach **An OpenAI senden** werden die ausgewählten Originalzeilen,
+   Zielsetzung und freigegebenen Profildaten übermittelt. Kosten sind möglich;
+   ungewählte Zeilen, weitere Pools, Dateipfade oder Account-Daten werden
+   nicht automatisch verschickt. Originaltexte können selbst sensible Angaben
+   enthalten, deshalb bitte die Vorschau kontrollieren.
+4. Vergleiche Original und Vorschlag nebeneinander. Doppelklick auf einen
+   Vorschlag erlaubt eine manuelle Anpassung; nach Änderung erneut
+   **Übernehmen** ankreuzen. Je Zeile bleiben Anzahl und Art ihrer
+   Platzhalter sowie gesprochener Text/Emote erhalten. Die Engine erzwingt
+   korrekte Indizes, Länge und Format; Bedeutung, Sprachqualität und Lore
+   bitte selbst prüfen. Weitere Anfragen können bewusst ausgelöst werden;
+   bisherige Vorschläge bleiben erhalten, bis sie ausdrücklich ersetzt werden.
+5. **Freigegebene Änderungen prüfen…** zeigt den geprüften vollständigen
+   Datei-Diff. Erst **Mit Sicherung speichern**, nachdem alle WoW-Clients
+   beendet wurden, übernimmt ausschließlich freigegebene Zeilen.
+   Zeilenreihenfolge und -anzahl, übrige Pools, Altbestand und persönliche
+   Textpriorität bleiben erhalten. Die vorhandene Sicherungs- und
+   Prozessprüfung wird unverändert verwendet. Bei zwischenzeitlich geänderter
+   Datei wird abgebrochen; vorher neu einlesen. Beim Schließen werden
+   ungespeicherte Vorschläge nach Rückfrage verworfen.
+
+Die Funktion überarbeitet einen ausgewählten Pool je Dialog, in bewusst
+gestarteten Gruppen von höchstens acht Zeilen. Ganze Sammlungen auf einmal
+generieren oder überarbeiten, anfragenübergreifenden Abbruch sowie weitere
+Provider folgen separat; keine automatische Übernahme oder Retry.
+
 ## Persönliche Textpriorität ab 2.5.0
 
 Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein
