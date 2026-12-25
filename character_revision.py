@@ -198,7 +198,12 @@ def validate_revision(request: RevisionRequest, raw: str) -> tuple[RevisedLine, 
         pool = PersonalPool(request.locale, request.key, request.context, (row.original,))
         _check_line(request.addon, pool, 0, text)
         normalized = _normalized(text)
-        if normalized in seen:
+        if normalized in seen and (
+            normalized != _normalized(row.original)
+            or any(_normalized(previous.text) == normalized
+                   and _normalized(previous.original) != normalized
+                   for previous in result.values())
+        ):
             raise GenerationError("Doppelte Textvorschläge in der Antwort.")
         seen.add(normalized)
         result[item["index"]] = RevisedLine(row.index, row.original, text)
