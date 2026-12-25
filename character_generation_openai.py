@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import multiprocessing
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -30,6 +32,59 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         # Never forward a bearer token or profile content to another URL.
         return None
+
+
+def _fetch(req, timeout):
+    try:
+        with urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+            return response.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        raise GenerationError(f"OpenAI API HTTP {exc.code}. Schlüssel, Modell und Guthaben prüfen.") from None
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+
+
+def _fetch_child(req, timeout, sender):
+    try:
+        try:
+            sender.send((True, _fetch(req, timeout)))
+        except GenerationError as exc:
+            sender.send((False, str(exc)))
+    finally:
+        sender.close()
+
+
+def _fetch_with_deadline(req, timeout):
+    deadline = time.monotonic() + timeout
+    context = multiprocessing.get_context("spawn")
+    receiver, sender = context.Pipe(duplex=False)
+    process = context.Process(target=_fetch_child, args=(req, timeout, sender), daemon=True)
+    started = False
+    try:
+        process.start()
+        started = True
+        sender.close()
+        if not receiver.poll(max(0, deadline - time.monotonic())):
+            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        success, result = receiver.recv()
+        if time.monotonic() >= deadline:
+            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        if not success:
+            raise GenerationError(result)
+        return result
+    except (OSError, EOFError, RuntimeError):
+        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+    finally:
+        sender.close()
+        receiver.close()
+        if started:
+            if process.is_alive():
+                process.terminate()
+            process.join(timeout=1)
+            if process.is_alive():
+                process.kill()
+                process.join()
+            process.close()
 
 
 @dataclass(frozen=True)
@@ -61,13 +116,7 @@ class OpenAIProvider:
             headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},
             method="POST",
         )
-        try:
-            with urllib.request.build_opener(_NoRedirect()).open(req, timeout=self.timeout) as response:
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
-        except urllib.error.HTTPError as exc:
-            raise GenerationError(f"OpenAI API HTTP {exc.code}. Schlüssel, Modell und Guthaben prüfen.") from None
-        except (OSError, urllib.error.URLError, TimeoutError, ValueError):
-            raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+        raw = _fetch_with_deadline(req, self.timeout)
         if len(raw) > MAX_RESPONSE_BYTES:
             raise GenerationError("OpenAI-Antwort überschreitet das Größenlimit.")
         try:

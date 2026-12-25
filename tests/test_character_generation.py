@@ -1,16 +1,21 @@
 """Plan discovery, privacy, bounded validation and stubbed OpenAI requests."""
 from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import multiprocessing
+import threading
+import time
 import unittest
 from unittest.mock import patch, Mock, MagicMock
 import urllib.error
+import urllib.request
 
 from character_generation import (
     Catalog, GenerationError, Target, build_request, discover_catalog, generate, validate_result,
 )
-from character_generation_openai import OpenAIProvider
+from character_generation_openai import OpenAIProvider, _fetch
 from character_profiles import CharacterProfile, CharacterStyle
 from lua_text import parse_pools
 
@@ -239,18 +244,17 @@ class OpenAIAdapterTests(Fixture, unittest.TestCase):
              "content": [{"type": "output_text", "text": self.answer(request)}]}]}
 
     def call_with(self, data, request):
-        opener = MagicMock()
-        opener.open.return_value.__enter__.return_value.read.return_value = json.dumps(data).encode()
-        with patch("character_generation_openai.urllib.request.build_opener", return_value=opener):
+        with patch("character_generation_openai._fetch_with_deadline",
+                   return_value=json.dumps(data).encode()) as fetch:
             result = OpenAIProvider("test-not-real")(request)
-        return result, opener
+        return result, fetch
 
     def test_openai_request_body_and_single_request(self):
         req = self.request()
-        result, opener = self.call_with(self.response(req), req)
+        result, fetch = self.call_with(self.response(req), req)
         self.assertEqual(len(validate_result(req, result)), 1)
-        opener.open.assert_called_once()
-        raw = opener.open.call_args.args[0]
+        fetch.assert_called_once()
+        raw = fetch.call_args.args[0]
         self.assertEqual(raw.full_url, "https://api.openai.com/v1/responses")
         self.assertEqual(raw.get_header("Authorization"), "Bearer test-not-real")
         body = json.loads(raw.data)
@@ -276,9 +280,67 @@ class OpenAIAdapterTests(Fixture, unittest.TestCase):
             "https://api.openai.com", 429, "private response", {}, None)
         with patch("character_generation_openai.urllib.request.build_opener", return_value=opener):
             with self.assertRaisesRegex(GenerationError, "HTTP 429") as error:
-                OpenAIProvider("test-not-real")(self.request())
+                _fetch(urllib.request.Request("https://api.openai.com"), 1)
         opener.open.assert_called_once()
         self.assertNotIn("private response", str(error.exception))
+
+    def test_total_deadline_stops_trickling_response_and_reaps_process(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.send_response(200)
+                self.end_headers()
+                try:
+                    for _ in range(50):
+                        self.wfile.write(b"x")
+                        self.wfile.flush()
+                        time.sleep(0.1)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        before = {p.pid for p in multiprocessing.active_children()}
+        start = time.monotonic()
+        with patch("character_generation_openai.ENDPOINT",
+                   f"http://127.0.0.1:{server.server_port}/"):
+            with self.assertRaisesRegex(GenerationError, "Zeitlimit"):
+                OpenAIProvider("test-not-real", timeout=1)(self.request())
+        self.assertLess(time.monotonic() - start, 3)
+        self.assertEqual({p.pid for p in multiprocessing.active_children()} - before, set())
+
+    def test_spawned_request_success_and_http_failure(self):
+        req = self.request()
+        body = json.dumps(self.response(req)).encode()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                if self.path == "/error":
+                    self.send_error(429, "private response")
+                else:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        endpoint = f"http://127.0.0.1:{server.server_port}"
+        with patch("character_generation_openai.ENDPOINT", endpoint):
+            self.assertEqual(len(validate_result(req, OpenAIProvider("test-not-real")(req))), 1)
+        with patch("character_generation_openai.ENDPOINT", endpoint + "/error"):
+            with self.assertRaisesRegex(GenerationError, "HTTP 429") as error:
+                OpenAIProvider("test-not-real")(req)
+            self.assertNotIn("private response", str(error.exception))
 
     def test_bad_credentials_or_model_never_called(self):
         for key, model in (("", "gpt-5-mini"), ("test\nkey", "gpt-5-mini"), ("test", "\n!")):
