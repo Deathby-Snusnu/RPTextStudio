@@ -453,6 +453,15 @@ def parse_pools(src: str, *, rejected_paths: set[tuple[str,...]] | None = None, 
                 continue
             for path,dynamic in assignments:
                 if path is None: continue
+                if len(assignments)==1 and not dynamic and (i==0 or ts[i-1].value!=','):
+                    rhs,end=assignment_path(j+1)
+                    after=end+3
+                    if (rhs==(path,False)
+                            and tuple(token.value for token in ts[end:after]) == ('or','{','}')
+                            and (after>=n or ts[after].value==';'
+                                 or ts[after].kind=='ident' and ts[after].value not in {'and','or'}
+                                 and '\n' in src[ts[after-1].end:ts[after].start])):
+                        continue
                 if len(assignments)==1 and not dynamic and j+1<n and ts[j+1].value=='{':
                     end=table(j+1,path)
                     if expression_suffix(end):
