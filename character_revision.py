@@ -118,21 +118,22 @@ def _normalized(line: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", line.strip("*")).casefold().split())
 
 
-def _check_line(addon: str, pool: PersonalPool, index: int, text: str) -> None:
+def _check_line(addon: str, pool: PersonalPool, index: int, text: str, *, row_number: int | None = None) -> None:
     if type(index) is not int or not 0 <= index < len(pool.entries):
         raise GenerationError("Unbekannte Textzeile.")
+    prefix = f"Zeile {index + 1 if row_number is None else row_number}: "
     try:
         validate_entries(addon, pool.context, (text,), key=pool.key)
     except CharacterDataError as exc:
-        raise GenerationError(str(exc)) from None
+        raise GenerationError(prefix + str(exc).removeprefix("Zeile 1: ")) from None
     if (text != text.strip() or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in text)
             or "*" in (text[1:-1] if text.startswith("*") else text)):
-        raise GenerationError("Text enthält unzulässigen Leerraum, Steuerzeichen oder Emote-Sterne.")
+        raise GenerationError(prefix + "Text enthält unzulässigen Leerraum, Steuerzeichen oder Emote-Sterne.")
     original = pool.entries[index]
     if Counter(TOKENS.findall(original)) != Counter(TOKENS.findall(text)):
-        raise GenerationError("Platzhalter müssen pro Zeile unverändert bleiben.")
+        raise GenerationError(prefix + "Platzhalter müssen pro Zeile unverändert bleiben.")
     if original.startswith("*") != text.startswith("*"):
-        raise GenerationError("Gesprochener Text und Emote dürfen nicht vertauscht werden.")
+        raise GenerationError(prefix + "Gesprochener Text und Emote dürfen nicht vertauscht werden.")
 
 
 def build_revision_request(addon: str, pool: PersonalPool, indices, profile: CharacterProfile | None,
@@ -196,7 +197,7 @@ def validate_revision(request: RevisionRequest, raw: str) -> tuple[RevisedLine, 
         # The local validator operates on the original single line. Its index
         # is reattached only after the output index has been verified.
         pool = PersonalPool(request.locale, request.key, request.context, (row.original,))
-        _check_line(request.addon, pool, 0, text)
+        _check_line(request.addon, pool, 0, text, row_number=row.index + 1)
         normalized = _normalized(text)
         if normalized in seen and (
             normalized != _normalized(row.original)

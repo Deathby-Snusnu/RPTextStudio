@@ -154,6 +154,29 @@ class RevisionTests(unittest.TestCase):
             with self.subTest(approval=approval), self.assertRaises(GenerationError):
                 compose_approved(ADDON, self.pool, approval)
 
+    def test_validation_errors_identify_actual_pool_row(self):
+        pool = replace(self.pool, entries=("A", "B", "C", "D", "Hallo %s"))
+        req = build_revision_request(ADDON, pool, [4], None)
+        for text, reason in (
+            ("", "Leere Texte"),
+            (" Hallo %s", "unzulässigen Leerraum"),
+            ("Hallo", "Platzhalter"),
+            ("*Hallo %s*", "Gesprochener Text"),
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(GenerationError) as response_error:
+                    validate_revision(req, self.response(req, [{"index": 5, "text": text}]))
+                with self.assertRaises(GenerationError) as approval_error:
+                    compose_approved(ADDON, pool, [RevisedLine(4, "Hallo %s", text)])
+                for error in (response_error.exception, approval_error.exception):
+                    self.assertTrue(str(error).startswith("Zeile 5: "), str(error))
+                    self.assertIn(reason, str(error))
+
+    def test_original_line_error_identifies_actual_pool_row(self):
+        pool = replace(self.pool, entries=("A", "B", "C", "D", " Hallo"))
+        with self.assertRaisesRegex(GenerationError, "^Zeile 5: .*unzulässigen Leerraum"):
+            build_revision_request(ADDON, pool, [4], None)
+
     def test_new_duplicates_not_allowed_even_against_unselected_lines(self):
         pool = replace(self.pool, entries=("A", "B", "B"))
         with self.assertRaises(GenerationError):
