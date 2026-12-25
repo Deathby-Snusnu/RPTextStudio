@@ -10,6 +10,18 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0)
+
+**Phase 1 – Charakterprofile:** Unter **AddOn-Verwaltung → Persönliche RP-Texte… →
+Charakterprofil…** lassen sich Lore, Volk, Klasse, Persönlichkeit, Beziehungen,
+Begleiter, Sprachstil und sechs Stilregler für den gewählten Charakter verwalten.
+Das Profil gilt für alle AddOns dieses Charakters und bleibt unabhängig von
+SavedVariables und persönlicher Textpriorität. Import und Export nutzen ein
+eigenes portables JSON-Format. Die Funktion ist vollständig lokal und benötigt
+weder eine KI noch einen API-Schlüssel. Die eigentliche KI-Textgenerierung ist
+Gegenstand der nächsten Entwicklungsphase. Siehe
+[Entwicklungsplan der Charakterwerkstatt](docs/ai-character-workshop.md).
+
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
 
 Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher
