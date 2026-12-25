@@ -149,6 +149,7 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
             warnings.append("SpellRegistry fehlt oder ist nicht lesbar; Zauberpools werden ausgelassen.")
 
     candidates = defaultdict(list)
+    rejected_identities = set()
 
     def add(key, context, entries):
         try:
@@ -175,6 +176,23 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
         except (OSError, UnicodeError, ValueError, RecursionError, ParseError):
             warnings.append(f"{filename}: Quelle nicht sicher lesbar, ausgelassen.")
             continue
+        for parts in rejected:
+            if parts[:2] != ("localeData", locale):
+                continue
+            if filename == "Ambient.lua" and len(parts) == 4 and parts[2] == "ambient":
+                rejected_identities.update(((locale, "AMBIENT_" + parts[3], "direkt"),
+                                            (locale, "AMBIENT_DEFAULT", "direkt")))
+            elif len(parts) == 5 and parts[4] in ("ziel", "gruppe"):
+                section, key, context = parts[2:]
+                expected = "generalTexts" if addon == "RPChatMod" else (
+                    filename[:-4] if addon == "PaladinRP" else "texts")
+                if section != expected:
+                    continue
+                if section == "GreaterBlessings" and not key.startswith("GREATER_"):
+                    key = "GREATER_" + key
+                if section == "Seals" and key == "WISDOM":
+                    key = "SEAL_OF_WISDOM"
+                rejected_identities.add((locale, key, context))
         ambient_entries = []
         for parts, pool in pools.items():
             if parts in rejected or parts[:2] != ("localeData", locale):
@@ -199,6 +217,8 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
                 continue
             if section == "GreaterBlessings" and not key.startswith("GREATER_"):
                 key = "GREATER_" + key
+            if section == "Seals" and key == "WISDOM" and "SEAL_OF_WISDOM" not in pool.aliases:
+                continue
             keys = pool.aliases if section == "Seals" and pool.aliases else (key,)
             for candidate in keys:
                 if candidate in registered and pool_kind(addon, candidate) == ORDINARY:
@@ -227,7 +247,7 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
             warnings.append("MusicRP-Quelle nicht sicher lesbar, ausgelassen.")
     targets = []
     for identity, choices in sorted(candidates.items()):
-        if len(choices) != 1:
+        if len(choices) != 1 or identity in rejected_identities:
             warnings.append(f"{identity[1]} ({identity[2]}): mehrdeutige Quellen, ausgelassen.")
             continue
         targets.append(Target(*identity, choices[0]))

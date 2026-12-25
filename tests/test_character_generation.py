@@ -118,6 +118,25 @@ class GenerationTests(Fixture, unittest.TestCase):
             (LOCALE, "GREATER_MIGHT", "gruppe"), (LOCALE, "SEAL_OF_WISDOM", "gruppe"),
         })
 
+    def test_paladin_legacy_wisdom_requires_explicit_alias(self):
+        self.write("PaladinRP/locales/deDE/Blessings.lua",
+                   'addon.localeData.deDE.Blessings = {WISDOM={ziel={"%s"},gruppe={"Segen"}}}')
+        self.write("PaladinRP/locales/deDE/Seals.lua",
+                   'addon.localeData.deDE.Seals = {WISDOM={gruppe={"Siegel"},ziel={"%s"}}}')
+        catalog = discover_catalog(self.root, "PaladinRP", LOCALE)
+        self.assertEqual({t.identity for t in catalog.targets},
+                         {(LOCALE, "WISDOM", "ziel"), (LOCALE, "WISDOM", "gruppe")})
+
+    def test_rejected_cross_file_identity_is_not_offered(self):
+        self.write("RPChatMod/locales/deDE/General.lua",
+                   'addon.localeData.deDE.generalTexts.AGREE={gruppe={"Ja"},ziel={"%s"}}')
+        self.write("RPChatMod/locales/deDE/SocialVoices.lua",
+                   'addon.localeData.deDE.generalTexts.AGREE.gruppe={"Ja"}\n'
+                   'addon.localeData.deDE.generalTexts.AGREE.gruppe={"Nein"}')
+        catalog = discover_catalog(self.root, "RPChatMod", LOCALE)
+        self.assertEqual({t.identity for t in catalog.targets}, {(LOCALE, "AGREE", "ziel")})
+        self.assertTrue(catalog.warnings)
+
     def test_hexer_ambient_is_target_free_and_pet_observed(self):
         self.write("HexerRP/locales/deDE/Texts.lua",
                    'addon.localeData.deDE.texts = {SHADOW_BOLT={ziel={"%s, %p!"}}}')
