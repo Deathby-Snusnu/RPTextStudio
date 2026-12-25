@@ -5,6 +5,7 @@ operation reads or writes SavedVariables or contacts any service.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields
 import hashlib
 import json
@@ -231,28 +232,61 @@ def _require_snapshot(path: Path, expected: ProfileSnapshot) -> None:
         raise ProfileError("Profil wurde inzwischen geändert. Bitte Dialog neu öffnen.")
 
 
+@contextmanager
+def _profile_lock(path: Path):
+    _check_directory(path.parent, create=True)
+    lock = path.with_suffix(".lock")
+    try:
+        lock.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        if not _safe_path(lock, directory=False):
+            raise ProfileError("Profilsperre ist keine lokale, unverlinkte Datei.")
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(lock, flags, 0o600)
+    with os.fdopen(fd, "r+b") as stream:
+        if not _safe_path(lock, directory=False):
+            raise ProfileError("Profilsperre ist keine lokale, unverlinkte Datei.")
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+
 def save_profile(character: Character, profile: CharacterProfile, expected: ProfileSnapshot,
                  directory: Path | None = None) -> ProfileSnapshot:
     """Write only the selected app-local profile atomically after a stale check."""
     raw = serialize_profile(profile)
     path = profile_path(character, directory)
-    _require_snapshot(path, expected)
-    if raw == expected.raw:
-        return expected
-    _check_directory(path.parent, create=True)
-    tmp = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", prefix=".profile-", suffix=".tmp",
-                                         dir=path.parent, delete=False) as stream:
-            tmp = Path(stream.name)
-            stream.write(raw)
-            stream.flush()
-            os.fsync(stream.fileno())
+    with _profile_lock(path):
         _require_snapshot(path, expected)
-        tmp.replace(path)
-    finally:
-        if tmp is not None:
-            tmp.unlink(missing_ok=True)
+        if raw == expected.raw:
+            return expected
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", prefix=".profile-", suffix=".tmp",
+                                             dir=path.parent, delete=False) as stream:
+                tmp = Path(stream.name)
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            _require_snapshot(path, expected)
+            tmp.replace(path)
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
     return ProfileSnapshot(profile, raw)
 
 
@@ -260,6 +294,7 @@ def remove_profile(character: Character, expected: ProfileSnapshot,
                    directory: Path | None = None) -> None:
     """Remove only a previously loaded, explicitly selected local profile."""
     path = profile_path(character, directory)
-    _require_snapshot(path, expected)
-    if expected.raw is not None:
-        path.unlink()
+    with _profile_lock(path):
+        _require_snapshot(path, expected)
+        if expected.raw is not None:
+            path.unlink()

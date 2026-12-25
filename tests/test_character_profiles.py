@@ -1,6 +1,7 @@
 """Offline and isolation tests for portable, per-character lore profiles."""
 from dataclasses import replace
 import json
+import multiprocessing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -12,6 +13,31 @@ from character_profiles import (
     remove_profile, save_profile, serialize_profile, write_profile_file,
 )
 from character_texts import Character
+
+
+def _concurrent_mutation(char, directory, snapshot, operation, started, checked, release, results):
+    import character_profiles
+
+    original = character_profiles._require_snapshot
+
+    def checked_snapshot(path, expected):
+        original(path, expected)
+        checked.set()
+        if release is not None and not release.wait(10):
+            raise RuntimeError("Timed out waiting to release mutation")
+
+    try:
+        with patch("character_profiles._require_snapshot", side_effect=checked_snapshot):
+            started.set()
+            if operation == "save":
+                save_profile(char, CharacterProfile(name="Updated"), snapshot, directory)
+            else:
+                remove_profile(char, snapshot, directory)
+        results.put("ok")
+    except ProfileError:
+        results.put("stale")
+    except Exception as exc:
+        results.put(f"error: {exc!r}")
 
 
 class ProfileTests(unittest.TestCase):
@@ -127,7 +153,66 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 save_profile(self.char, replace(self.profile, lore="New"), original, self.directory)
         self.assertEqual(load_profile(self.char, self.directory), original)
-        self.assertEqual(len(list(self.directory.iterdir())), 1)
+        self.assertEqual(set(self.directory.iterdir()), {
+            profile_path(self.char, self.directory),
+            profile_path(self.char, self.directory).with_suffix(".lock"),
+        })
+
+    def test_concurrent_profile_mutations_reject_stale_snapshots(self):
+        context = multiprocessing.get_context("spawn")
+        for first_op, second_op, initially_saved in (
+            ("save", "save", False), ("save", "save", True),
+            ("save", "remove", True), ("remove", "save", True),
+        ):
+            with self.subTest(first=first_op, second=second_op, saved=initially_saved):
+                directory = self.root / f"{first_op}-{second_op}-{initially_saved}"
+                snapshot = load_profile(self.char, directory)
+                if initially_saved:
+                    snapshot = save_profile(self.char, self.profile, snapshot, directory)
+                started1, started2 = context.Event(), context.Event()
+                checked1, checked2, release = context.Event(), context.Event(), context.Event()
+                results = context.Queue()
+                first = context.Process(target=_concurrent_mutation, args=(
+                    self.char, directory, snapshot, first_op, started1, checked1, release, results))
+                second = context.Process(target=_concurrent_mutation, args=(
+                    self.char, directory, snapshot, second_op, started2, checked2, None, results))
+                try:
+                    first.start()
+                    self.assertTrue(checked1.wait(10))
+                    second.start()
+                    self.assertTrue(started2.wait(10))
+                    self.assertFalse(checked2.wait(0.5))
+                    release.set()
+                    first.join(10)
+                    second.join(10)
+                    self.assertEqual(first.exitcode, 0)
+                    self.assertEqual(second.exitcode, 0)
+                    self.assertCountEqual([results.get(timeout=2), results.get(timeout=2)],
+                                          ["ok", "stale"])
+                    expected = CharacterProfile(name="Updated") if first_op == "save" else None
+                    self.assertEqual(load_profile(self.char, directory).profile, expected)
+                finally:
+                    release.set()
+                    for process in (first, second):
+                        if process.pid is not None:
+                            process.join(10)
+                            if process.is_alive():
+                                process.terminate()
+                                process.join()
+                    results.close()
+
+    def test_linked_lock_file_is_rejected(self):
+        self.directory.mkdir(parents=True)
+        lock = profile_path(self.char, self.directory).with_suffix(".lock")
+        target = self.root / "outside"
+        try:
+            lock.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Links unavailable on this system")
+        with self.assertRaises(ProfileError):
+            save_profile(self.char, self.profile, load_profile(self.char, self.directory),
+                         self.directory)
+        self.assertFalse(target.exists())
 
     def test_missing_and_corrupt_local_profile_are_not_equivalent(self):
         empty = load_profile(self.char, self.directory)
