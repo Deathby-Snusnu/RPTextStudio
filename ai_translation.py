@@ -39,8 +39,8 @@ def translate(source: str, language: str, *, api_key: str, model: str,
     """
     if language not in LANGUAGES:
         raise ValueError("Unbekannte Zielsprache.")
-    if not source.strip():
-        raise ValueError("API-Schlüssel, Modell und Ausgangstext sind erforderlich.")
+if not source.strip():
+        raise ValueError("Ausgangstext ist erforderlich.")
     provider = OpenAIProvider(api_key, model, timeout)
     instructions = (
         "Translate one German World of Warcraft roleplay line into the requested language. "
