@@ -14,6 +14,7 @@ Phasen und PR-Abschnitte sind historische Planungsstände, keine aktuelle
 Liste noch fehlender Funktionen.
 
 ## Leitprinzip
+
 **Maximale Flexibilität für Entwickler, minimaler Aufwand für Anwender.**
 PaladinRP, JaegerRP, DruidenRP, HexerRP und alle zukünftigen RP-AddOns
 verwenden denselben Installations- und Update-Mechanismus. Klassen wie Magier,
@@ -21,6 +22,7 @@ Krieger, Priester, Schamane und Schurke sind Metadaten und benötigen keine
 Sonderlogik im Installer.
 
 ## Erste Implementierung
+
 `addon_catalog.py` liest und validiert `addon_catalog.json`.
 Der Katalog enthält Anzeigename, eindeutige ID, GitHub-Repository,
 Klassen und unterstützte Clientprofile. Ein leeres `supported_clients`
@@ -29,6 +31,7 @@ Neue AddOns lassen sich als Metadaten ergänzen. Noch erfolgt keine
 automatische Aktualisierung des Katalogs und keine GUI-Anbindung.
 
 ## Vertrauensmodell
+
 Ein Katalog ist nie selbst ein Freibrief zur Installation. Versionierte
 Artefakte, überprüfte Quellen, WoW-Kompatibilität, Abhängigkeiten und
 Installationsberechtigungen müssen gesondert validiert werden.
@@ -37,6 +40,7 @@ Fremde Publisher erfordern zukünftig eine ausdrückliche Vertrauensfreigabe.
 Keine Ausführung von Metadaten als Code.
 
 ## Entwicklungsphasen
+
 1. Validierter Katalog als Grundlage (dieser PR).
 2. Dynamische GUI-Listen und durchgängige Umstellung vorhandener fest
    codierter Sechser-Listen; Portabilität in PyInstaller prüfen.
@@ -48,6 +52,7 @@ Keine Ausführung von Metadaten als Code.
 6. Windows-Setup, Selbstupdate und reproduzierbare End-to-End-Tests.
 
 ## Nutzerakzeptanz
+
 Ein erstmaliger Windows-Anwender kann das Setup herunterladen, seine WoW-
 Installation auswählen und ein kompatibles RP-AddOn installieren, ohne Git,
 Python, Staging, TOC-Dateien oder Branches kennen zu müssen.
@@ -105,6 +110,7 @@ entfernt die Account-/CLI-Hürde, ohne die bestehenden Sicherheitsprüfungen
 zu umgehen. GitHub kann für anonyme Abrufe eigene Rate-Limits anwenden.
 
 ### Test unter Windows
+
 - `python -m pytest tests/test_public_github_access.py tests/test_github_updates.py tests/test_github_staging.py -q`
 - Mit **öffentlichem** GitHub-Repository, ohne `GH_TOKEN`, `GITHUB_TOKEN`
   und ohne GitHub CLI, die Versionsprüfung im Programm starten.

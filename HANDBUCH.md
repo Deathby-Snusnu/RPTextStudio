@@ -1,3 +1,5 @@
+# Handbuch
+
 ## Persönliche Textpriorität ab 2.5.0
 
 Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein
@@ -177,7 +179,7 @@ Erweiterungstexte werden als getrennte, bearbeitbare Quellpools angezeigt. Unter
 
 Im Entwicklermodus den Sammlungsordner öffnen und Textart „Erweiterungen (Quelltext)“ auswählen. Änderungen wirken auf die konkrete Original-Liste in der angezeigten Lua-Datei, möglicherweise auf mehrere Laufzeit-Zielpools. Vor dem Speichern die Vorschau und Sprachzuordnung prüfen. Ein verbleibender nicht sichtbarer Schlüssel ist kein Nachweis fehlender Laufzeittexte.
 
-# RP Text Studio 1.3.0 – Schnellstart
+## RP Text Studio 1.3.0 – Schnellstart
 
 Dieses eigenständige Handbuch begleitet das Windows-Setup. Die ausführliche
 Projektanleitung befindet sich im Sammlungs-Checkout unter
@@ -248,16 +250,13 @@ noch die Ingame-Abnahme. Es erfolgt keine automatische Release-Veröffentlichung
 
 Im Entwicklermodus Projekt mit RPChatMod und Klassen-AddOns laden, Projekt → Zauber-Manager öffnen. Optional Registry-Filter aktivieren. RP-Schlüssel auswählen, angezeigte Ränge, Varianten und Textsprachen prüfen und exakten Client-Zaubernamen eingeben. Fehlende Editor-Pools im Tooltip; das ist keine vollständige Laufzeitdiagnose. Zuordnung hinzufügen und speichern. Klassensammlung kopieren übernimmt gespeicherte Zuordnungen der Klasse als getrennte Textblöcke; in WoW jeden Block einzeln ohne Überschrift einfügen. Registry fehlt oder ist ungültig: manueller Modus bleibt verfügbar. Passive/gesperrte Schlüssel bleiben ausgeschlossen. Keine automatischen Zauber oder Chatnachrichten.
 
-
 ## Integrierte Textinventur (ab 1.7.0)
 
 Projekt öffnen und **Projekt → Textinventur…** wählen. Die obere Tabelle zählt je Klasse und Sprache alle im Editor erkannten Literal-Quellpools und Einträge; die untere Tabelle zeigt je RP-Schlüssel die fachlich zugeordneten Quelllisten, Registry-Status, IDs und sichtbare Sprachen. Die Zuordnung vereint kanonische Kompatibilitätsaliasse; sie zählt keine dynamisch erzeugten Laufzeitpools. Die Zahlen können daher vom Lua-Artefakt in RPAddOns abweichen. Ungespeicherte Textvarianten sind berücksichtigt. Suche/filtere die Liste und exportiere bei Bedarf die gefilterten Zeilen in eine CSV-Datei. Ein Strich bedeutet keine belastbare Angabe; ein nicht sichtbarer Schlüssel ist ein Prüfhinweis, nicht zwingend eine fehlende Übersetzung. Ohne gültige lokale Registry sind die entsprechenden Filter deaktiviert. Es wird keine Lua-Datei ausgeführt oder verändert und keine automatische Cast-Freigabe erteilt.
 
-
 ## Sprachparität und Dubletten (ab 1.8.0)
 
 Neue schreibgeschützte **Projekt → Textqualität / Sprachparität…** für alle geladenen AddOns (inklusive RPChatMod, Rassen-, Ambient- und Erweiterungsquellen). Struktureller DE/EN/FR-Vergleich anhand von Dateiname und Literal-Quellpfad: nicht sichtbare Sprachpools, unterschiedliche Textanzahlen und nicht geladene Sprachen separat. Dubletten im selben Pool, Wiederverwendung über erkannte RP-Schlüssel, sonstige Poolpfade und AddOns getrennt gruppiert; Unicode-NFC und Leerraum normalisiert, Großschreibung, Satzzeichen, Platzhalter und Emote-Sterne unverändert. Filter nach AddOn/Sprache/Befund/Text, Original-Fundstellen samt Textnummer im Pool, direktes Öffnen im Editor und CSV-Export (Formelpräfixe aus untrusted Texten werden neutralisiert). Ungespeicherte Änderungen werden im Snapshot berücksichtigt. Keine automatische Löschung, Übersetzung oder Lua-Ausführung. Strukturelle Befunde sind Prüfhinweise, keine nachgewiesenen Übersetzungsfehler; Gruppen dürfen sich überschneiden. CI testet alle zehn gepinnten AddOn-Quellen.
-
 
 ### So geht die Prüfung
 
@@ -268,7 +267,6 @@ Neue schreibgeschützte **Projekt → Textqualität / Sprachparität…** für a
 5. Bei Bedarf **Gefilterte Befunde als CSV…** wählen. Je Fundstelle eine Zeile, bei nicht geladener Sprache eine Zeile ohne Fundstelle; wiederholte Befunddaten sind keine zusätzlichen Dubletten.
 
 **Auswertung:** Unterschiedliche Poolanzahl oder fehlender gleichnamiger Pfad kann z. B. aus einer absichtlich anderen Zielregel, einem Fallback, aus einer Erweiterungsdatei oder einer nicht erkannten Lua-Struktur resultieren. Gleicher Text in mehreren Rassen oder Ziel-/Gruppenpools kann absichtlich sein. Nur tatsächlich geprüfte Einzelbefunde redaktionell bearbeiten; der Report bewertet keine Übersetzungsbedeutung und keine Laufzeitpools.
-
 
 ## MusicRP-Verwaltung (ab 1.9.0)
 

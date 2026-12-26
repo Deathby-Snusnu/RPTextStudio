@@ -1,6 +1,7 @@
 # WoW-Client-Profile und TOC-Vorschau
 
 ## Bedienung
+
 Öffne **AddOns → Anwender: Installierte AddOns prüfen…**. Wähle deine erkannte WoW-Installation aus und klicke auf **Interface-Profil…**. Gib die Interface-Nummer ein, die der *tatsächlich gestartete Spielclient* liefert:
 
 ```lua
@@ -42,7 +43,6 @@ python -m unittest discover -s tests -p "test_wow_client_profiles.py" -v
 
 Den Befehl im RPTextStudio-Quellverzeichnis ausführen. Ein Windows-Praxistest
 mit den jeweils eingesetzten Clients bleibt zusätzlich erforderlich.
-
 
 ## Updates bei abweichender TOC-Interface-Nummer
 
