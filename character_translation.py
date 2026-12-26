@@ -18,8 +18,8 @@ from character_revision import (
 from character_texts import LOCALES, PersonalPool
 
 INSTRUCTIONS = (
-    "Adapt the provided original World of Warcraft roleplay lines from source_language "
-    "into language, the destination language. Write naturally as the same character, "
+    "Adapt the provided original World of Warcraft roleplay lines from the source language "
+    "into the destination language. Write naturally as the same character, "
     "not as a literal word-for-word translation. Preserve each line's meaning, humor, "
     "register, game action, names, relationships and lore; do not invent facts or "
     "translate proper names. Preserve distinctive turns of phrase using natural "
