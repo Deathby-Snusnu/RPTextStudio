@@ -1,7 +1,7 @@
 """Review-first one-pool revision, using the existing SavedVariables transaction."""
 from __future__ import annotations
 
-import os
+from threading import Event
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
 
 from character_generation import GenerationError, MAX_VARIANTS, PROFILE_FIELDS
 from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS, _Worker, preview_request
-from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
+from character_generation_openai import OpenAIProvider
+from character_provider_dialog import ProviderControl, provider_name
 from character_profiles import load_profile
 from character_relationships_dialog import RelationshipControl
 from character_revision import (
@@ -32,6 +33,7 @@ class RevisionDialog(QDialog):
         self.pool = read_revision_pool(character, addon, snapshot, pool)
         self.profile = load_profile(character, profile_directory).profile
         self.worker = None
+        self.cancelled = None
         self.proposed_indices = set()
         self.backup = None
         self.setWindowTitle("Character Workshop · KI-Überarbeitung")
@@ -55,14 +57,12 @@ class RevisionDialog(QDialog):
         self.note = QLineEdit()
         self.note.setMaxLength(MAX_NOTE)
         self.note.setPlaceholderText("Optional, z. B. trockener Humor oder weniger Pathos")
-        self.key = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
-        self.key.setEchoMode(QLineEdit.Password)
-        self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
-        self.model = QLineEdit(DEFAULT_MODEL)
-        for label, widget in (("Ziel", self.goal), ("Zusatzwunsch", self.note),
-                              ("OpenAI API-Key", self.key), ("Modell", self.model)):
+        for label, widget in (("Ziel", self.goal), ("Zusatzwunsch", self.note)):
             form.addRow(label, widget)
         layout.addLayout(form)
+        self.provider_control = ProviderControl(self)
+        self.key, self.model = self.provider_control.key, self.provider_control.model
+        layout.addWidget(self.provider_control)
 
         self.fields = {}
         self.fields_box = QGroupBox("An die KI übermitteln · Stilregler aus gespeichertem Profil")
@@ -120,9 +120,12 @@ class RevisionDialog(QDialog):
         self.request_button.clicked.connect(self.preview_and_request)
         self.apply_button = QPushButton("Freigegebene Änderungen prüfen…")
         self.apply_button.clicked.connect(self.apply_approved)
+        self.cancel_button = QPushButton("Anfrage abbrechen")
+        self.cancel_button.setEnabled(False)
+        self.cancel_button.clicked.connect(self.cancel_request)
         self.close_button = QPushButton("Schließen")
         self.close_button.clicked.connect(self.reject)
-        for button in (self.request_button, self.apply_button, self.close_button):
+        for button in (self.request_button, self.apply_button, self.cancel_button, self.close_button):
             actions.addWidget(button)
         layout.addLayout(actions)
         self.table.cellChanged.connect(self.cell_changed)
@@ -210,7 +213,8 @@ class RevisionDialog(QDialog):
                                              (key for key, box in self.fields.items() if box.isChecked()),
                                              goal=self.goal.currentData(), note=self.note.text(),
                                              related=self.relationships.selected, subject_name=self.character.name)
-            provider = OpenAIProvider(self.key.text(), self.model.text())
+            cancelled = Event()
+            provider = self.provider_control.create(cancelled=cancelled.is_set)
             if not self._preview(request, provider):
                 return
             # Recheck after consent. Never disclose a stale selected snapshot.
@@ -218,8 +222,9 @@ class RevisionDialog(QDialog):
         except (OSError, ValueError) as exc:
             self._warn(str(exc))
             return
-        self.status.setText("Eine Anfrage läuft. Keine automatische Wiederholung.")
-        self.worker = _Worker(request, provider, self, runner=revise)
+        self.cancelled = cancelled
+        self.status.setText(f"{provider_name(provider)}-Anfrage läuft. Keine automatische Wiederholung.")
+        self.worker = _Worker(request, provider, self, runner=revise, cancelled=cancelled.is_set)
         self.worker.succeeded.connect(self._receive)
         self.worker.failed.connect(self.status.setText)
         self.worker.finished.connect(self._finished)
@@ -227,12 +232,16 @@ class RevisionDialog(QDialog):
         self.worker.start()
 
     def _busy(self, busy):
-        for widget in (self.goal, self.note, self.key, self.model, self.fields_box,
+        for widget in (self.goal, self.note, self.provider_control, self.fields_box,
                        self.next_button, self.clear_button, self.table, self.relationships):
             widget.setEnabled(not busy)
+        self.cancel_button.setEnabled(busy)
         self.refresh_actions()
 
     def _receive(self, lines):
+        if self.cancelled is not None and self.cancelled.is_set():
+            self.status.setText("Anfrage abgebrochen. Keine automatische Wiederholung.")
+            return
         self.table.blockSignals(True)
         try:
             for line in lines:
@@ -274,9 +283,15 @@ class RevisionDialog(QDialog):
             return
         self.accept()
 
+    def cancel_request(self):
+        if self.worker is not None:
+            self.cancelled.set()
+            self.cancel_button.setEnabled(False)
+            self.status.setText("Abbruch angefordert. Bereits gesendete Requests können weiterlaufen.")
+
     def reject(self):
         if self.worker is not None:
-            self._warn("Die laufende Anfrage muss zunächst enden (60 Sekunden Zeitlimit).")
+            self.cancel_request()
             return
         if self.proposed_indices and not self._confirm("Ungespeicherte KI-Vorschläge verwerfen?"):
             return

@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-import json
-import os
 from pathlib import Path
 from threading import Event
 
@@ -23,7 +21,8 @@ from character_collection import (
 from character_generation import GenerationError, LANGUAGES, MAX_VARIANTS, PROFILE_FIELDS
 from character_translation import TranslationRequest
 from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS
-from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
+from character_generation_openai import OpenAIProvider
+from character_provider_dialog import ProviderControl, consent_text, preview_payload, provider_name
 from character_pool_kinds import KIND_LABELS, available_kinds, pool_kind
 from character_profiles import load_profile
 from character_relationships_dialog import RelationshipControl
@@ -63,10 +62,9 @@ def preview_job(parent, job, provider):
         choices = tuple(request.target for request in job.requests if isinstance(request, TranslationRequest))
     warning = capacity_warning(job.collection, job.mode, choices)
     label = QLabel(f"{MODES[job.mode]}\n{len(job.requests)} aufeinanderfolgende API-Anfragen, "
-                   f"bis zu {job.line_count} Vorschläge. Jede Anfrage kann Kosten verursachen. "
-                   "Die angezeigten Daten werden an OpenAI gesendet. "
-                   "Abbruch stoppt lokale Verarbeitung und weitere Anfragen; bereits gesendete "
-                   "Requests können trotzdem berechnet werden. Keine automatische Wiederholung."
+                   f"bis zu {job.line_count} Vorschläge. "
+                   + consent_text(provider) +
+                   " Abbruch stoppt lokale Verarbeitung und weitere Anfragen. Keine automatische Wiederholung."
                    + (f"\n{warning}" if warning else ""))
     label.setWordWrap(True)
     layout.addWidget(label)
@@ -79,14 +77,12 @@ def preview_job(parent, job, provider):
     layout.addWidget(edit, 1)
 
     def show(index):
-        data = provider.payload(job.requests[index])
-        data["input"] = json.loads(job.requests[index].input_json)
-        edit.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
+        edit.setPlainText(preview_payload(provider, job.requests[index]))
 
     choices.currentIndexChanged.connect(show)
     show(0)
     row = QHBoxLayout()
-    send = QPushButton(f"Alle {len(job.requests)} Anfragen senden")
+    send = QPushButton(f"Alle {len(job.requests)} Anfragen an {provider_name(provider)} senden")
     send.setAutoDefault(False)
     send.clicked.connect(dialog.accept)
     cancel = QPushButton("Abbrechen")
@@ -146,15 +142,15 @@ class CollectionDialog(QDialog):
         self.note = QLineEdit()
         self.note.setMaxLength(MAX_NOTE)
         self.note.setPlaceholderText("Optionaler Wunsch zur Überarbeitung")
-        self.key = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
-        self.key.setEchoMode(QLineEdit.Password)
-        self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
-        self.model = QLineEdit(DEFAULT_MODEL)
         form = QFormLayout()
-        for label, widget in (("Modus", self.mode), ("Quellsprache (Übersetzung)", self.source_language), ("Varianten pro Pool", self.variants), ("Überarbeitungsziel", self.goal),
-                              ("Zusatzwunsch", self.note), ("OpenAI API-Key", self.key), ("Modell", self.model)):
+        for label, widget in (("Modus", self.mode), ("Quellsprache (Übersetzung)", self.source_language),
+                              ("Varianten pro Pool", self.variants), ("Überarbeitungsziel", self.goal),
+                              ("Zusatzwunsch", self.note)):
             form.addRow(label, widget)
         selection.addLayout(form)
+        self.provider_control = ProviderControl(self)
+        self.key, self.model = self.provider_control.key, self.provider_control.model
+        selection.addWidget(self.provider_control)
 
         self.fields = {}
         self.fields_box = QGroupBox("Übermittelte Profildaten · Stilregler aus gespeichertem Profil")
@@ -419,7 +415,7 @@ class CollectionDialog(QDialog):
                             self.variants.value(), goal=self.goal.currentData(), note=self.note.text(),
                             source_locale=self.source_language.currentData(), related=self.relationships.selected)
             cancelled = Event()
-            provider = OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled.is_set)
+            provider = self.provider_control.create(cancelled=cancelled.is_set)
             if not self._preview(job, provider):
                 return
             assert_current(self.collection)
@@ -432,7 +428,7 @@ class CollectionDialog(QDialog):
         self.tabs.setCurrentIndex(1)
         self.progress.setRange(0, len(job.requests))
         self.progress.setValue(0)
-        self.status.setText("KI-Lauf gestartet. Keine automatische Wiederholung.")
+        self.status.setText(f"{provider_name(provider)}-Lauf gestartet. Keine automatische Wiederholung.")
         self.worker = _BatchWorker(job, provider, cancelled, self)
         self.worker.step.connect(self.receive)
         self.worker.outcome.connect(self.finish_outcome)
@@ -462,7 +458,7 @@ class CollectionDialog(QDialog):
         if result.status == "completed":
             message = "Lauf abgeschlossen."
         elif result.status == "cancelled":
-            message = "Lauf abgebrochen; keine weiteren Requests. Bereits gesendete Anfragen können Kosten verursachen."
+            message = "Lauf abgebrochen; keine weiteren Requests. Bereits gesendete Anfragen können serverseitig weiterlaufen (Cloud ggf. mit Kosten)."
         else:
             message = "Lauf bei einer fehlgeschlagenen Anfrage gestoppt: " + result.error
         self.status.setText(f"{message} {result.completed}/{result.total} Anfragen erfolgreich. "

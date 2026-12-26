@@ -91,7 +91,7 @@ explizit ausgewählte persönliche Originalzeilen.
 
 Der Export nutzt das vorhandene Sammlungsformat und ist ausschließlich ein
 Entwurf; die normale Importvorschau und WoW-Prozessprüfung bleiben Pflicht.
-Schließen während einer laufenden Anfrage ist bis zum Ende gesperrt.
+Seit Phase 4c sind auch Einzelanfragen abbrechbar; Schließen ist nach Beendigung des lokalen Workers möglich.
 Keine automatische Wiederholung, keine direkte Übernahme neuer Entwürfe, keine Versionsanhebung.
 Die Tests verwenden simulierte Antworten und lokale Quellfixtures;
 ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
@@ -179,11 +179,28 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 - [x] Backend-/Qt-Regressionstests mit Testprofilen und Testprovider;
   Windows-/WoW-Praxistest weiterhin offen.
 
-## Phase 4c: Anbieter und Release-Abnahme (geplant)
+## Phase 4c: Anbieterwahl (implementiert)
 
-- [ ] Weitere Cloud-/lokale Provider als optionale Adapter mit gleicher
-  Validierungs- und Vorschau-Oberfläche.
-- [ ] Dokumentation, Regressionstests, Windows-Installer und Nutzerabnahme.
+- [x] OpenAI (Standard) und Ollama (lokaler Dienst) in allen drei
+  Charakterwerkstatt-Dialogen, gleicher Schema-/Validierungsvertrag und
+  explizite Anbieter-, Ziel-, Modell- und Datenvorschau.
+- [x] Ollama nur numeric loopback (`127.0.0.1`) mit konfigurierbarem Port
+  und Zeitlimit, ohne Schlüssel, Proxy oder Redirect. Installiertes Modell
+  und deaktivierte Cloud ausdrücklich bestätigen; Serververhalten kann
+  nicht verifiziert werden. Keine Modellinstallation, automatische
+  Weiterleitung, Wiederholung oder Cloud-Fallback.
+- [x] Abbruch auch für Einzelanfragen; Abbruch stoppt lokale Verarbeitung,
+  nicht garantiert die Modellberechnung auf dem Server.
+- [x] Backend-/Qt-Regressionstests mit simulierten Antworten und echtem
+  HTTP-Loopback-Testserver. Dokumentation und Windows-CI ergänzt.
+  Weitere Cloud-Adapter sind nicht Teil des 2.6.0-Umfangs.
+
+## Release-Abnahme (offen)
+
+- [ ] Windows-CI des finalen Feature-Merges prüfen; reales OpenAI-/Ollama-Modell
+  und WoW-Praxisabnahme durch Nutzer.
+- [ ] Versionsanhebung auf 2.6.0, Windows-Installer, geprüfter Release-Entwurf
+  und bewusste Veröffentlichung nach Abnahme.
 
 **Versionsziel 2.6.0:** Erst nach funktionsfähiger, überprüfbarer Generierung
 und sicherer Übernahme wird die Release-Version zentral angehoben.

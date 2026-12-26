@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4b)
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4c)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -47,6 +47,13 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   Beziehungsbeschreibung, zusätzliche Felder nur einzeln gewählt. Keine
   automatischen weiteren Profilzugriffe, persistierten Verknüpfungen oder
   Änderungen der beteiligten Profile; vollständige Anfragevorschau.
+- Providerwahl OpenAI oder lokaler Ollama-Dienst in allen Werkstattdialogen.
+  Gemeinsames Antwortschema und unveränderte RP-Validierung; Ollama ohne
+  API-Key nur per numerischer Loopback-Adresse, Proxy-/Redirect-Sperre,
+  explizite Bestätigung des lokalen Betriebs und der deaktivierten Cloud.
+  Keine automatische Modellinstallation, Wiederholung oder Cloud-Ausweichanfrage.
+- Einzelpool-Anfragen nun ebenfalls abbrechbar; getrennte Anbieter-/Modell-
+  und Zielvorschau, lokales Zeitlimit konfigurierbar.
 - Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
   vor Fertigstellung des Feature-Releases.
 

@@ -22,8 +22,8 @@ weder eine KI noch einen API-Schlüssel.
 
 **Phase 2 – KI-Textentwurf:** Im selben Dialog **KI-Textentwurf…** öffnen,
 einen lokal belegten Pool und die Sprache auswählen, Profilfelder für die
-Übermittlung markieren und die OpenAI-Anfrage ausdrücklich freigeben.
-Der Modellname ist einstellbar; der API-Key bleibt im Arbeitsspeicher
+Übermittlung markieren und die Anfrage an den ausgewählten Anbieter ausdrücklich
+freigeben. Der Modellname ist einstellbar; ein OpenAI-Key bleibt im Arbeitsspeicher
 (oder kommt aus `OPENAI_API_KEY`). Pro bewusst gesendeter Anfrage können
 1–8 originale Varianten validiert, angesehen und in eine neue JSON-Sammlung
 exportiert werden. Kosten sind möglich; ChatGPT-Abos enthalten kein
@@ -67,6 +67,15 @@ freigeben und die Anfragevorschau prüfen. Kein automatischer Profilzugriff
 beim Öffnen der KI-Werkstatt, keine dauerhafte Verknüpfung und keine Änderung
 der beteiligten Profile. Siehe
 [Handbuch](HANDBUCH.md#ai-character-workshop--bezugspersonen-phase-4b).
+
+**Phase 4c – Anbieterwahl:** In allen Charakterwerkstatt-Dialogen sind
+OpenAI (bisheriger Standard) und ein lokal betriebener Ollama-Dienst wählbar.
+Ollama benötigt ein bereits installiertes Modell, einen gestarteten Dienst
+mit deaktivierten Cloud-Funktionen und keinen API-Key. RPTextStudio sendet
+ausschließlich an `127.0.0.1` (Standardport 11434), ohne Proxy, Weiterleitung
+oder automatischen Cloud-Fallback. Dieselbe Anfragevorschau, Antwortvalidierung
+und Freigabe bleiben verbindlich; auch Einzelanfragen können abgebrochen werden.
+[Einrichtung und Grenzen](HANDBUCH.md#ai-character-workshop--ki-anbieter-phase-4c).
 
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
 
