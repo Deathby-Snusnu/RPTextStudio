@@ -17,10 +17,11 @@ from PySide6.QtWidgets import (
 
 from character_collection import (
     MODES, MAX_DRAFT_LINES, MAX_REQUESTS, assert_current, build_job, bundle_bytes,
-    capacity_warning, compose_bundle, discover_collection_catalog, estimate, identity,
+    capacity_warning, complete_translation_pools, compose_bundle, discover_collection_catalog, estimate, identity,
     prepare_collection_import, read_collection, run_job, selectable, within_limits,
 )
-from character_generation import GenerationError, MAX_VARIANTS, PROFILE_FIELDS
+from character_generation import GenerationError, LANGUAGES, MAX_VARIANTS, PROFILE_FIELDS
+from character_translation import TranslationRequest
 from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS
 from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
 from character_pool_kinds import KIND_LABELS, available_kinds, pool_kind
@@ -57,6 +58,8 @@ def preview_job(parent, job, provider):
     layout = QVBoxLayout(dialog)
     choices = tuple(target for request in job.requests if hasattr(request, "targets")
                     for target in request.targets)
+    if job.mode == "translate":
+        choices = tuple(request.target for request in job.requests if isinstance(request, TranslationRequest))
     warning = capacity_warning(job.collection, job.mode, choices)
     label = QLabel(f"{MODES[job.mode]}\n{len(job.requests)} aufeinanderfolgende API-Anfragen, "
                    f"bis zu {job.line_count} Vorschläge. Jede Anfrage kann Kosten verursachen. "
@@ -125,6 +128,14 @@ class CollectionDialog(QDialog):
         self.mode = QComboBox()
         for code, label in MODES.items():
             self.mode.addItem(label, code)
+        self.source_language = QComboBox()
+        for lang in LOCALES:
+            self.source_language.addItem(f"{LANGUAGES[lang]} ({lang})", lang)
+        available_sources = {p.locale for p in self.collection.pools}
+        if available_sources:
+            self.source_language.setCurrentIndex(self.source_language.findData(
+                next(lang for lang in LOCALES if lang in available_sources)))
+        self.source_language.setToolTip("Nur persönliche Texte der gewählten Quellsprache werden übersetzt.")
         self.variants = QSpinBox()
         self.variants.setRange(1, MAX_VARIANTS)
         self.variants.setValue(4)
@@ -139,7 +150,7 @@ class CollectionDialog(QDialog):
         self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
         self.model = QLineEdit(DEFAULT_MODEL)
         form = QFormLayout()
-        for label, widget in (("Modus", self.mode), ("Varianten pro Pool", self.variants), ("Überarbeitungsziel", self.goal),
+        for label, widget in (("Modus", self.mode), ("Quellsprache (Übersetzung)", self.source_language), ("Varianten pro Pool", self.variants), ("Überarbeitungsziel", self.goal),
                               ("Zusatzwunsch", self.note), ("OpenAI API-Key", self.key), ("Modell", self.model)):
             form.addRow(label, widget)
         selection.addLayout(form)
@@ -148,7 +159,7 @@ class CollectionDialog(QDialog):
         self.fields_box = QGroupBox("Übermittelte Profildaten · Stilregler aus gespeichertem Profil")
         field_layout = QGridLayout(self.fields_box)
         if self.profile is None:
-            hint = QLabel("Kein Charakterprofil gespeichert. Nur Überarbeitung vorhandener Texte möglich.")
+            hint = QLabel("Kein Charakterprofil gespeichert. Überarbeitung und Übersetzung vorhandener Texte sind möglich.")
             hint.setWordWrap(True)
             field_layout.addWidget(hint, 0, 0)
             if self.existing:
@@ -165,7 +176,7 @@ class CollectionDialog(QDialog):
 
         filters = QHBoxLayout()
         self.language = QComboBox()
-        self.language.addItem("Alle Sprachen", "")
+        self.language.addItem("Alle (Ziel-)Sprachen", "")
         for lang in LOCALES:
             self.language.addItem(lang, lang)
         self.kind = QComboBox()
@@ -209,7 +220,7 @@ class CollectionDialog(QDialog):
         review_layout = QVBoxLayout(self.review_page)
         self.tabs.addTab(self.review_page, "Vorschläge prüfen")
         self.review = QTableWidget(0, 4)
-        self.review.setHorizontalHeaderLabels(("Freigabe", "Pool · Zeile", "Original (Überarbeitung)", "Vorschlag (bearbeitbar)"))
+        self.review.setHorizontalHeaderLabels(("Freigabe", "Pool · Zeile", "Original / Quelltext", "Vorschlag (bearbeitbar)"))
         self.review.setSortingEnabled(False)
         header = self.review.horizontalHeader()
         header.setSectionResizeMode(APPROVE, QHeaderView.ResizeToContents)
@@ -230,6 +241,12 @@ class CollectionDialog(QDialog):
         self.approve_none_button.clicked.connect(lambda: self.mark_approvals(False))
         row.addWidget(self.approve_all_button)
         row.addWidget(self.approve_none_button)
+        self.approve_pool_button = QPushButton("Diesen Zielpool freigeben")
+        self.approve_pool_button.clicked.connect(lambda: self.mark_pool(True))
+        self.unapprove_pool_button = QPushButton("Zielpool abwählen")
+        self.unapprove_pool_button.clicked.connect(lambda: self.mark_pool(False))
+        row.addWidget(self.approve_pool_button)
+        row.addWidget(self.unapprove_pool_button)
         row.addStretch()
         self.approval_count = QLabel()
         row.addWidget(self.approval_count)
@@ -269,6 +286,7 @@ class CollectionDialog(QDialog):
         layout.addLayout(row)
 
         self.mode.currentIndexChanged.connect(self.rebuild_choices)
+        self.source_language.currentIndexChanged.connect(self.rebuild_choices)
         self.variants.valueChanged.connect(self.refresh_selection)
         self.language.currentIndexChanged.connect(self.filter_choices)
         self.kind.currentIndexChanged.connect(self.filter_choices)
@@ -304,17 +322,22 @@ class CollectionDialog(QDialog):
 
     def rebuild_choices(self, *_):
         mode = self.mode.currentData()
-        self.variants.setEnabled(mode != "revise")
+        self.variants.setEnabled(mode not in ("revise", "translate"))
+        self.source_language.setEnabled(mode == "translate")
+        self.fields_box.setTitle("Übermittelte Profildaten · Quellstimme hat Vorrang"
+                                 if mode == "translate" else
+                                 "Übermittelte Profildaten · Stilregler aus gespeichertem Profil")
         self.goal.setEnabled(mode == "revise")
         self.note.setEnabled(mode == "revise")
-        self.choices = selectable(self.collection, self.catalog, mode)
+        self.choices = selectable(self.collection, self.catalog, mode, source_locale=self.source_language.currentData())
+        self.pools.setHorizontalHeaderItem(5, self._text("Quellzeilen" if mode == "translate" else "Vorhanden"))
         self.pools.blockSignals(True)
         self.pools.setRowCount(len(self.choices))
         for i, choice in enumerate(self.choices):
             prior = self.existing.get(identity(choice))
             self.pools.setItem(i, 0, self._check())
             for col, value in enumerate((choice.locale, KIND_LABELS[pool_kind(self.collection.addon, choice.key)],
-                                         choice.key, choice.context, str(len(prior.entries) if prior else 0)), 1):
+                                         choice.key, choice.context, str(len(choice.entries) if mode == "translate" else len(prior.entries) if prior else 0)), 1):
                 self.pools.setItem(i, col, self._text(value))
         self.pools.blockSignals(False)
         self.filter_choices()
@@ -343,7 +366,12 @@ class CollectionDialog(QDialog):
             "append": "Freigegebene neue Varianten werden an vorhandene Texte angehängt.",
             "replace": "Achtung: Freigegebene neue Varianten ersetzen sämtliche alten Zeilen des jeweiligen Pools.",
             "revise": "Alle Originalzeilen der markierten Pools werden gruppenweise übermittelt; nur freigegebene Änderungen werden ersetzt.",
+            "translate": "Nur fehlende, lokal belegte Zielpools mit passenden Platzhaltern. "
+                         "Alle Quellzeilen werden übertragen; bestehende Übersetzungen bleiben erhalten. "
+                         "Nur vollständige Zielpools können freigegeben werden.",
         }[mode]
+        if mode == "translate" and not self.choices:
+            hint += " Keine passenden fehlenden Zielpools für diese Quellsprache."
         hint += f" Lauf-Limit: {MAX_REQUESTS} Anfragen, {MAX_DRAFT_LINES} Vorschläge."
         if not fits:
             hint += " Auswahl zu groß."
@@ -354,7 +382,7 @@ class CollectionDialog(QDialog):
             hint += f" {len(self.catalog.warnings)} Quellenhinweise (Tooltip)."
         self.hint.setText(hint)
         self.hint.setToolTip("\n".join(self.catalog.warnings) if mode != "revise" else "")
-        self.start_button.setEnabled(bool(choices) and fits and (mode == "revise" or self.profile is not None)
+        self.start_button.setEnabled(bool(choices) and fits and (mode in ("revise", "translate") or self.profile is not None)
                                      and self.job is None)
 
     def select_visible(self):
@@ -385,7 +413,8 @@ class CollectionDialog(QDialog):
         try:
             job = build_job(self.collection, self.catalog, self.mode.currentData(), self.selected(),
                             self.profile, (k for k, box in self.fields.items() if box.isChecked()),
-                            self.variants.value(), goal=self.goal.currentData(), note=self.note.text())
+                            self.variants.value(), goal=self.goal.currentData(), note=self.note.text(),
+                            source_locale=self.source_language.currentData())
             cancelled = Event()
             provider = OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled.is_set)
             if not self._preview(job, provider):
@@ -452,7 +481,15 @@ class CollectionDialog(QDialog):
             self.originals_view.clear()
             return
         prior = self.existing.get(self.drafts[row].identity)
-        self.originals_view.setPlainText("\n".join(prior.entries) if prior else "Kein vorhandener persönlicher Pool.")
+        if self.job and self.job.mode == "translate":
+            coord = self.drafts[row].identity
+            request = next(r for r in self.job.requests if (r.locale, r.key, r.context) == coord)
+            prior = self.existing.get((request.source_locale, coord[1], coord[2]))
+            self.originals_view.setPlainText(f"Quellpool: {request.source_locale} → {coord[0]}\n" +
+                                             "\n".join(prior.entries))
+        else:
+            self.originals_view.setPlainText("\n".join(prior.entries) if prior else "Kein vorhandener persönlicher Pool.")
+        self.refresh_review()
 
     def review_changed(self, row, column):
         if column == PROPOSAL and 0 <= row < len(self.drafts):
@@ -470,26 +507,61 @@ class CollectionDialog(QDialog):
     def mark_approvals(self, selected):
         if self.worker is not None:
             return
+        complete = (complete_translation_pools(self.job, self.drafts)
+                    if self.job and self.job.mode == "translate" else None)
         self.review.blockSignals(True)
-        for i in range(len(self.drafts)):
-            self.review.item(i, APPROVE).setCheckState(Qt.Checked if selected else Qt.Unchecked)
+        for i, draft in enumerate(self.drafts):
+            checked = selected and (complete is None or draft.identity in complete)
+            self.review.item(i, APPROVE).setCheckState(Qt.Checked if checked else Qt.Unchecked)
+        self.review.blockSignals(False)
+        self.refresh_review()
+
+    def mark_pool(self, selected):
+        if self.worker is not None or not self.job or self.job.mode != "translate":
+            return
+        row = self.review.currentRow()
+        if not 0 <= row < len(self.drafts):
+            return
+        coord = self.drafts[row].identity
+        if selected and coord not in complete_translation_pools(self.job, self.drafts):
+            return
+        self.review.blockSignals(True)
+        for i, draft in enumerate(self.drafts):
+            if draft.identity == coord:
+                self.review.item(i, APPROVE).setCheckState(Qt.Checked if selected else Qt.Unchecked)
         self.review.blockSignals(False)
         self.refresh_review()
 
     def refresh_review(self):
         idle = self.worker is None
-        count = len(self.approved())
+        approved = self.approved()
+        count = len(approved)
+        translating = self.job is not None and self.job.mode == "translate"
+        complete = complete_translation_pools(self.job, self.drafts) if translating else set()
+        ready = complete_translation_pools(self.job, approved) if translating else set()
+        valid_selection = not translating or {d.identity for d in approved} == ready
+        row = self.review.currentRow()
+        active = self.drafts[row].identity if 0 <= row < len(self.drafts) else None
+        self.approve_pool_button.setVisible(translating)
+        self.unapprove_pool_button.setVisible(translating)
+        self.approve_pool_button.setEnabled(idle and active in complete)
+        self.unapprove_pool_button.setEnabled(idle and active is not None)
         self.approval_count.setText(f"{count}/{len(self.drafts)} freigegeben")
         self.review.setEnabled(idle)
-        self.approve_all_button.setEnabled(idle and bool(self.drafts))
+        self.approve_all_button.setEnabled(idle and bool(complete if translating else self.drafts))
         self.approve_none_button.setEnabled(idle and bool(self.drafts))
-        self.export_button.setEnabled(idle and count > 0)
-        self.apply_button.setEnabled(idle and count > 0 and self.collection.snapshot is not None)
+        self.export_button.setEnabled(idle and count > 0 and valid_selection)
+        self.apply_button.setEnabled(idle and count > 0 and valid_selection and self.collection.snapshot is not None)
         self.reset_button.setEnabled(idle and self.job is not None)
         self.cancel_button.setEnabled(not idle and not self.cancelled.is_set())
         hint = "Nicht freigegebene Vorschläge werden nicht übernommen."
         if self.job and self.job.mode == "replace":
             hint = "Ersetzen: Je Pool mit Freigabe werden alle alten Zeilen durch die freigegebenen neuen Varianten ersetzt."
+        if translating:
+            hint = f"Übersetzung: {len(complete)} vollständige Zielpools, {len(ready)} vollständig freigegeben. "
+            hint += "Nur vollständige Pools können gespeichert werden; Quelltexte und vorhandene Übersetzungen bleiben unverändert."
+            if not valid_selection:
+                hint += " Teilfreigabe vervollständigen oder zurücknehmen."
         if self.collection.snapshot is None:
             hint += " Keine SavedVariables-Datei: Nur Export möglich."
         self.save_hint.setText(hint)
@@ -513,7 +585,9 @@ class CollectionDialog(QDialog):
             if not path:
                 return
             write_bundle(Path(path), bundle_bytes(bundle))
-            self.status.setText("Freigegebene Sammlung exportiert. Bei Ergänzen/Ersetzen/Überarbeiten "
+            self.status.setText("Übersetzungen exportiert. Beim Import „Nur fehlende Pools hinzufügen“ wählen."
+                                if self.job.mode == "translate" else
+                                "Freigegebene Sammlung exportiert. Bei Ergänzen/Ersetzen/Überarbeiten "
                                 "beinhaltet die Datei die vollständigen Zielpools.")
         except (OSError, ValueError) as exc:
             self._warn(str(exc))

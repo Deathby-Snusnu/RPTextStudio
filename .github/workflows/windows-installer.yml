@@ -115,6 +115,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character collection test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_collection_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character collection dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_translation.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character translation test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_translation_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character translation dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character edit safety test failed" }
           .\.venv\Scripts\python.exe -c "from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog"

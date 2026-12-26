@@ -18,8 +18,10 @@ from character_generation import (
 from character_profiles import CharacterProfile
 from character_revision import (
     RevisionRequest, RevisedLine, build_revision_request, compose_approved,
-    read_revision_pool, revise, _normalized,
+    revise, _normalized, _check_line,
 )
+from character_translation import (TranslationRequest, build_translation_request,
+                                   translation_choices, validate_translation)
 from character_text_edit import MAX_LINES, validate_entries
 from character_text_transfer import Bundle, MAX_POOLS as MAX_TRANSFER_POOLS, _parse_db, _strict_pools, prepare_import
 from character_texts import ADDONS, LOCALES, Character, CharacterDataError, PersonalPool, read_personal_bytes
@@ -29,6 +31,7 @@ MODES = {
     "append": "Neue Varianten ergänzen",
     "replace": "Ausgewählte Pools durch neue Texte ersetzen",
     "revise": "Vorhandene Zeilen überarbeiten",
+    "translate": "Fehlende Übersetzungen erstellen",
 }
 MAX_REQUESTS = 24
 MAX_DRAFT_LINES = 512
@@ -112,17 +115,19 @@ def discover_collection_catalog(client_root: Path, addon: str) -> Catalog:
     return Catalog(addon, tuple(targets), tuple(warnings))
 
 
-def selectable(collection: Collection, catalog: Catalog, mode: str):
+def selectable(collection: Collection, catalog: Catalog, mode: str, *, source_locale="deDE"):
     if mode not in MODES or catalog.addon != collection.addon:
         raise GenerationError("Unbekannter Modus oder falsches AddOn.")
     if mode == "revise":
         return collection.pools
+    if mode == "translate":
+        return translation_choices(collection, catalog, source_locale)
     existing = {identity(p) for p in collection.pools}
     return tuple(t for t in catalog.targets if mode != "missing" or identity(t) not in existing)
 
 
 def _cost(mode, choices, variants):
-    if mode == "revise":
+    if mode in ("revise", "translate"):
         requests = sum((len(p.entries) + MAX_VARIANTS - 1) // MAX_VARIANTS for p in choices)
         lines = sum(len(p.entries) for p in choices)
     else:
@@ -154,12 +159,13 @@ def capacity_warning(collection, mode, choices):
 
 
 def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
-              profile: CharacterProfile | None, fields, variants=4, *, goal="voice", note="") -> Job:
+              profile: CharacterProfile | None, fields, variants=4, *, goal="voice", note="",
+              source_locale="deDE") -> Job:
     assert_current(collection)
     if type(variants) is not int or not 1 <= variants <= MAX_VARIANTS:
         raise GenerationError("Ungültige Variantenanzahl.")
     choices, fields = tuple(selected), tuple(fields)
-    offered = selectable(collection, catalog, mode)
+    offered = selectable(collection, catalog, mode, source_locale=source_locale)
     if not choices or any(choice not in offered for choice in choices):
         raise GenerationError("Mindestens einen angebotenen Textpool auswählen.")
     if len({identity(choice) for choice in choices}) != len(choices):
@@ -178,6 +184,14 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
                                                            goal=goal, note=note))
                 except GenerationError as exc:
                     raise GenerationError(f"{pool.locale}/{pool.key}/{pool.context}: {exc}") from None
+    elif mode == "translate":
+        for choice in choices:
+            for start in range(0, len(choice.entries), MAX_VARIANTS):
+                indices = range(start, min(start + MAX_VARIANTS, len(choice.entries)))
+                try:
+                    requests.append(build_translation_request(collection.addon, choice, indices, profile, fields))
+                except GenerationError as exc:
+                    raise GenerationError(f"{choice.source.locale} → {choice.locale}/{choice.key}/{choice.context}: {exc}") from None
     else:
         if profile is None:
             raise GenerationError("Für neue Texte zuerst ein Charakterprofil speichern.")
@@ -212,7 +226,8 @@ def run_job(job: Job, provider, *, cancelled: Callable[[], bool] = lambda: False
             if cancelled():
                 return JobResult(completed, total, tuple(drafts), "cancelled")
             if isinstance(request, RevisionRequest):
-                lines = revise(request, provider)
+                lines = (validate_translation(request, provider(request))
+                         if isinstance(request, TranslationRequest) else revise(request, provider))
                 step = tuple(Draft((request.locale, request.key, request.context), line.index,
                                    line.original, line.text) for line in lines)
             else:
@@ -247,6 +262,20 @@ def _revision_rows(job):
             for r in job.requests if isinstance(r, RevisionRequest) for row in r.rows}
 
 
+def complete_translation_pools(job, drafts):
+    """A destination is eligible only when every planned source index exists."""
+    if job.mode != "translate":
+        return set()
+    expected = defaultdict(set)
+    for r in job.requests:
+        if isinstance(r, TranslationRequest):
+            expected[(r.locale, r.key, r.context)].update(row.index for row in r.rows)
+    actual = defaultdict(set)
+    for draft in drafts:
+        actual[draft.identity].add(draft.index)
+    return {coord for coord, indices in expected.items() if indices == actual[coord]}
+
+
 def compose_bundle(job: Job, approved) -> Bundle:
     """Validate edited, expressly approved lines and construct final pools.
 
@@ -268,7 +297,7 @@ def compose_bundle(job: Job, approved) -> Bundle:
         if coord in seen:
             raise GenerationError("Doppelte Freigabe.")
         seen.add(coord)
-        if job.mode == "revise":
+        if job.mode in ("revise", "translate"):
             if coord not in originals or draft.original != originals[coord]:
                 raise GenerationError("Vorschlag gehört nicht zum gewählten Original.")
         else:
@@ -285,6 +314,8 @@ def compose_bundle(job: Job, approved) -> Bundle:
                 raise GenerationError(f"{' · '.join(draft.identity)} · {draft.index + 1}: "
                                       + str(exc).removeprefix("Zeile 1: ")) from None
         grouped[draft.identity].append(draft)
+    if job.mode == "translate" and set(grouped) != complete_translation_pools(job, approved):
+        raise GenerationError("Übersetzungen nur poolweise vollständig freigeben (alle Originalzeilen).")
     pools = []
     for coord, rows in sorted(grouped.items()):
         prior = existing.get(coord)
@@ -297,6 +328,15 @@ def compose_bundle(job: Job, approved) -> Bundle:
                     RevisedLine(d.index, d.original, d.text) for d in ordered))
             except GenerationError as exc:
                 raise GenerationError(f"{' · '.join(coord)}: {exc}") from None
+        elif job.mode == "translate":
+            if prior is not None:
+                raise GenerationError("Vorhandener Zielpool darf nicht überschrieben werden.")
+            source = PersonalPool(*coord, tuple(d.original for d in ordered))
+            for i, d in enumerate(ordered):
+                _check_line(job.collection.addon, source, i, d.text)
+            entries = tuple(d.text for d in ordered)
+            if len({_normalized(line) for line in entries}) != len(entries):
+                raise GenerationError(f"{coord[1]}: doppelte Übersetzungsvarianten.")
         else:
             new = tuple(d.text for d in ordered)
             existing_norm = {_normalized(line) for line in prior.entries} if prior and job.mode == "append" else set()
@@ -314,7 +354,7 @@ def compose_bundle(job: Job, approved) -> Bundle:
 def prepare_collection_import(job: Job, approved):
     assert_current(job.collection)
     bundle = compose_bundle(job, approved)
-    mode = "missing" if job.mode == "missing" else "replace"
+    mode = "missing" if job.mode in ("missing", "translate") else "replace"
     return prepare_import(job.collection.character, job.collection.addon,
                           job.collection.snapshot, bundle, mode=mode)
 
