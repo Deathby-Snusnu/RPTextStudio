@@ -181,7 +181,8 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
                 indices = range(start, min(start + MAX_VARIANTS, len(pool.entries)))
                 try:
                     requests.append(build_revision_request(collection.addon, pool, indices, profile, fields,
-                                                           goal=goal, note=note, related=related))
+                                                           goal=goal, note=note, related=related,
+                                                           subject_name=collection.character.name))
                 except GenerationError as exc:
                     raise GenerationError(f"{pool.locale}/{pool.key}/{pool.context}: {exc}") from None
     elif mode == "translate":
@@ -189,7 +190,8 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
             for start in range(0, len(choice.entries), MAX_VARIANTS):
                 indices = range(start, min(start + MAX_VARIANTS, len(choice.entries)))
                 try:
-                    requests.append(build_translation_request(collection.addon, choice, indices, profile, fields, related=related))
+                    requests.append(build_translation_request(collection.addon, choice, indices, profile, fields,
+                                                              related=related, subject_name=collection.character.name))
                 except GenerationError as exc:
                     raise GenerationError(f"{choice.source.locale} → {choice.locale}/{choice.key}/{choice.context}: {exc}") from None
     else:

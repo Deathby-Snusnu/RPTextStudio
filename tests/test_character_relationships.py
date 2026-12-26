@@ -78,18 +78,46 @@ class RelationshipTests(Fixture, unittest.TestCase):
 
     def test_revision_and_translation_context_no_profile(self):
         pool=next(p for p in self.collection.pools if p.key=="HELLO" and p.context=="ziel")
-        rev=build_revision_request(ADDON,pool,(1,),None,related=(self.related,))
+        rev=build_revision_request(ADDON,pool,(1,),None,related=(self.related,),subject_name=self.character.name)
         data=json.loads(rev.input_json)
         self.assertEqual(data["related_characters"],self.expected)
         self.assertEqual(data["originals"],[{"index":2,"text":pool.entries[1]}])
         self.assertNotIn("profile",data)
+        self.assertNotIn(self.character.name,rev.input_json)
         choice=selectable(self.collection,self.catalog,"translate")[0]
-        req=build_translation_request(ADDON,choice,(0,),None,related=(self.related,))
+        req=build_translation_request(ADDON,choice,(0,),None,related=(self.related,),subject_name=self.character.name)
         data=json.loads(req.input_json)
         self.assertEqual(data["related_characters"],self.expected)
         self.assertNotIn("style",data)
         self.assertNotIn("profile",data)
+        self.assertNotIn(self.character.name,req.input_json)
         self.assertIn("context must not introduce new encounters",req.preview())
+
+    def test_profileless_requests_reject_self_and_missing_subject_name(self):
+        pool=next(p for p in self.collection.pools if p.key=="HELLO" and p.context=="ziel")
+        choice=selectable(self.collection,self.catalog,"translate")[0]
+        builders=(
+            lambda **kwargs: build_revision_request(ADDON,pool,(0,),None,**kwargs),
+            lambda **kwargs: build_translation_request(ADDON,choice,(0,),None,**kwargs),
+        )
+        for build in builders:
+            for name in (None, "", "   ", 42):
+                with self.subTest(name=name),self.assertRaises(ValueError):
+                    build(related=(self.related,),subject_name=name)
+            with self.assertRaises(ValueError):
+                build(related=(replace(self.related,name="  ALDA  "),),subject_name=self.character.name)
+            self.assertNotIn("related_characters",json.loads(build().input_json))
+
+    def test_profileless_collection_modes_exclude_main_character(self):
+        for mode in ("revise","translate"):
+            selected=selectable(self.collection,self.catalog,mode)[:1]
+            with self.subTest(mode=mode):
+                with self.assertRaises(ValueError):
+                    build_job(self.collection,self.catalog,mode,selected,None,(),related=(
+                        replace(self.related,name="  ALDA  "),))
+                job=build_job(self.collection,self.catalog,mode,selected,None,(),related=(self.related,))
+                self.assertEqual(json.loads(job.requests[0].input_json)["related_characters"],self.expected)
+                self.assertNotIn(self.character.name,job.requests[0].input_json)
 
     def test_all_collection_modes_freeze_only_selected_context(self):
         for mode in ("missing","append","replace","revise","translate"):

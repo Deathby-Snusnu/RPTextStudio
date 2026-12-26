@@ -138,7 +138,7 @@ def _check_line(addon: str, pool: PersonalPool, index: int, text: str, *, row_nu
 
 
 def build_revision_request(addon: str, pool: PersonalPool, indices, profile: CharacterProfile | None,
-                           fields=(), *, goal="voice", note="", related=()) -> RevisionRequest:
+                           fields=(), *, goal="voice", note="", related=(), subject_name=None) -> RevisionRequest:
     _validate_pool(addon, pool)
     indices = tuple(indices)
     if (not 1 <= len(indices) <= MAX_VARIANTS or any(type(i) is not int for i in indices)
@@ -166,7 +166,10 @@ def build_revision_request(addon: str, pool: PersonalPool, indices, profile: Cha
         # Legacy or malformed individual lines must first be fixed manually.
         _check_line(addon, pool, row.index, row.original)
     data["originals"] = [{"index": row.index + 1, "text": row.original} for row in rows]
-    add_related_context(data, related, profile)
+    related = tuple(related)
+    if related and profile is None and (type(subject_name) is not str or not subject_name.strip()):
+        raise GenerationError("Für Bezugspersonen den Namen des Hauptcharakters angeben.")
+    add_related_context(data, related, profile, subject_name=subject_name)
     encoded = json.dumps(data, ensure_ascii=False, indent=2)
     if len(encoded.encode("utf-8")) > 128 * 1024:
         raise GenerationError("Überarbeitungsanfrage ist zu groß.")

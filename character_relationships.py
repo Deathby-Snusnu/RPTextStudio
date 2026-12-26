@@ -97,7 +97,7 @@ def related_payload(related, *, subject_name=None):
     return result
 
 
-def add_related_context(data, related, profile=None):
-    context = related_payload(related, subject_name=profile.name if profile is not None else None)
+def add_related_context(data, related, profile=None, *, subject_name=None):
+    context = related_payload(related, subject_name=profile.name if profile is not None else subject_name)
     if context:
         data["related_characters"] = context

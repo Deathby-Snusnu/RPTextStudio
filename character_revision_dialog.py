@@ -209,7 +209,7 @@ class RevisionDialog(QDialog):
             request = build_revision_request(self.addon, self.pool, indices, self.profile,
                                              (key for key, box in self.fields.items() if box.isChecked()),
                                              goal=self.goal.currentData(), note=self.note.text(),
-                                             related=self.relationships.selected)
+                                             related=self.relationships.selected, subject_name=self.character.name)
             provider = OpenAIProvider(self.key.text(), self.model.text())
             if not self._preview(request, provider):
                 return
