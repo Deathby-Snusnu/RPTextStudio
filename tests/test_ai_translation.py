@@ -30,5 +30,13 @@ class TranslationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             translate("Test","frFR",api_key="",model="gpt-5-mini",addon="HexerRP")
 
+    def test_empty_source_is_rejected_before_request(self):
+        with patch("ai_translation._fetch_with_deadline") as fetch:
+            for source in ("", " \t\n"):
+                with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Ausgangstext ist erforderlich"):
+                    translate(source, "enUS", api_key="unit-test-key",
+                              model="gpt-5-mini", addon="HexerRP")
+            fetch.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
