@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 try:
     from PySide6.QtWidgets import QApplication
@@ -14,6 +15,32 @@ if QApplication is not None:
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class CharacterDialogTests(unittest.TestCase):
+    def test_workshop_requires_successful_load_including_missing_file(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "WTF" / "Account" / "A" / "Realm" / "Test" / "SavedVariables"
+            folder.mkdir(parents=True)
+            path = folder / "RPChatMod.lua"
+            path.write_text('RPChatMod_CharacterDB = {}', encoding="utf-8")
+            dlg = CharacterTextsDialog(root)
+            try:
+                self.assertTrue(dlg.collection_button.isEnabled())
+                with patch("character_texts_dialog.read_personal_bytes", side_effect=OSError("read failed")):
+                    dlg.load_inventory()
+                self.assertFalse(dlg.collection_button.isEnabled())
+                self.assertIn("read failed", dlg.status.text())
+                path.write_bytes(b"not valid lua")
+                dlg.load_inventory()
+                self.assertFalse(dlg.collection_button.isEnabled())
+                path.unlink()
+                dlg.load_inventory()
+                self.assertTrue(dlg.collection_button.isEnabled())
+                self.assertIsNone(dlg.snapshot)
+            finally:
+                dlg.close()
+                app.processEvents()
+
     def test_priority_display_tracks_character_and_runtime_version(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:

@@ -1,0 +1,215 @@
+"""Offscreen collection selection, explicit consent, review and cancellation."""
+from pathlib import Path
+from threading import Event
+import time
+import unittest
+from unittest.mock import patch, Mock
+
+try:
+    from PySide6.QtCore import QEventLoop, QTimer, Qt
+    from PySide6.QtWidgets import QApplication, QDialog, QLabel
+except ImportError:
+    QApplication = None
+
+if QApplication is not None:
+    from character_collection_dialog import CollectionDialog, APPROVE, PROPOSAL
+    from character_profiles import load_profile, save_profile
+    from character_text_transfer import read_bundle
+    from character_texts import inventory_from_bytes
+    from character_texts_dialog import CharacterTextsDialog
+from test_character_collection import Fixture, ADDON, SOURCE, fake_response
+
+
+@unittest.skipIf(QApplication is None, "PySide6 unavailable")
+class CollectionDialogTests(Fixture, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        super().setUp()
+        self.directory = self.root / "profiles"
+        save_profile(self.character, self.profile, load_profile(self.character, self.directory), self.directory)
+
+    def dialog(self, *, profile=True, snapshot=SOURCE):
+        dlg = CollectionDialog(self.character, ADDON, snapshot,
+                               profile_directory=self.directory if profile else self.root / "empty")
+        self.addCleanup(dlg.deleteLater)
+        dlg.key.setText("fake-key")
+        dlg.variants.setValue(2)
+        return dlg
+
+    def choose(self, dlg, count):
+        for i in range(count):
+            dlg.pools.item(i, 0).setCheckState(Qt.Checked)
+
+    def wait_worker(self, dlg):
+        if dlg.worker is not None:
+            loop = QEventLoop()
+            dlg.worker.finished.connect(loop.quit)
+            QTimer.singleShot(5000, loop.quit)
+            loop.exec()
+        self.assertIsNone(dlg.worker)
+
+    def start_success(self, dlg, count=10):
+        self.choose(dlg, count)
+        with patch.object(dlg, "_preview", return_value=True) as preview,              patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response) as provider:
+            dlg.start()
+            self.wait_worker(dlg)
+            self.assertEqual(provider.call_count, len(preview.call_args.args[0].requests))
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+
+    def test_default_missing_filter_and_selection_count(self):
+        dlg = self.dialog()
+        self.assertEqual(dlg.mode.currentData(), "missing")
+        self.assertFalse(dlg.start_button.isEnabled())
+        dlg.language.setCurrentIndex(dlg.language.findData("frFR"))
+        dlg.select_visible()
+        self.assertTrue(dlg.start_button.isEnabled())
+        self.assertTrue(all(t.locale == "frFR" for t in dlg.selected()))
+        count = len(dlg.selected())
+        dlg.language.setCurrentIndex(dlg.language.findData("deDE"))
+        self.assertEqual(len(dlg.selected()), count)
+        self.assertIn(f"{count} Pools", dlg.count.text())
+        self.assertFalse(dlg.fields["name"].isChecked())
+
+    def test_consent_cancel_no_request(self):
+        dlg = self.dialog()
+        self.choose(dlg, 10)
+        with patch.object(dlg, "_preview", return_value=False),              patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            provider.assert_not_called()
+        self.assertIsNone(dlg.job)
+        self.assertIsNone(dlg.worker)
+
+    def test_capacity_warning_in_selection_and_consent(self):
+        dlg = self.dialog()
+        with patch("character_collection.MAX_TRANSFER_POOLS", len(dlg.collection.pools)):
+            self.choose(dlg, 1)
+            self.assertIn("nur exportierbar", dlg.hint.text())
+            def inspect_preview(dialog):
+                labels = [label.text() for label in dialog.findChildren(QLabel)]
+                self.assertTrue(any("nur exportierbar" in label for label in labels))
+                return QDialog.Rejected
+            with patch.object(QDialog, "exec", inspect_preview), \
+                 patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+                dlg.start()
+                provider.assert_not_called()
+
+    def test_success_only_explicitly_approved_and_manually_edited_export(self):
+        dlg = self.dialog()
+        self.start_success(dlg)
+        self.assertEqual(len(dlg.drafts), 20)
+        self.assertFalse(dlg.apply_button.isEnabled())
+        dlg.review.item(0, APPROVE).setCheckState(Qt.Checked)
+        dlg.review.item(0, PROPOSAL).setText("Manuell verbessert.")
+        self.assertFalse(dlg.export_button.isEnabled())
+        dlg.review.item(0, APPROVE).setCheckState(Qt.Checked)
+        out = self.root / "draft.json"
+        with patch("character_collection_dialog.QFileDialog.getSaveFileName", return_value=(str(out), "")):
+            dlg.export_approved()
+        self.assertEqual(len(read_bundle(out).pools), 1)
+        self.assertEqual(read_bundle(out).pools[0].entries, ("Manuell verbessert.",))
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+
+    def test_failure_retains_only_completed_requests_and_review_enabled(self):
+        dlg = self.dialog()
+        self.choose(dlg, 17)
+        count = []
+        def provider(req):
+            count.append(req)
+            return fake_response(req) if len(count) == 1 else "{}"
+        with patch.object(dlg, "_preview", return_value=True),              patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=provider):
+            dlg.start()
+            self.wait_worker(dlg)
+        self.assertEqual(len(count), 2)
+        self.assertEqual(dlg.outcome.status, "error")
+        self.assertEqual(len(dlg.drafts), 16)
+        dlg.mark_approvals(True)
+        self.assertTrue(dlg.apply_button.isEnabled())
+
+    def test_cancel_stops_current_and_remaining_requests(self):
+        dlg = self.dialog()
+        self.choose(dlg, 17)
+        entered = Event()
+        calls = []
+        def provider(req):
+            calls.append(req)
+            if len(calls) == 1:
+                return fake_response(req)
+            entered.set()
+            dlg.cancelled.wait(3)
+            return fake_response(req)
+        def cancel_when_running():
+            if entered.is_set():
+                dlg.cancel_run()
+            elif dlg.worker is not None:
+                QTimer.singleShot(10, cancel_when_running)
+        with patch.object(dlg, "_preview", return_value=True),              patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=provider):
+            dlg.start()
+            QTimer.singleShot(10, cancel_when_running)
+            self.wait_worker(dlg)
+        self.assertEqual(dlg.outcome.status, "cancelled")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(dlg.drafts), 16)
+
+    def test_revision_mode_without_profile_applies_only_one_approved_line(self):
+        dlg = self.dialog(profile=False)
+        self.assertEqual(dlg.mode.currentData(), "revise")
+        self.start_success(dlg, count=4)
+        index = next(i for i,d in enumerate(dlg.drafts)
+                     if d.identity == ("deDE","HELLO","ziel") and d.index == 0)
+        dlg.review.item(index, APPROVE).setCheckState(Qt.Checked)
+        with patch.object(dlg, "_confirm", return_value=True),              patch("character_collection_dialog.PoolReviewDialog") as review,              patch("character_text_edit.assert_wow_closed"):
+            review.return_value.exec.return_value = QDialog.Accepted
+            review.return_value.closed.isChecked.return_value = True
+            dlg.apply_approved()
+        self.assertEqual(dlg.result(), QDialog.Accepted)
+        self.assertEqual(dlg.backup.read_bytes(), SOURCE)
+        result = next(p for p in inventory_from_bytes(self.path.read_bytes(),ADDON).pools
+                      if (p.locale,p.key,p.context)==("deDE","HELLO","ziel"))
+        self.assertEqual(result.entries, ("Neu: Hallo, %s.", "Noch ein Gruss, %s."))
+
+    def test_replace_requires_explicit_confirmation(self):
+        dlg = self.dialog()
+        dlg.mode.setCurrentIndex(dlg.mode.findData("replace"))
+        self.start_success(dlg, count=1)
+        dlg.mark_approvals(True)
+        with patch.object(dlg, "_confirm", return_value=False) as confirm,              patch("character_collection_dialog.PoolReviewDialog") as review:
+            dlg.apply_approved()
+            confirm.assert_called_once()
+            review.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+
+    def test_stale_after_consent_prevents_requests_and_write(self):
+        dlg = self.dialog()
+        self.choose(dlg, 2)
+        def changed(*_):
+            self.path.write_bytes(SOURCE + b"\n")
+            return True
+        with patch.object(dlg, "_preview", side_effect=changed), patch.object(dlg, "_warn") as warn,              patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            provider.assert_not_called()
+            warn.assert_called_once()
+        self.assertIsNone(dlg.job)
+
+    def test_no_savedvariables_only_export(self):
+        self.path.unlink()
+        dlg = self.dialog(snapshot=None)
+        self.choose(dlg, 2)
+        with patch.object(dlg, "_preview", return_value=True),              patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response):
+            dlg.start()
+            self.wait_worker(dlg)
+        dlg.mark_approvals(True)
+        self.assertFalse(dlg.apply_button.isEnabled())
+        self.assertTrue(dlg.export_button.isEnabled())
+        self.assertFalse(self.path.exists())
+
+    def test_parent_scope_exact(self):
+        parent = CharacterTextsDialog(self.character.client_root)
+        self.addCleanup(parent.deleteLater)
+        self.assertTrue(parent.collection_button.isEnabled())
+        with patch("character_texts_dialog.CollectionDialog") as dialog:
+            dialog.return_value.exec.return_value = QDialog.Rejected
+            parent.open_collection_workshop()
+            dialog.assert_called_once_with(self.character, ADDON, SOURCE, parent)

@@ -123,19 +123,28 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 - [x] Lokale Unit- und GUI-Tests mit stubbed Provider; kein echter API-Aufruf.
   Windows-/WoW-Abnahme steht weiterhin aus.
 
-## Phase 3b: Generator für ganze Sammlungen und selektive Übernahme (geplant)
+## Phase 3b: Generator für ganze Sammlungen und selektive Übernahme (implementiert)
 
-- [ ] Mehrfachauswahl von AddOns, Sprachen, Fähigkeiten, Ambient, MusicRP, RPChatMod
-  und Variantenanzahl. Vorschau des Umfangs vor einer Anfrage.
-- [ ] Abbrechbare, nicht blockierende Anfragen in überschaubaren Batches;
-  Fehler und unvollständige Antworten verständlich anzeigen. Keine
-  ungeprüfte Übernahme und keine automatische Wiederholung.
-- [ ] Auch neue Vorschläge einzeln oder poolweise bearbeiten, akzeptieren oder ablehnen;
-  vorhandene persönliche Texte standardmäßig erhalten. Erweitern/Ersetzen
-  nur als bewusst ausgewählter und geprüfter Änderungsmodus.
-- [ ] Bestehenden JSON-Transfer und dessen abgesicherte Schreibmechanismen
-  verwenden: Vorschau, WoW-Prozessprüfung, Sicherung und atomarer Austausch.
-  Persönliche Textpriorität und andere Einstellungen nicht verändern.
+- [x] Mehrfachauswahl von Sprachen und vorhandenen bzw. lokal belegten
+  Fähigkeiten, Ambient, MusicRP und RPChatMod-Pools für ein ausgewähltes AddOn;
+  Variantenanzahl und Modus. Vollständige Vorschau aller Anfragen.
+- [x] Sequenzielle, abbrechbare Anfragen im Hintergrund: maximal 24 Anfragen
+  und 512 Vorschläge je Lauf, bis zu acht Pools oder acht Originalzeilen je
+  Anfrage. Fehler oder Abbruch stoppen weitere Anfragen und erhalten bereits
+  validierte Vorschläge; keine automatische Wiederholung. Eine bereits
+  gesendete API-Anfrage kann auch nach Abbruch berechnet werden.
+- [x] Einzelne Vorschläge bearbeiten und freigeben; Sammelfreigabe bewusst
+  auslösen. Vorhandene persönliche Pools standardmäßig erhalten; Erweitern,
+  Ersetzen oder Überarbeiten als ausdrücklich ausgewählter Änderungsmodus.
+- [x] JSON-Export vollständiger Zielpools und sichere Übernahme über vorhandenen
+  Sammlungstransfer: Änderungsvorschau, WoW-Prozessprüfung, Sicherung und atomarer
+  Austausch. Persönliche Textpriorität und andere Einstellungen unverändert.
+  Ohne bestehende SavedVariables-Datei nur Export.
+- [x] Lokale Backend-/Qt-Tests mit Testprovider, einschließlich Abbruch.
+  Windows-/WoW-Abnahme und echter Provider stehen aus.
+- [ ] Optionaler späterer Ausbau: AddOn-übergreifende Planung. Derzeit bewusst
+  ein AddOn je Lauf, damit die Übernahme eine atomare Einzeldateioperation
+  bleibt; separate Läufe für Klassen-AddOn und RPChatMod sind möglich.
 
 ## Phase 4: Mehrsprachigkeit, Beziehungen und Anbieter (geplant)
 

@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–3a)
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–3b)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -28,6 +28,14 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 - Übernahme ausschließlich freigegebener Zeilen über bestehenden Edit-Plan,
   Diff, WoW-Prozessprüfung, Sicherung und atomaren Austausch; keine Änderung
   übriger Pools oder nicht ausgewählter Texte.
+- Sammlungswerkstatt für mehrere Pools und Sprachen eines Charakters/AddOns:
+  fehlende Pools erzeugen, Varianten ergänzen, bewusst ersetzen oder
+  vorhandene Zeilen überarbeiten. Maximal 24 Anfragen/512 Vorschläge je Lauf.
+- Vollständige Anfrageplanung mit expliziter Einwilligung, nacheinander
+  ausgeführte abbrechbare Requests und Erhalt bereits validierter Vorschläge
+  bei Abbruch/Fehler; keine automatischen Wiederholungen.
+- Editierbare Vorschläge mit selektiver Freigabe, vollständige Zielpools im
+  JSON-Export und geprüfte Übernahme über bestehenden Sammlungstransfer.
 - Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
   vor Fertigstellung des Feature-Releases.
 

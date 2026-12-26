@@ -20,6 +20,7 @@ from character_profiles_dialog import CharacterProfileDialog
 from character_generation import GenerationError
 from character_generation_dialog import GenerationDialog
 from character_revision_dialog import RevisionDialog
+from character_collection_dialog import CollectionDialog
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_priority import (
     apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
@@ -78,6 +79,10 @@ class CharacterTextsDialog(QDialog):
         self.generate_button.setEnabled(False)
         self.generate_button.clicked.connect(self.open_generator)
         priority_row.addWidget(self.generate_button)
+        self.collection_button = QPushButton("KI-Sammlung…")
+        self.collection_button.setEnabled(False)
+        self.collection_button.clicked.connect(self.open_collection_workshop)
+        priority_row.addWidget(self.collection_button)
         layout.addLayout(priority_row)
         filters = QHBoxLayout()
         filters.addWidget(QLabel("Sprache:"))
@@ -162,6 +167,7 @@ class CharacterTextsDialog(QDialog):
             self.characters = ()
             self.lore_profile_button.setEnabled(False)
             self.generate_button.setEnabled(False)
+            self.collection_button.setEnabled(False)
             self.inventory = None
             self.snapshot = None
             self.refresh_priority()
@@ -189,6 +195,7 @@ class CharacterTextsDialog(QDialog):
         index = self.character.currentIndex()
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
         self.generate_button.setEnabled(0 <= index < len(self.characters))
+        self.collection_button.setEnabled(False)
         if not 0 <= index < len(self.characters):
             self.refresh_table()
             self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
@@ -201,6 +208,7 @@ class CharacterTextsDialog(QDialog):
             self.refresh_table()
             self.status.setText(f"Datei nicht ausgewertet: {exc}")
             return
+        self.collection_button.setEnabled(True)
         self.refresh_priority()
         self.refresh_table()
 
@@ -393,6 +401,20 @@ class CharacterTextsDialog(QDialog):
         except (OSError, ProfileError) as exc:
             warning = QMessageBox(QMessageBox.Warning, "Charakterprofil",
                                   str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
+
+    def open_collection_workshop(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        try:
+            dialog = CollectionDialog(self.characters[index], self.addon.currentText(), self.snapshot, self)
+            if dialog.exec() == QDialog.Accepted:
+                self.load_inventory()
+                QMessageBox.information(self, "KI-Sammlung", f"Sammlung gespeichert. Sicherung: {dialog.backup}")
+        except (OSError, ValueError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "KI-Sammlung", str(exc), QMessageBox.Ok, self)
             warning.setTextFormat(Qt.PlainText)
             warning.exec()
 

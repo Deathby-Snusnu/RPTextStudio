@@ -37,7 +37,17 @@ möglich. Wähle bis zu acht Originalzeilen pro bewusst freigegebener Anfrage,
 die Überarbeitung anhand der Originaltexte. Original und editierbarer Vorschlag
 stehen nebeneinander. Nur ausdrücklich freigegebene Zeilen können nach der
 normalen Änderungsvorschau, WoW-Prozessprüfung und Sicherung übernommen werden.
-Nicht ausgewählte Zeilen und andere Pools bleiben unverändert. Siehe
+Nicht ausgewählte Zeilen und andere Pools bleiben unverändert.
+
+**Phase 3b – KI-Sammlung:** Über **KI-Sammlung…** mehrere Pools und Sprachen
+des aktuell ausgewählten AddOns gemeinsam bearbeiten. Standardmäßig werden nur
+fehlende persönliche Pools erzeugt; wahlweise neue Varianten ergänzen, Pools
+bewusst ersetzen oder vorhandene Zeilen überarbeiten. Vor dem Start werden alle
+Anfragen und ihr Umfang angezeigt. Abbrechbare, nacheinander ausgeführte Batches
+liefern editierbare Vorschläge zur selektiven Freigabe und zum Export oder zur
+abgesicherten Übernahme. Pro Lauf maximal 24 Anfragen und 512 Vorschläge;
+jeweils ein AddOn, keine AddOn-übergreifende Schreibtransaktion. Siehe
+[Handbuch](HANDBUCH.md#ai-character-workshop--ki-sammlung-phase-3b) und
 [Entwicklungsplan der Charakterwerkstatt](docs/ai-character-workshop.md).
 
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
