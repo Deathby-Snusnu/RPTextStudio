@@ -491,7 +491,13 @@ class CollectionDialog(QDialog):
         if self.worker is not None or self.job is None:
             return
         try:
-            assert_current(self.collection)
+            try:
+                assert_current(self.collection)
+            except (OSError, ValueError):
+                if not self._confirm(
+                        "SavedVariables sind geändert oder nicht mehr lesbar. Der Export basiert auf dem "
+                        "Snapshot dieses Laufs; enthaltene Originalzeilen können veraltet sein. Trotzdem exportieren?"):
+                    return
             bundle = compose_bundle(self.job, self.approved())
             path, _ = QFileDialog.getSaveFileName(
                 self, "Freigegebene persönliche Sammlung exportieren",

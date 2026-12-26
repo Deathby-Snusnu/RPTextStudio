@@ -157,11 +157,14 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
     requests = []
     if mode == "revise":
         for pool in choices:
-            read_revision_pool(collection.character, collection.addon, collection.snapshot, pool)
+            # read_collection validated pool shapes; assert_current above checks freshness.
             for start in range(0, len(pool.entries), MAX_VARIANTS):
                 indices = range(start, min(start + MAX_VARIANTS, len(pool.entries)))
-                requests.append(build_revision_request(collection.addon, pool, indices, profile, fields,
-                                                       goal=goal, note=note))
+                try:
+                    requests.append(build_revision_request(collection.addon, pool, indices, profile, fields,
+                                                           goal=goal, note=note))
+                except GenerationError as exc:
+                    raise GenerationError(f"{pool.locale}/{pool.key}/{pool.context}: {exc}") from None
     else:
         if profile is None:
             raise GenerationError("Für neue Texte zuerst ein Charakterprofil speichern.")
@@ -263,7 +266,11 @@ def compose_bundle(job: Job, approved) -> Bundle:
             single = Request(job.collection.addon, (target,), 1, "")
             value = {"pools": [{"locale": target.locale, "key": target.key,
                                 "context": target.context, "entries": [draft.text]}]}
-            validate_result(single, json.dumps(value, ensure_ascii=False))
+            try:
+                validate_result(single, json.dumps(value, ensure_ascii=False))
+            except GenerationError as exc:
+                raise GenerationError(f"{' · '.join(draft.identity)} · {draft.index + 1}: "
+                                      + str(exc).removeprefix("Zeile 1: ")) from None
         grouped[draft.identity].append(draft)
     pools = []
     for coord, rows in sorted(grouped.items()):
@@ -272,8 +279,11 @@ def compose_bundle(job: Job, approved) -> Bundle:
         if job.mode == "revise":
             if prior is None:
                 raise GenerationError("Originalpool fehlt.")
-            entries = compose_approved(job.collection.addon, prior, tuple(
-                RevisedLine(d.index, d.original, d.text) for d in ordered))
+            try:
+                entries = compose_approved(job.collection.addon, prior, tuple(
+                    RevisedLine(d.index, d.original, d.text) for d in ordered))
+            except GenerationError as exc:
+                raise GenerationError(f"{' · '.join(coord)}: {exc}") from None
         else:
             new = tuple(d.text for d in ordered)
             existing_norm = {_normalized(line) for line in prior.entries} if prior and job.mode == "append" else set()
