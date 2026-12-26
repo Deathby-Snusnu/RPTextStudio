@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4a)
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4b)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -42,6 +42,11 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   Platzhalter und Emote-Typen, keine Änderung bestehender Übersetzungen.
 - Vollständige Zielpool-Freigabe, Originalvergleich und manuelle Korrekturen;
   unvollständige Zielpools nach Fehler/Abbruch nicht übernehmbar.
+- Freiwilliger Beziehungskontext in allen KI-Dialogen: bis zu vier explizit
+  geladene lokale oder portable Charakterprofile; RP-Name und gerichtete
+  Beziehungsbeschreibung, zusätzliche Felder nur einzeln gewählt. Keine
+  automatischen weiteren Profilzugriffe, persistierten Verknüpfungen oder
+  Änderungen der beteiligten Profile; vollständige Anfragevorschau.
 - Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
   vor Fertigstellung des Feature-Releases.
 

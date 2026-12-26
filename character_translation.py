@@ -16,6 +16,7 @@ from character_revision import (
     RevisionRequest, build_revision_request, validate_revision, _normalized,
 )
 from character_texts import LOCALES, PersonalPool
+from character_relationships import RELATIONSHIP_INSTRUCTIONS
 
 INSTRUCTIONS = (
     "Adapt the provided original World of Warcraft roleplay lines from the source language "
@@ -33,7 +34,7 @@ INSTRUCTIONS = (
     "control characters, code, song lyrics or recognizable quotations. Max 255 "
     "UTF-8 bytes per line before substitution. Distinct original variants must "
     "remain distinct. Return only the specified indexed response fields."
-)
+) + RELATIONSHIP_INSTRUCTIONS
 
 
 @dataclass(frozen=True)
@@ -89,7 +90,7 @@ def translation_choices(collection, catalog, source_locale):
     return tuple(result)
 
 
-def build_translation_request(addon, choice, indices, profile=None, fields=()):
+def build_translation_request(addon, choice, indices, profile=None, fields=(), *, related=(), subject_name=None):
     if type(choice) is not TranslationChoice:
         raise GenerationError("Ungültige Übersetzungsauswahl.")
     source, target = choice.source, choice.target
@@ -98,7 +99,8 @@ def build_translation_request(addon, choice, indices, profile=None, fields=()):
         raise GenerationError("Quell- und Zielpool sind nicht kompatibel.")
     # Reuse the strict per-line safety checks and the opt-in profile payload.
     # No other personal text or identifying metadata is collected.
-    revision = build_revision_request(addon, source, indices, profile, fields)
+    revision = build_revision_request(addon, source, indices, profile, fields, related=related,
+                                      subject_name=subject_name)
     data = json.loads(revision.input_json)
     data.pop("goal")
     data.pop("note")

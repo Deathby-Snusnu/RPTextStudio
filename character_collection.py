@@ -160,11 +160,11 @@ def capacity_warning(collection, mode, choices):
 
 def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
               profile: CharacterProfile | None, fields, variants=4, *, goal="voice", note="",
-              source_locale="deDE") -> Job:
+              source_locale="deDE", related=()) -> Job:
     assert_current(collection)
     if type(variants) is not int or not 1 <= variants <= MAX_VARIANTS:
         raise GenerationError("Ungültige Variantenanzahl.")
-    choices, fields = tuple(selected), tuple(fields)
+    choices, fields, related = tuple(selected), tuple(fields), tuple(related)
     offered = selectable(collection, catalog, mode, source_locale=source_locale)
     if not choices or any(choice not in offered for choice in choices):
         raise GenerationError("Mindestens einen angebotenen Textpool auswählen.")
@@ -181,7 +181,8 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
                 indices = range(start, min(start + MAX_VARIANTS, len(pool.entries)))
                 try:
                     requests.append(build_revision_request(collection.addon, pool, indices, profile, fields,
-                                                           goal=goal, note=note))
+                                                           goal=goal, note=note, related=related,
+                                                           subject_name=collection.character.name))
                 except GenerationError as exc:
                     raise GenerationError(f"{pool.locale}/{pool.key}/{pool.context}: {exc}") from None
     elif mode == "translate":
@@ -189,7 +190,8 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
             for start in range(0, len(choice.entries), MAX_VARIANTS):
                 indices = range(start, min(start + MAX_VARIANTS, len(choice.entries)))
                 try:
-                    requests.append(build_translation_request(collection.addon, choice, indices, profile, fields))
+                    requests.append(build_translation_request(collection.addon, choice, indices, profile, fields,
+                                                              related=related, subject_name=collection.character.name))
                 except GenerationError as exc:
                     raise GenerationError(f"{choice.source.locale} → {choice.locale}/{choice.key}/{choice.context}: {exc}") from None
     else:
@@ -204,7 +206,7 @@ def build_job(collection: Collection, catalog: Catalog, mode: str, selected,
                                           "Varianten reduzieren oder Auswahl ändern.")
         for start in range(0, len(choices), MAX_POOLS):
             requests.append(build_request(catalog, choices[start:start + MAX_POOLS],
-                                          profile, fields, variants))
+                                          profile, fields, variants, related=related))
     return Job(collection, mode, tuple(requests))
 
 

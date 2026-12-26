@@ -18,6 +18,7 @@ from character_generation import (
 from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
 from character_pool_kinds import KIND_LABELS, pool_kind
 from character_profiles import load_profile
+from character_relationships_dialog import RelationshipControl
 from character_text_transfer import write_bundle
 from character_texts import LOCALES
 
@@ -134,6 +135,8 @@ class GenerationDialog(QDialog):
             self.fields[key] = box
         layout.addWidget(fields_box)
         self.fields_box = fields_box
+        self.relationships = RelationshipControl(character, self.profile, self, profile_directory=profile_directory)
+        layout.addWidget(self.relationships)
         self.status = QLabel()
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
@@ -188,7 +191,7 @@ class GenerationDialog(QDialog):
         try:
             request = build_request(self.catalog, (self.pool.currentData(),), self.profile,
                                     (key for key, box in self.fields.items() if box.isChecked()),
-                                    self.variants.value())
+                                    self.variants.value(), related=self.relationships.selected)
             provider = OpenAIProvider(self.key.text(), self.model.text())
             if not self._preview(request, provider):
                 return
@@ -208,7 +211,7 @@ class GenerationDialog(QDialog):
         self.worker.start()
 
     def _busy(self, busy):
-        for widget in (self.locale, self.pool, self.variants, self.key, self.model, self.fields_box):
+        for widget in (self.locale, self.pool, self.variants, self.key, self.model, self.fields_box, self.relationships):
             widget.setEnabled(not busy)
         self.preview_button.setEnabled(not busy and self.pool.count() > 0)
 
