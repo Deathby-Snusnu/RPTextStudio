@@ -1,5 +1,52 @@
 # Handbuch
 
+## Zentrale KI-Einstellungen ab 2.6.1
+
+1. Im Hauptfenster **Übersetzungen → KI-Einstellungen…** öffnen; dieselbe
+   Funktion ist in **Persönliche RP-Texte…** und allen KI-Dialogen verfügbar.
+   Sie gilt unabhängig von Charakter, AddOn, Installation und Projekt.
+2. OpenAI API-Key einfügen. **Nur für diese Sitzung** übernimmt ihn für
+   neu geöffnete KI-Dialoge bis zum Programmende. **Dauerhaft speichern…**
+   speichert ihn erst nach Bestätigung in der Windows-Anmeldeinformationsverwaltung
+   (generische Anmeldeinformation `RPTextStudio/OpenAI`, aktuelles Windows-Konto,
+   rechnerlokal). Auch ein direkt im KI-Dialog eingegebener Key wird beim
+   Öffnen der Einstellungen als Entwurf übernommen; nicht automatisch gespeichert.
+3. **Vorgaben speichern** schreibt ausschließlich Anbieter, Modellnamen,
+   Ollama-Port und Zeitlimit in `%LOCALAPPDATA%/RPTextStudio/ai_preferences.json`
+   (ohne LOCALAPPDATA: `~/.rptextstudio/ai_preferences.json`). Ein Standard-Anbieter
+   für die Charakterwerkstatt aktiviert keine Cloud-Anfrage und bestätigt
+   niemals Ollamas deaktivierte Cloud. Sprachvergleich und Arbeitsassistent
+   bleiben OpenAI-Übersetzungen; sie nutzen denselben OpenAI-Key und Modellwert.
+4. **OpenAI-Zugriff testen…** fragt nach Bestätigung einmalig Modell-Metadaten
+   über `GET https://api.openai.com/v1/models/{model}` ab. Kein RP-Text,
+   Profil oder Prompt wird gesendet und keine Textgenerierung ausgelöst.
+   Ein erfolgreicher Test belegt nicht automatisch Responses-API-Berechtigung,
+   Guthaben oder Modellqualität. Ein eingeschränkter Key kann diesen
+   Metadatenabruf verweigern.
+5. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
+   **Key entfernen…** löscht den RPTextStudio-Eintrag und die Sitzungsvorgabe.
+   `OPENAI_API_KEY` bleibt unverändert und kann als Fallback wieder erscheinen.
+   Das Löschen ist keine Sperrung des Keys bei OpenAI; für einen kompromittierten
+   Key den Anbieterzugang separat widerrufen.
+6. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
+   der Windows-Eintrag, danach `OPENAI_API_KEY`. Änderungen im einzelnen
+   Dialog sind nur vorübergehende Overrides, bis sie ausdrücklich zentral
+   übernommen werden. Ein Sitzungsschlüssel löscht keinen vorher gespeicherten
+   Windows-Eintrag.
+
+Kein Klartext-Fallback, wenn Windows den Anmeldedatenspeicher verweigert oder
+nicht verfügbar ist: dann nur Sitzungs-/Umgebungsvariablen-Nutzung. Der
+[Windows-Anmeldedatenspeicher](https://learn.microsoft.com/en-us/windows/win32/api/wincred/ns-wincred-credentialw)
+ist an Benutzer und Rechner gebunden, nicht an einen isolierten Prozess;
+andere Programme mit demselben Benutzerkonto können auf ihn zugreifen.
+Während einer Anfrage muss der Key im Arbeitsspeicher vorliegen. RPTextStudio
+schreibt ihn nicht in die eigenen Einstellungen, Charakterprofile,
+Sammlungen, Projektdateien oder Logs. Die Zwischenablage bzw. deren Verlauf
+wird vom Programm nicht verwaltet. Bei Deinstallation bleibt der separate
+Windows-Eintrag absichtlich bestehen; bei Bedarf vorher **Key entfernen…**.
+Alle bisherigen Vorschauen, manuellen Freigaben und WoW-Speicherprüfungen
+bleiben bestehen.
+
 ## AI Character Workshop – Charakterprofile (Phase 1, ab 2.6.0)
 
 1. Öffne **AddOn-Verwaltung → Persönliche RP-Texte…** und wähle den gewünschten
@@ -47,9 +94,9 @@ nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog ne
    Texte erlaubt. Ausführliche Lore, Beziehungen, Begleiter und Musik sind
    zunächst nicht markiert. Du kannst sie bewusst auswählen.
 4. Wähle **KI-Anbieter**: OpenAI (Standard) oder lokal Ollama, siehe Phase 4c.
-   Für OpenAI nutze einen eigenen API-Key (alternativ die Umgebungsvariable
-   `OPENAI_API_KEY`). Der Schlüssel wird nicht in Profilen oder Einstellungen
-   gespeichert. Das Modell ist auf `gpt-5-mini` vorbelegt und frei einstellbar;
+   Für OpenAI nutze den zentral hinterlegten oder direkt eingegebenen API-Key
+   (alternativ `OPENAI_API_KEY`). Optional speichert die zentrale Verwaltung ihn
+   geschützt unter Windows, nie in Profilen oder normalen Einstellungen. Das Modell ist auf `gpt-5-mini` vorbelegt und frei einstellbar;
    ein Modell mit Structured Outputs für die Responses API ist erforderlich.
    API-Nutzung wird separat von ChatGPT abgerechnet; Kosten sind möglich.
 5. **Anfrage prüfen & erzeugen…** zeigt die Anweisungen, Daten, Modell und
@@ -179,7 +226,8 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
    SavedVariables-Datei, steht nur der Export zur Verfügung.
 
 Die Sammlungswerkstatt verwendet den ausgewählten OpenAI- oder Ollama-Adapter
-und das lokale Charakterprofil; die API-Schlüssel werden nicht gespeichert.
+und das lokale Charakterprofil. Der optionale zentrale API-Key wird nur über
+die Windows-Anmeldeinformationsverwaltung dauerhaft gespeichert.
 Die Einzelpool-Dialoge bleiben unabhängig davon verfügbar.
 
 ## AI Character Workshop – mehrsprachige Charakterstimme (Phase 4a)
@@ -287,7 +335,8 @@ im Sprachvergleich ist davon getrennt und verwendet weiterhin OpenAI.
 
 Der bisherige Weg bleibt erhalten: API-Key eingeben oder `OPENAI_API_KEY`
 verwenden, ein Modell mit Structured Outputs für die Responses API auswählen.
-Der Key wird nicht gespeichert und nicht in der Anfragevorschau angezeigt.
+Der Key kann ausdrücklich zentral im Windows-Anmeldedatenspeicher gespeichert
+werden und wird nicht in der Anfragevorschau angezeigt.
 Cloud-Anfragen können Kosten verursachen; eine bereits gesendete Anfrage
 kann trotz Abbruch berechnet werden. Kein automatischer Anbieterwechsel.
 
@@ -323,7 +372,8 @@ kann trotz Abbruch berechnet werden. Kein automatischer Anbieterwechsel.
    Pool-/Variantenauswahl und den Profilkontext verkleinern. Es gibt keine
    automatische Wiederholung oder Cloud-Ausweichanfrage.
 
-Anbieterwahl und Zugangsdaten gelten nur im jeweiligen Dialog. Beide Anbieter
+Zentral gespeicherte Vorgaben gelten für neu geöffnete Dialoge; individuelle
+Dialogänderungen bleiben vorübergehend. Beide Anbieter
 nutzen dieselben RP-Textregeln, Auswahlgrenzen und abgesicherten Export-/Speicherwege.
 Die Abbruchfunktion beendet die lokale Verarbeitung, garantiert aber nicht das
 Ende einer bereits begonnenen Modellberechnung auf dem Server. Bereits vollständig

@@ -65,7 +65,8 @@ importieren. Es existiert keine Migration der SavedVariables.
 (während die Engine bis zu acht pro Request unterstützt) und 1–8 Varianten.
 Die ausgewählten Profilfelder und Stilwerte werden vor jedem Request gemeinsam
 mit Anweisungen, Modell und Ausgabeschema angezeigt. Senden ist ausdrücklich
-freiwillig. Ein API-Key wird nur im Speicher gehalten; das OpenAI-Konto muss
+freiwillig. Seit 2.6.1 ist optional die benutzerlokale Windows-Anmeldeinformation
+verfügbar; alternativ bleibt der Key nur im Speicher. Das OpenAI-Konto muss
 getrennt vom ChatGPT-Abo für API-Nutzung eingerichtet sein. Der Adapter setzt
 `store: false`; das ist keine Zusicherung über sonstige providerseitige
 Aufbewahrung. Die Responses API wird mit `text.format` und striktem JSON-Schema
@@ -194,6 +195,17 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 - [x] Backend-/Qt-Regressionstests mit simulierten Antworten und echtem
   HTTP-Loopback-Testserver. Dokumentation und Windows-CI ergänzt.
   Weitere Cloud-Adapter sind nicht Teil des 2.6.0-Umfangs.
+
+## Komfort-Erweiterung 2.6.1: Zentrale KI-Einstellungen
+
+- Gemeinsam genutzte, explizite Sitzungs-/Windows-Credential-Manager-Vorgabe
+  für alle fünf KI-Einstiege; nur benutzerlokal, kein Profil-/Projektbezug.
+- Getrennte, versionierte nicht geheime Anbieter-/Modellvorgaben;
+  keine persistierte Ollama-Cloud-Bestätigung.
+- Entfernen, Ersetzen und bewusster Metadaten-Zugriffstest ohne RP-Daten.
+  Reale Windows-Speicherung und echter Modellzugriff vor Freigabe prüfen.
+- Der folgende Abschnitt dokumentiert die Abnahme von 2.6.0 historisch.
+  Bei 2.6.1 die Speicher-/Lösch- und Upgrade-Prüfungen zusätzlich durchführen.
 
 ## Release-Abnahme
 

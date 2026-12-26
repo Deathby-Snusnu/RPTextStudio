@@ -3,7 +3,27 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## 2.6.0 – AI Character Workshop (Release-Vorbereitung)
+## 2.6.1 – Zentrale KI-Einstellungen (Release-Vorbereitung)
+
+- Einmalige, charakter- und AddOn-unabhängige API-Key-Verwaltung in allen fünf
+  KI-Einstiegen. Explizite Wahl zwischen nur Sitzung und dauerhaftem Speichern
+  in der Windows-Anmeldeinformationsverwaltung (generischer, rechnerlokaler
+  Eintrag pro Windows-Benutzer); ändern, löschen und Zugriff testen.
+- Kein Schlüssel in JSON, Projekt, Profil, Sammlung, Anfragevorschau oder Logs;
+  keine Klartext-Ausweichspeicherung auf anderen Systemen. Vorrang:
+  Sitzung, Windows-Eintrag, Umgebungsvariable; individuelle Dialogeingaben
+  bleiben möglich. Speichern und Löschen ausschließlich nach Nutzeraktion.
+- Gespeicherte nicht geheime Vorgaben für KI-Anbieter, Modell, lokalen Port und
+  Zeitlimit. Ollamas Cloud-Abschaltung muss weiterhin pro Dialog bestätigt
+  werden; alle bisherigen Anfrage- und Freigabegrenzen gelten unverändert.
+- Expliziter OpenAI-Modell-Metadaten-Test ohne Prompts oder Generierung;
+  keine Garantie für Responses-API-Berechtigung oder Guthaben. Auch der
+  bisherige Übersetzungsweg verwendet den begrenzten, redirectgesperrten
+  HTTP-Transport; keine unbereinigten Antwortfehler an die Oberfläche.
+- Native Windows-Speicherregression mit eindeutigem synthetischen Testeintrag,
+  Fake-Backend- und Qt-Tests. Keine WoW- oder AddOn-Dateien verändert.
+
+## 2.6.0 – 2026-12-26 – AI Character Workshop
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
