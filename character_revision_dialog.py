@@ -14,6 +14,7 @@ from character_generation import GenerationError, MAX_VARIANTS, PROFILE_FIELDS
 from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS, _Worker, preview_request
 from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
 from character_profiles import load_profile
+from character_relationships_dialog import RelationshipControl
 from character_revision import (
     GOALS, MAX_NOTE, RevisedLine, build_revision_request, prepare_revision,
     read_revision_pool, revise,
@@ -79,6 +80,8 @@ class RevisionDialog(QDialog):
                 fields_layout.addWidget(box, i // 4, i % 4)
                 self.fields[key] = box
         layout.addWidget(self.fields_box)
+        self.relationships = RelationshipControl(character, self.profile, self, profile_directory=profile_directory)
+        layout.addWidget(self.relationships)
 
         selection = QHBoxLayout()
         self.next_button = QPushButton("Bis zu 8 offene Zeilen markieren")
@@ -205,7 +208,8 @@ class RevisionDialog(QDialog):
             read_revision_pool(self.character, self.addon, self.snapshot, self.pool)
             request = build_revision_request(self.addon, self.pool, indices, self.profile,
                                              (key for key, box in self.fields.items() if box.isChecked()),
-                                             goal=self.goal.currentData(), note=self.note.text())
+                                             goal=self.goal.currentData(), note=self.note.text(),
+                                             related=self.relationships.selected)
             provider = OpenAIProvider(self.key.text(), self.model.text())
             if not self._preview(request, provider):
                 return
@@ -224,7 +228,7 @@ class RevisionDialog(QDialog):
 
     def _busy(self, busy):
         for widget in (self.goal, self.note, self.key, self.model, self.fields_box,
-                       self.next_button, self.clear_button, self.table):
+                       self.next_button, self.clear_button, self.table, self.relationships):
             widget.setEnabled(not busy)
         self.refresh_actions()
 

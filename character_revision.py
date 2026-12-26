@@ -16,6 +16,7 @@ from character_generation import (
     TOKENS, unique_pairs,
 )
 from character_profiles import CharacterProfile, validate_profile
+from character_relationships import RELATIONSHIP_INSTRUCTIONS, add_related_context
 from character_text_edit import CONTEXTS, _array_entries, prepare_edit, validate_entries, validate_key
 from character_texts import (
     ADDONS, LOCALES, Character, CharacterDataError, PersonalPool, _LiteralParser,
@@ -48,7 +49,7 @@ INSTRUCTIONS = (
     "or recognizable quotations. Max 255 UTF-8 bytes per line before substitution. "
     "Preserve meaning but write varied original phrasing. Do not copy entire songs or poems. "
     "No additional fields or extra pools."
-)
+) + RELATIONSHIP_INSTRUCTIONS
 
 
 @dataclass(frozen=True)
@@ -137,7 +138,7 @@ def _check_line(addon: str, pool: PersonalPool, index: int, text: str, *, row_nu
 
 
 def build_revision_request(addon: str, pool: PersonalPool, indices, profile: CharacterProfile | None,
-                           fields=(), *, goal="voice", note="") -> RevisionRequest:
+                           fields=(), *, goal="voice", note="", related=()) -> RevisionRequest:
     _validate_pool(addon, pool)
     indices = tuple(indices)
     if (not 1 <= len(indices) <= MAX_VARIANTS or any(type(i) is not int for i in indices)
@@ -165,6 +166,7 @@ def build_revision_request(addon: str, pool: PersonalPool, indices, profile: Cha
         # Legacy or malformed individual lines must first be fixed manually.
         _check_line(addon, pool, row.index, row.original)
     data["originals"] = [{"index": row.index + 1, "text": row.original} for row in rows]
+    add_related_context(data, related, profile)
     encoded = json.dumps(data, ensure_ascii=False, indent=2)
     if len(encoded.encode("utf-8")) > 128 * 1024:
         raise GenerationError("Überarbeitungsanfrage ist zu groß.")

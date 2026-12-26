@@ -162,10 +162,25 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
 - [x] Lokale Backend-/Qt-Regressionstests; echter Provider und
   Windows-/WoW-Praxistest weiterhin offen.
 
-## Phase 4b/c: Beziehungen und Anbieter (geplant)
+## Phase 4b: Charakterübergreifende Beziehungen (implementiert)
 
-- [ ] Freiwillige, gezielt ausgewählte weitere Lore-Profile zur Darstellung
-  von Charakterbeziehungen (keine automatische Profilsammlung im Prompt).
+- [x] Freiwillige, gezielt ausgewählte weitere Lore-Profile in KI-Textentwurf,
+  KI-Überarbeitung und KI-Sammlung inklusive Übersetzung. Lokales ausgewähltes
+  Profil oder ausdrücklich geöffnete portable Datei; keine automatische
+  Profilsammlung beim Öffnen der Werkstatt.
+- [x] Bis zu vier Kontakte mit eindeutigem RP-Namen, gerichteter
+  Beziehungsbeschreibung und einzeln freigegebenen Zusatzfeldern (24 KiB
+  Gesamtkontext). Eigenständige Vorschau und Entfernen/Abbrechen; keine
+  dauerhafte Profilverknüpfung oder gespeicherten neuen Identitätsdaten.
+- [x] Sprachliche Berücksichtigung optionaler Beziehungen, ohne Kontakt
+  als anwesend oder Ziel anzunehmen; Originalbedeutung in Revision/
+  Übersetzung erhalten. Bestehende Validierungs- und Transferregeln
+  weiterhin verbindlich. Semantische Qualität muss der Nutzer prüfen.
+- [x] Backend-/Qt-Regressionstests mit Testprofilen und Testprovider;
+  Windows-/WoW-Praxistest weiterhin offen.
+
+## Phase 4c: Anbieter und Release-Abnahme (geplant)
+
 - [ ] Weitere Cloud-/lokale Provider als optionale Adapter mit gleicher
   Validierungs- und Vorschau-Oberfläche.
 - [ ] Dokumentation, Regressionstests, Windows-Installer und Nutzerabnahme.

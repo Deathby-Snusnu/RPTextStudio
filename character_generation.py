@@ -15,6 +15,7 @@ import unicodedata
 
 from character_pool_kinds import ORDINARY, ambient_keys, needs_target_free, pool_kind
 from character_profiles import CharacterProfile, TEXT_LIMITS, validate_profile
+from character_relationships import RELATIONSHIP_INSTRUCTIONS, add_related_context
 from character_text_edit import CONTEXTS, validate_entries, validate_key
 from character_texts import ADDONS, LOCALES, MAX_BYTES, CharacterDataError, PersonalPool, _safe_path
 from lua_text import ParseError, parse_pools
@@ -93,7 +94,7 @@ INSTRUCTIONS = (
     "prefer short lines with space for substitution. Return exactly the requested number "
     "of distinct variants for every specified pool, with the exact locale, key and context. "
     "No extra pools or fields."
-)
+) + RELATIONSHIP_INSTRUCTIONS
 
 
 def _read_optional(path: Path) -> bytes | None:
@@ -282,7 +283,7 @@ def _validate_target(addon, target):
         raise GenerationError("Nicht bestätigter Platzhalter im Generierungsziel.")
 
 
-def build_request(catalog: Catalog, targets, profile: CharacterProfile, fields, variants: int) -> Request:
+def build_request(catalog: Catalog, targets, profile: CharacterProfile, fields, variants: int, *, related=()) -> Request:
     validate_profile(profile)
     if catalog.addon not in ADDONS or type(variants) is not int or not 1 <= variants <= MAX_VARIANTS:
         raise GenerationError("Unbekanntes AddOn oder ungültige Variantenanzahl.")
@@ -310,6 +311,7 @@ def build_request(catalog: Catalog, targets, profile: CharacterProfile, fields, 
                    "optional_placeholders": list(t.placeholders), "variants": variants}
                   for t in selected],
     }
+    add_related_context(data, related, profile)
     encoded = json.dumps(data, ensure_ascii=False, indent=2)
     if len(encoded.encode("utf-8")) > 128 * 1024:
         raise GenerationError("Generierungsanfrage ist zu groß.")

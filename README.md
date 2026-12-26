@@ -59,6 +59,15 @@ werden nicht angeboten. Quelltext und Vorschlag vergleichen, bearbeiten und
 vollständige Zielpools freigeben. Optionales Lore-Profil, kein Zwang zur
 Neugenerierung. Siehe [Handbuch](HANDBUCH.md#ai-character-workshop--mehrsprachige-charakterstimme-phase-4a).
 
+**Phase 4b – Charakterbeziehungen:** In KI-Textentwurf, KI-Überarbeitung
+und KI-Sammlung über **Bezugspersonen…** bis zu vier andere Charakterprofile
+explizit auswählen (lokales Profil oder portable JSON-Datei). Beziehung aus
+Sicht des Hauptcharakters beschreiben, zusätzliche Profilfelder einzeln
+freigeben und die Anfragevorschau prüfen. Kein automatischer Profilzugriff
+beim Öffnen der KI-Werkstatt, keine dauerhafte Verknüpfung und keine Änderung
+der beteiligten Profile. Siehe
+[Handbuch](HANDBUCH.md#ai-character-workshop--bezugspersonen-phase-4b).
+
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
 
 Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher

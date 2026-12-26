@@ -26,6 +26,7 @@ from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS
 from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
 from character_pool_kinds import KIND_LABELS, available_kinds, pool_kind
 from character_profiles import load_profile
+from character_relationships_dialog import RelationshipControl
 from character_revision import GOALS, MAX_NOTE
 from character_text_edit_dialog import PoolReviewDialog
 from character_text_transfer import apply_transfer, write_bundle
@@ -173,6 +174,8 @@ class CollectionDialog(QDialog):
                 field_layout.addWidget(check, i // 4, i % 4)
                 self.fields[key] = check
         selection.addWidget(self.fields_box)
+        self.relationships = RelationshipControl(character, self.profile, self, profile_directory=profile_directory)
+        selection.addWidget(self.relationships)
 
         filters = QHBoxLayout()
         self.language = QComboBox()
@@ -414,7 +417,7 @@ class CollectionDialog(QDialog):
             job = build_job(self.collection, self.catalog, self.mode.currentData(), self.selected(),
                             self.profile, (k for k, box in self.fields.items() if box.isChecked()),
                             self.variants.value(), goal=self.goal.currentData(), note=self.note.text(),
-                            source_locale=self.source_language.currentData())
+                            source_locale=self.source_language.currentData(), related=self.relationships.selected)
             cancelled = Event()
             provider = OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled.is_set)
             if not self._preview(job, provider):
@@ -623,6 +626,7 @@ class CollectionDialog(QDialog):
             return
         self.job, self.outcome, self.cancelled = None, None, None
         self.drafts.clear()
+        self.relationships.clear()
         self.review.setRowCount(0)
         self.originals_view.clear()
         self.selection_page.setEnabled(True)

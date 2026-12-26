@@ -226,6 +226,51 @@ Die bisherigen Erstellungs- und Überarbeitungsmodi bleiben unabhängig
 verfügbar. Die Grenzen von 24 Anfragen und 512 Vorschlägen je Lauf sowie
 ein AddOn je Lauf gelten auch hier.
 
+## AI Character Workshop – Bezugspersonen (Phase 4b)
+
+Charaktere können Familienmitglieder, Freunde, Rivalen, Lehrer oder andere
+RP-Kontakte haben. In **KI-Textentwurf…**, **KI-Überarbeitung…** und
+**KI-Sammlung…** lässt sich dafür freiwillig Kontext aus anderen Profilen
+hinzufügen. Das freie Beziehungsfeld des eigenen Lore-Profils bleibt
+unverändert und unabhängig davon nutzbar.
+
+1. **Bezugspersonen… (0/4)** öffnen. Der Dialog listet andere erkennbare
+   Charaktere derselben WoW-Installation lokal auf. Erst **Lokales Profil
+   laden** liest das ausdrücklich ausgewählte gespeicherte Lore-Profil;
+   alternativ **Profildatei öffnen…** für eine portable RP-Profildatei
+   (JSON), beispielsweise aus einer anderen Installation.
+2. Die Beziehung aus der Perspektive des Hauptcharakters formulieren,
+   z. B. „ältere Schwester; sie necken sich, vertrauen einander“. Mit
+   dem RP-Namen und der Beziehung bilden optional markierte Felder
+   (Volk, Klasse, Anrede, Spezialisierung, Berufe, Persönlichkeit, Lore,
+   Sprachstil, Begleiter) den Kontext. Andere Felder, weitere Kontakte
+   und Stilregler dieser Person werden nicht übernommen.
+3. Die lokale Vorschau prüfen und **Bezugsperson zur Auswahl hinzufügen**.
+   Maximal vier Personen, 600 Zeichen Beziehungsbeschreibung je Person
+   und 24 KiB serialisierter Gesamtkontext. Gleiche RP-Namen und der
+   Hauptcharakter selbst werden ausgeschlossen; eindeutig benannte Personen
+   verwenden. Über **Markierte Bezugsperson entfernen** die Auswahl
+   ändern. **Auswahl übernehmen** bestätigt nur die Liste im Dialog;
+   **Abbrechen** ändert sie nicht. Zum Ändern einer Person diese entfernen
+   und mit den gewünschten Angaben erneut hinzufügen.
+4. Im KI-Dialog sind Anzahl und Namen der ausgewählten Kontakte sichtbar.
+   Die vollständige Anfragevorschau enthält den genauen Kontext für jeden
+   Request. Erst die normale ausdrückliche API-Freigabe übermittelt ihn.
+   Installationspfad, Realm, Account, nicht gewählte Felder sowie andere
+   SavedVariables werden nicht automatisch gesendet. Selbst eingegebene
+   sensible Angaben bitte vor der Freigabe prüfen.
+5. Die KI soll Beziehungen sparsam und nur in passendem Kontext einfließen
+   lassen. Ein Kontakt ist nicht automatisch anwesend oder ein Zauberziel;
+   Platzhalter bleiben geschützt. Bei Überarbeitung und Übersetzung dient
+   der Kontext zum Verständnis vorhandener Aussagen, nicht zum Erfinden
+   neuer Begegnungen oder Fakten. Inhaltliche Prüfung bleibt erforderlich.
+
+Die Auswahl ist **rein dialogbezogen**; sie wird nicht dauerhaft gespeichert.
+In der Sammlungswerkstatt wird sie beim Vorbereiten eines neuen Laufs geleert.
+Beide Charakterprofile und deren persönliche Textbestände bleiben unabhängig;
+nur ausdrücklich freigegebene Vorschläge für den Hauptcharakter können wie
+bisher exportiert oder über die abgesicherte Vorschau gespeichert werden.
+
 ## Persönliche Textpriorität ab 2.5.0
 
 Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein
