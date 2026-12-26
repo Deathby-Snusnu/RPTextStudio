@@ -146,10 +146,24 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   ein AddOn je Lauf, damit die Übernahme eine atomare Einzeldateioperation
   bleibt; separate Läufe für Klassen-AddOn und RPChatMod sind möglich.
 
-## Phase 4: Mehrsprachigkeit, Beziehungen und Anbieter (geplant)
+## Phase 4a: Mehrsprachige Charakterstimme (implementiert)
 
-- [ ] deDE, enUS, frFR; konsistente Charakterstimme pro Sprache, ohne
-  automatisches Überschreiben bereits gepflegter Übersetzungen.
+- [x] deDE, enUS, frFR; Quellsprache und fehlende Zielpools explizit auswählen.
+  Vorhandene Übersetzungen nicht anbieten; gleiche Schlüssel/Kontexte,
+  lokal belegte Ziele und kompatible Platzhalter voraussetzen.
+- [x] Individuelle Quelltexte als verbindliche Vorlage, optionaler ausgewählter
+  Profilkontext ohne neue Stilvorgaben; natürliche sprachliche Anpassung
+  anstelle einer bloßen Neugenerierung. Bedeutung und Stimme in jeder
+  Sprache vom Nutzer prüfen; maschinell nicht garantiert.
+- [x] Index, Anzahl, Zielidentität, Platzhalter und Emote-Typ unverändert;
+  vollständige Freigabe je Zielpool, bei Fehler/Abbruch keine unvollständigen
+  Pools exportieren oder speichern. Nur fehlende Zielpools importieren,
+  Originale und vorhandene Übersetzungen unverändert.
+- [x] Lokale Backend-/Qt-Regressionstests; echter Provider und
+  Windows-/WoW-Praxistest weiterhin offen.
+
+## Phase 4b/c: Beziehungen und Anbieter (geplant)
+
 - [ ] Freiwillige, gezielt ausgewählte weitere Lore-Profile zur Darstellung
   von Charakterbeziehungen (keine automatische Profilsammlung im Prompt).
 - [ ] Weitere Cloud-/lokale Provider als optionale Adapter mit gleicher

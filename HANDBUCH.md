@@ -139,6 +139,8 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
      Pools werden in Gruppen gelesen; nur ausdrücklich freigegebene
      Änderungen ersetzen ihre jeweilige Originalzeile. Auch ohne
      Lore-Profil oder Registry-Eintrag nutzbar.
+   - **Fehlende Übersetzungen erstellen** (Phase 4a): persönliche Quelltexte
+     in noch fehlende Zielsprachen übertragen; siehe den folgenden Abschnitt.
 2. Filtere nach Sprache, Bereich oder Schlüssel und markiere die gewünschten
    Pools. Die Filter ändern die vorhandene Auswahl nicht. Für neue Texte ist
    ein gespeichertes Charakterprofil erforderlich; wähle die zu übermittelnden
@@ -174,6 +176,55 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
 Die Sammlungswerkstatt verwendet weiterhin den optionalen OpenAI-Adapter
 und das lokale Charakterprofil; die API-Schlüssel werden nicht gespeichert.
 Die Einzelpool-Dialoge bleiben unabhängig davon verfügbar.
+
+## AI Character Workshop – mehrsprachige Charakterstimme (Phase 4a)
+
+Bestehende persönliche Texte können als sprachliche Vorlage für denselben
+Charakter dienen. So kann etwa ein deutscher, charaktertypischer Ausspruch
+in englischer und französischer Form verwendet werden, ohne den Charakter
+für jede Sprache neu zu erfinden.
+
+1. Wähle **Persönliche RP-Texte… → KI-Sammlung… → Fehlende Übersetzungen
+   erstellen**. Wähle die **Quellsprache (Übersetzung)**: deDE, enUS oder frFR.
+   Ein gespeichertes Charakterprofil ist nicht erforderlich.
+2. Die Tabelle zeigt ausschließlich noch nicht vorhandene Zielpools zur
+   Quellsprache, mit passendem RP-Schlüssel und Kontext sowie lokal belegter
+   Zielquelle und kompatiblen Platzhaltern. Die letzte Spalte zählt die
+   Quellzeilen. Filtere die Zielsprachen und markiere gewünschte Pools.
+   Bereits persönlich gepflegte Übersetzungen, fehlende lokale Zielquellen
+   oder inkompatible Platzhalter werden nicht angeboten. Manuelle Schlüssel
+   ohne belegbaren Zielpool werden nicht automatisch übersetzt.
+3. Optional Profilfelder als zusätzlichen Kontext markieren. Die
+   Quellstimme hat Vorrang; Stilregler werden nicht übertragen, um die
+   vorhandene Stimme und Emote-Verteilung nicht zu verändern. Jede
+   Originalzeile eines ausgewählten Pools wird genau einmal je Zielsprache
+   an die KI übermittelt (maximal acht Zeilen pro Request). Der vollständige
+   Anfrageplan zeigt Quell- und Zielsprache, Originale und freigegebene
+   Profildaten. Erst bewusstes Bestätigen startet die API-Anfragen.
+4. Die KI soll Sinn, Humor, Namen, Charakterbeziehungen und Stil natürlich
+   in der Zielsprache ausdrücken. Die Engine prüft Indizes, Schlüssel,
+   Kontext, Zeilenanzahl, identische Platzhalteranzahlen, Emote-Typ und
+   weitere RP-Textregeln. Inhalt, Bedeutung und tatsächliche Sprachqualität
+   müssen wie bei allen KI-Vorschlägen vom Nutzer geprüft werden.
+5. Im Tab **Vorschläge prüfen** stehen Original und bearbeitbarer Vorschlag
+   nebeneinander; darunter der Quellpool. Nur vollständig freigegebene
+   Zielpools können exportiert oder gespeichert werden. **Diesen Zielpool
+   freigeben** markiert alle zugehörigen Zeilen, **Zielpool abwählen**
+   entfernt deren Freigaben. Über Sammelfreigabe werden nur vollständig
+   erhaltene Zielpools ausgewählt; bei Fehler/Abbruch bleiben vollständige,
+   geprüfte Pools verfügbar. Teilfreigaben vervollständigen oder zurücknehmen.
+6. **Freigegebene Sammlung exportieren…** erzeugt JSON mit den neuen
+   Zielpools; beim späteren Import **Nur fehlende Pools hinzufügen** wählen.
+   **Freigegebene Änderungen prüfen…** nutzt denselben sicheren
+   Sammlungstransfer wie zuvor, im Modus „nur fehlende“. Quelltexte,
+   vorhandene Zielpools, übrige Pools, Altbestand und Einstellungen bleiben
+   unverändert. Bei geänderten SavedVariables ist keine direkte Übernahme
+   möglich; neu einlesen. Export eines veralteten Snapshots ist nur nach
+   Warnung und ausdrücklicher Bestätigung möglich.
+
+Die bisherigen Erstellungs- und Überarbeitungsmodi bleiben unabhängig
+verfügbar. Die Grenzen von 24 Anfragen und 512 Vorschlägen je Lauf sowie
+ein AddOn je Lauf gelten auch hier.
 
 ## Persönliche Textpriorität ab 2.5.0
 

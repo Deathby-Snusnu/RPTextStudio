@@ -50,6 +50,15 @@ jeweils ein AddOn, keine AddOn-übergreifende Schreibtransaktion. Siehe
 [Handbuch](HANDBUCH.md#ai-character-workshop--ki-sammlung-phase-3b) und
 [Entwicklungsplan der Charakterwerkstatt](docs/ai-character-workshop.md).
 
+**Phase 4a – mehrsprachige Charakterstimme:** Im Dialog **KI-Sammlung…**
+den Modus **Fehlende Übersetzungen erstellen** und die Quellsprache (deDE,
+enUS oder frFR) wählen. Persönliche Texte werden in noch fehlende, lokal
+belegte Zielpools derselben Schlüssel/Kontexte übertragen; Namen, Charakterstimme,
+Platzhalter und Emote-Typ sollen erhalten bleiben. Bestehende Zielpools
+werden nicht angeboten. Quelltext und Vorschlag vergleichen, bearbeiten und
+vollständige Zielpools freigeben. Optionales Lore-Profil, kein Zwang zur
+Neugenerierung. Siehe [Handbuch](HANDBUCH.md#ai-character-workshop--mehrsprachige-charakterstimme-phase-4a).
+
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
 
 Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher

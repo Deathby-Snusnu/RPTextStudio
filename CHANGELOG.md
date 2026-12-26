@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–3b)
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4a)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -36,6 +36,12 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   bei Abbruch/Fehler; keine automatischen Wiederholungen.
 - Editierbare Vorschläge mit selektiver Freigabe, vollständige Zielpools im
   JSON-Export und geprüfte Übernahme über bestehenden Sammlungstransfer.
+- Quellsprachengestützte Übersetzung persönlicher Pools nach deDE, enUS und
+  frFR, nur in noch fehlende lokal belegte, kompatible Zielpools. Optionaler
+  Profilkontext, natürliche Charakterstimme als Ziel, zeilenidentische
+  Platzhalter und Emote-Typen, keine Änderung bestehender Übersetzungen.
+- Vollständige Zielpool-Freigabe, Originalvergleich und manuelle Korrekturen;
+  unvollständige Zielpools nach Fehler/Abbruch nicht übernehmbar.
 - Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
   vor Fertigstellung des Feature-Releases.
 

@@ -12,6 +12,7 @@ import urllib.request
 
 from character_generation import GenerationError, INSTRUCTIONS, Request, unique_pairs
 from character_revision import RevisionRequest, INSTRUCTIONS as REVISION_INSTRUCTIONS
+from character_translation import TranslationRequest, INSTRUCTIONS as TRANSLATION_INSTRUCTIONS
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 MAX_RESPONSE_BYTES = 512 * 1024
@@ -146,13 +147,14 @@ class OpenAIProvider:
             raise GenerationError("Ungültiges Anfrage-Zeitlimit.")
 
     def payload(self, request: Request | RevisionRequest):
+        translation = isinstance(request, TranslationRequest)
         revision = isinstance(request, RevisionRequest)
         entries = len(request.rows) if revision else len(request.targets) * request.variants
         return {
-            "model": self.model.strip(), "instructions": REVISION_INSTRUCTIONS if revision else INSTRUCTIONS,
+            "model": self.model.strip(), "instructions": TRANSLATION_INSTRUCTIONS if translation else (REVISION_INSTRUCTIONS if revision else INSTRUCTIONS),
             "input": request.input_json, "store": False,
             "max_output_tokens": min(16000, 3000 + entries * 160),
-            "text": {"format": {"type": "json_schema", "name": "rp_revisions" if revision else "rp_drafts",
+            "text": {"format": {"type": "json_schema", "name": "rp_translations" if translation else ("rp_revisions" if revision else "rp_drafts"),
                                 "strict": True, "schema": REVISION_SCHEMA if revision else SCHEMA}},
         }
 
