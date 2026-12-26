@@ -1,6 +1,6 @@
 # Handbuch
 
-## AI Character Workshop – Charakterprofile (Phase 1, Zielversion 2.6.0)
+## AI Character Workshop – Charakterprofile (Phase 1, ab 2.6.0)
 
 1. Öffne **AddOn-Verwaltung → Persönliche RP-Texte…** und wähle den gewünschten
    WoW-Charakter (Installation, Account und Realm beachten).

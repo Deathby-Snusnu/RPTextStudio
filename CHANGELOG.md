@@ -3,7 +3,7 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–4c)
+## 2.6.0 – AI Character Workshop (Release-Vorbereitung)
 
 - Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
   Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
@@ -54,10 +54,12 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   Keine automatische Modellinstallation, Wiederholung oder Cloud-Ausweichanfrage.
 - Einzelpool-Anfragen nun ebenfalls abbrechbar; getrennte Anbieter-/Modell-
   und Zielvorschau, lokales Zeitlimit konfigurierbar.
-- Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
-  vor Fertigstellung des Feature-Releases.
+- Keine Änderung der Ingame-Textpriorität, der AddOn-Runtimes oder der
+  persönlichen Sammlungsschemata; vorhandene Profile und Texte bleiben nutzbar.
+- Zentrale Quellversion 2.6.0; Setup und Build-Metadaten werden vom bestehenden
+  Windows-Build erzeugt. Veröffentlichung erst nach Paket- und Praxisabnahme.
 
-## Aktueller Quellstand: APP_VERSION 2.5.1 (unveröffentlicht)
+## 2.5.1 – 2026-12-21
 
 - WoW-Prozessprüfung erkennt den WoW-Lua-Sprachserver `wowlua_ls.exe`
   nicht mehr fälschlich als Spielclient. Andere passende Prozessnamen

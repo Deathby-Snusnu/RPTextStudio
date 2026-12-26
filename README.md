@@ -2,7 +2,7 @@
 
 ## Windows-Installer und Release-Entwurf
 
-Der aktuelle Quellstand ist 2.5.1; die veröffentlichten Downloads stehen unter
+Der aktuelle Quellstand ist 2.6.0; die veröffentlichten Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
 und Prüfsumme. Maintainer können über den manuellen Workflow einen
@@ -10,7 +10,7 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
-## In Entwicklung: AI Character Workshop (Ziel 2.6.0)
+## RPTextStudio 2.6.0: AI Character Workshop
 
 **Phase 1 – Charakterprofile:** Unter **AddOn-Verwaltung → Persönliche RP-Texte… →
 Charakterprofil…** lassen sich Lore, Volk, Klasse, Persönlichkeit, Beziehungen,
@@ -26,7 +26,7 @@ einen lokal belegten Pool und die Sprache auswählen, Profilfelder für die
 freigeben. Der Modellname ist einstellbar; ein OpenAI-Key bleibt im Arbeitsspeicher
 (oder kommt aus `OPENAI_API_KEY`). Pro bewusst gesendeter Anfrage können
 1–8 originale Varianten validiert, angesehen und in eine neue JSON-Sammlung
-exportiert werden. Kosten sind möglich; ChatGPT-Abos enthalten kein
+exportiert werden. Bei OpenAI sind Kosten möglich; ChatGPT-Abos enthalten kein
 API-Guthaben. Keine automatische Übernahme oder Wiederholung.
 
 **Phase 3a – bestehende persönliche Texte überarbeiten:** Einen vorhandenen
@@ -77,7 +77,7 @@ oder automatischen Cloud-Fallback. Dieselbe Anfragevorschau, Antwortvalidierung
 und Freigabe bleiben verbindlich; auch Einzelanfragen können abgebrochen werden.
 [Einrichtung und Grenzen](HANDBUCH.md#ai-character-workshop--ki-anbieter-phase-4c).
 
-## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
+## Historisch: RPTextStudio 2.5.1: WoW-Prozessprüfung
 
 Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher
 RP-Texte weiterlaufen. Tatsächliche und unbekannte WoW-Clientvarianten bleiben
