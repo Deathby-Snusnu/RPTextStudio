@@ -195,13 +195,44 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   HTTP-Loopback-Testserver. Dokumentation und Windows-CI ergänzt.
   Weitere Cloud-Adapter sind nicht Teil des 2.6.0-Umfangs.
 
-## Release-Abnahme (offen)
+## Release-Abnahme
 
-- [ ] Windows-CI des finalen Feature-Merges prüfen; reales OpenAI-/Ollama-Modell
-  und WoW-Praxisabnahme durch Nutzer.
-- [ ] Versionsanhebung auf 2.6.0, Windows-Installer, geprüfter Release-Entwurf
-  und bewusste Veröffentlichung nach Abnahme.
+Feature-Umfang der Version 2.6.0 abgeschlossen. Keine weiteren Funktionen vor
+dem Release. Die Versionsanhebung allein veröffentlicht nichts.
 
-**Versionsziel 2.6.0:** Erst nach funktionsfähiger, überprüfbarer Generierung
-und sicherer Übernahme wird die Release-Version zentral angehoben.
-Bis dahin bleiben die bisherigen Release-/Installer-Abläufe unverändert.
+- [x] Feature-Merge #78: alle sechs zugehörigen PR- und Main-Workflows
+  erfolgreich, einschließlich [Windows-Installer-Build](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/51958072714)
+  und persönlicher Runtime-Kompatibilität. Diese Builds tragen noch 2.5.1.
+- [x] Zentrale Quellversion 2.6.0 und Release-Dokumentation vorbereitet.
+- [ ] Release-PR mergen; CI des neuen Main-Commits erfolgreich abschließen.
+- [ ] Geprüften 2.6.0-Release-Entwurf mit Setup, Build-Identität und SHA-256
+  über den [bestehenden Installer-Workflow](../WINDOWS-INSTALLER.md#manueller-release-entwurf-über-github-actions)
+  erstellen. Keine automatische Veröffentlichung.
+- [ ] Windows-Installation und Upgrade einschließlich Erhalt der Einstellungen,
+  [Versions-/Commit-/Hash-Prüfung](../WINDOWS-INSTALLER.md) und Deinstallation
+  entsprechend der dokumentierten manuellen Abnahme.
+- [ ] Mit einem Testcharakter und lokal kompatiblen AddOns folgende Abläufe
+  prüfen; reale Modellqualität und WoW-Client-Verhalten sind nicht durch die
+  automatisierten Tests belegt.
+  1. Profil speichern, erneut öffnen und portabel exportieren/importieren;
+     einen zweiten Charakter wählen und unabhängige Profile überprüfen.
+  2. Einen kleinen Einzelpool je Anbieter mit echten Zugangsdaten bzw. lokalem
+     Modell erzeugen. Vorschau, Abbruch, Antwortprüfung und Export überprüfen.
+     Keine produktiven oder vertraulichen Daten für den Test verwenden.
+  3. Bestehende persönliche Texte überarbeiten; nur eine ausgewählte Zeile
+     freigeben. Sammlungswerkstatt mit wenigen Testpools, fehlender Übersetzung
+     und optionaler Bezugsperson erproben.
+  4. WoW schließen, Diff prüfen, freigegebene Beispiele mit Sicherung speichern
+     und neu einlesen. Nicht gewählte Zeilen, Pools, andere Charaktere und
+     Einstellungen müssen unverändert bleiben. Bei laufendem WoW darf nicht
+     gespeichert werden.
+  5. Mit dem Testcharakter in WoW die passenden RP-Aktionen auslösen und
+     persönliche Texte, Platzhalter und Emote-Ausgabe prüfen.
+- [ ] Release-Notizen und alle Assets kontrollieren; Release bewusst
+  veröffentlichen, wenn Paket- und Praxisabnahme bestanden sind.
+
+Die automatisierten Provider-Tests nutzen Testantworten und lokale HTTP-
+Testserver. Für echtes OpenAI werden ein eigener API-Key und API-Guthaben
+benötigt; bei Ollama ein installiertes geeignetes Modell und ein lokaler Dienst
+mit deaktivierter Cloud. RPTextStudio kann die interne Weiterleitung des
+Dienstes nicht selbst verifizieren.
