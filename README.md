@@ -2,13 +2,27 @@
 
 ## Windows-Installer und Release-Entwurf
 
-Der aktuelle Quellstand ist 2.6.0; die veröffentlichten Downloads stehen unter
+Der aktuelle Quellstand ist 2.6.1; die veröffentlichten Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
 und Prüfsumme. Maintainer können über den manuellen Workflow einen
 unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlichung
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
+
+## RPTextStudio 2.6.1: Zentrale KI-Einstellungen
+
+Unter **Übersetzungen → KI-Einstellungen…**, in **Persönliche RP-Texte…**
+und direkt in jedem KI-Dialog lassen sich die Zugangsdaten und bevorzugten
+Modelle einmal für alle Charaktere einstellen. Den API-Key einfügen und
+bewusst **Nur für diese Sitzung** oder **Dauerhaft speichern…** wählen.
+Dauerhafte Speicherung erfolgt nur in der Windows-Anmeldeinformationsverwaltung
+des aktuellen Benutzers (`RPTextStudio/OpenAI`), nicht in Klartextdateien.
+Ohne Windows-Speicher bleibt die Sitzungsoption verfügbar. Die Vorgaben für
+Anbieter, Modelle und Ollama-Port/-Zeitlimit werden getrennt gespeichert;
+die lokale Cloud-Abschaltung wird nie vorausgewählt. Zugriffstest, Austausch
+und Entfernen sind ausdrücklich auszulösen. Kein automatischer KI-Aufruf.
+Siehe [Handbuch](HANDBUCH.md#zentrale-ki-einstellungen-ab-261).
 
 ## RPTextStudio 2.6.0: AI Character Workshop
 
@@ -23,8 +37,8 @@ weder eine KI noch einen API-Schlüssel.
 **Phase 2 – KI-Textentwurf:** Im selben Dialog **KI-Textentwurf…** öffnen,
 einen lokal belegten Pool und die Sprache auswählen, Profilfelder für die
 Übermittlung markieren und die Anfrage an den ausgewählten Anbieter ausdrücklich
-freigeben. Der Modellname ist einstellbar; ein OpenAI-Key bleibt im Arbeitsspeicher
-(oder kommt aus `OPENAI_API_KEY`). Pro bewusst gesendeter Anfrage können
+freigeben. Der Modellname ist einstellbar; OpenAI-Key und Modell können aus den
+zentralen KI-Einstellungen oder alternativ `OPENAI_API_KEY` stammen. Pro bewusst gesendeter Anfrage können
 1–8 originale Varianten validiert, angesehen und in eine neue JSON-Sammlung
 exportiert werden. Bei OpenAI sind Kosten möglich; ChatGPT-Abos enthalten kein
 API-Guthaben. Keine automatische Übernahme oder Wiederholung.
@@ -521,7 +535,7 @@ Gewünschten Textpool auswählen und **Schlüssel löschen** anklicken. Vor dem 
 
 ## KI-Übersetzung mit OpenAI
 
-Im Sprachvergleich einen **deutschen** Text auswählen und **KI-Übersetzung …** anklicken. In dem Dialog einen eigenen OpenAI API-Key eingeben oder `OPENAI_API_KEY` als Umgebungsvariable setzen; Modell und RP-Stil können angepasst werden. Erst **Vorschläge erzeugen** sendet Originaltext, AddOn, Rasse und Stil über die OpenAI Responses API an den Dienst (API-Nutzung kann Kosten verursachen).
+Im Sprachvergleich einen **deutschen** Text auswählen und **KI-Übersetzung …** anklicken. In dem Dialog den zentral hinterlegten OpenAI API-Key verwenden, einen eigenen eingeben oder `OPENAI_API_KEY` als Umgebungsvariable setzen; Modell und RP-Stil können angepasst werden. Erst **Vorschläge erzeugen** sendet Originaltext, AddOn, Rasse und Stil über die OpenAI Responses API an den Dienst (API-Nutzung kann Kosten verursachen).
 
 Die Vorschläge für `enUS` und `frFR` werden zunächst nur angezeigt. Sie können korrigiert und **einzeln freigegeben** werden. Der Editor prüft dabei `%s`, `%p`, `%%`, `*...*` und Zeilenumbrüche. Erst nach Freigabe werden Varianten in die vorhandenen Sprachpools übernommen und dem deutschen Text zugeordnet. Bestehende Sprachvarianten werden **nicht überschrieben**. Abschließend **Änderungen speichern** wählen, um Lua-Änderungen und Übersetzungsverknüpfungen mit Backups zu sichern.
 

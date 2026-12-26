@@ -2,10 +2,11 @@
 from __future__ import annotations
 from collections import Counter
 import json
-import os
 import re
-import urllib.error
 import urllib.request
+
+from character_generation import GenerationError, unique_pairs
+from character_generation_openai import OpenAIProvider, MAX_RESPONSE_BYTES, _fetch_with_deadline
 
 LANGUAGES = {"enUS": "English", "frFR": "French"}
 TOKENS = re.compile(r"%(?:%|s|p)")
@@ -38,8 +39,9 @@ def translate(source: str, language: str, *, api_key: str, model: str,
     """
     if language not in LANGUAGES:
         raise ValueError("Unbekannte Zielsprache.")
-    if not api_key.strip() or not model.strip() or not source.strip():
+    if not source.strip():
         raise ValueError("API-Schlüssel, Modell und Ausgangstext sind erforderlich.")
+    provider = OpenAIProvider(api_key, model, timeout)
     instructions = (
         "Translate one German World of Warcraft roleplay line into the requested language. "
         "Preserve character voice, fantasy tone, humor, meaning, and formality. "
@@ -49,7 +51,7 @@ def translate(source: str, language: str, *, api_key: str, model: str,
         "Return ONLY the translated sentence, with no quotes, Markdown or line breaks."
     )
     payload = {
-        "model": model.strip(), "instructions": instructions,
+        "model": provider.model.strip(), "instructions": instructions,
         "input": json.dumps({"language": LANGUAGES[language], "addon": addon,
                              "race": race, "style": character_style, "source": source}, ensure_ascii=False),
         "store": False,
@@ -57,20 +59,25 @@ def translate(source: str, language: str, *, api_key: str, model: str,
     req = urllib.request.Request(
         "https://api.openai.com/v1/responses",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": "Bearer " + api_key.strip(), "Content-Type": "application/json"},
+        headers={"Authorization": "Bearer " + provider.api_key.strip(), "Content-Type": "application/json"},
         method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as reply:
-            response = json.load(reply)
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"OpenAI API HTTP {exc.code}. Modell, Guthaben und Schlüssel prüfen.") from None
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError("OpenAI API nicht erreichbar oder Zeitüberschreitung.") from exc
-    result = response.get("output_text")
-    if not isinstance(result, str):
-        result = "".join(part.get("text", "")
-                         for item in response.get("output", [])
-                         for part in item.get("content", []) if part.get("type") == "output_text")
+        raw = _fetch_with_deadline(req, provider.timeout)
+    except GenerationError as exc:
+        raise RuntimeError(str(exc)) from None
+    try:
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ValueError()
+        response = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        if not isinstance(response, dict):
+            raise ValueError()
+        result = response.get("output_text")
+        if not isinstance(result, str):
+            result = "".join(part.get("text", "")
+                             for item in response.get("output", [])
+                             for part in item.get("content", []) if part.get("type") == "output_text")
+    except (ValueError, UnicodeError, RecursionError, AttributeError, TypeError):
+        raise RuntimeError("OpenAI-Antwort ist nicht lesbar.") from None
     if not result or not result.strip():
         raise RuntimeError("Die OpenAI API hat keinen Übersetzungstext geliefert.")
     return result.strip()

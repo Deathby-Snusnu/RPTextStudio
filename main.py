@@ -210,6 +210,7 @@ class Studio(QMainWindow):
         add(translations,'Zuordnung lösen',self.unlink_selected)
         translations.addSeparator()
         add(translations,'Mit OpenAI übersetzen…',self.open_ai_translation)
+        add(translations,'KI-Einstellungen…',self.open_ai_settings)
 
         view=self.menuBar().addMenu('Ansicht')
         add(view,'Suche fokussieren',self.search.setFocus)
@@ -227,6 +228,12 @@ class Studio(QMainWindow):
         self.addToolBar(toolbar)
         for label in ('Projekt öffnen…','Änderungen speichern','Text hinzufügen','Projekt prüfen','Mit OpenAI übersetzen…'):
             toolbar.addAction(actions[label])
+
+    def open_ai_settings(self):
+        from ai_provider_settings_dialog import ProviderSettingsDialog
+        dialog = ProviderSettingsDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def open_wow_detection(self):
         from wow_detection_dialog import WoWDetectionDialog

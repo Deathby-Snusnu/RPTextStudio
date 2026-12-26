@@ -83,6 +83,9 @@ class CharacterTextsDialog(QDialog):
         self.collection_button.setEnabled(False)
         self.collection_button.clicked.connect(self.open_collection_workshop)
         priority_row.addWidget(self.collection_button)
+        self.ai_settings_button = QPushButton("KI-Einstellungen…")
+        self.ai_settings_button.clicked.connect(self.open_ai_settings)
+        priority_row.addWidget(self.ai_settings_button)
         layout.addLayout(priority_row)
         filters = QHBoxLayout()
         filters.addWidget(QLabel("Sprache:"))
@@ -390,6 +393,12 @@ class CharacterTextsDialog(QDialog):
             return
         self.load_inventory()
         QMessageBox.information(self, "Persönliche RP-Texte", f"Textpool gespeichert. Sicherung: {backup}")
+
+    def open_ai_settings(self):
+        from ai_provider_settings_dialog import ProviderSettingsDialog
+        dialog = ProviderSettingsDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def open_lore_profile(self):
         # A profile is independent of the selected AddOn and its SavedVariables.

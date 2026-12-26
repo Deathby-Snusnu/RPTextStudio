@@ -5,7 +5,9 @@ API generation is optional; human-edited translations follow the same checks.
 """
 from __future__ import annotations
 import json
-import os
+from ai_credentials import credentials
+from ai_provider_settings import preferences
+from ai_provider_settings_dialog import KEY_TOOLTIP, open_settings_for_fields
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -130,15 +132,18 @@ class WorkspaceWizard(QDialog):
                          "Übersetzungen können manuell eingetragen oder per OpenAI vorgeschlagen "
                          "werden. Jede Sprache wird vor der Übernahme einzeln freigegeben.")
         form = QFormLayout()
-        self.api = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
+        self.api = QLineEdit(credentials().state().key)
         self.api.setEchoMode(QLineEdit.Password)
-        self.api.setToolTip("Optional. Nur im Speicher, nicht in den AddOn-Dateien.")
-        self.model = QLineEdit("gpt-5-mini")
+        self.api.setToolTip(KEY_TOOLTIP)
+        self.model = QLineEdit(preferences().openai_model)
+        self.settings_button = QPushButton("KI-Einstellungen…")
+        self.settings_button.clicked.connect(lambda: open_settings_for_fields(self, self.api, self.model))
         self.style = QLineEdit()
         self.style.setPlaceholderText("z. B. ironischer Gnom-Hexer, wissenschaftlich")
         form.addRow("API-Schlüssel", self.api)
         form.addRow("OpenAI-Modell", self.model)
         form.addRow("Charakterstil", self.style)
+        form.addRow("", self.settings_button)
         col.addLayout(form)
         self.generate = QPushButton("Mit OpenAI Vorschläge erzeugen")
         self.generate.clicked.connect(self.generate_suggestions)
@@ -411,7 +416,7 @@ class WorkspaceWizard(QDialog):
             QMessageBox.warning(self, "API-Schlüssel fehlt", "Bitte OpenAI-Schlüssel eintragen.")
             return
         locked_widgets = (
-            self.generate, self.pool, self.line, self.source,
+            self.generate, self.settings_button, self.pool, self.line, self.source,
             *self.translations.values(), *self.approve.values(),
         )
         for widget in locked_widgets:

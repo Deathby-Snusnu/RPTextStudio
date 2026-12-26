@@ -1,6 +1,8 @@
 """Review-first OpenAI translation dialog. API key stays in memory."""
 from __future__ import annotations
-import os
+from ai_credentials import credentials
+from ai_provider_settings import preferences
+from ai_provider_settings_dialog import KEY_TOOLTIP, open_settings_for_fields
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,
     QLabel,QPushButton,QHBoxLayout,QMessageBox,QCheckBox)
@@ -16,8 +18,12 @@ class Worker(QThread):
         try:
             self.translated.emit({lang: translate(self.source, lang, **self.config)
                                   for lang in ("enUS","frFR")})
-        except Exception as exc:
+        except (ValueError, RuntimeError) as exc:
             self.failed.emit(str(exc))
+        except Exception:
+            self.failed.emit("OpenAI-Übersetzung fehlgeschlagen.")
+        finally:
+            self.config.clear()
 
 class TranslationDialog(QDialog):
     def __init__(self, parent, source, addon, race, on_accept):
@@ -31,16 +37,19 @@ class TranslationDialog(QDialog):
         original=QPlainTextEdit(source);original.setReadOnly(True);original.setMaximumHeight(85)
         layout.addWidget(original)
         form=QFormLayout()
-        self.api_key=QLineEdit(os.environ.get("OPENAI_API_KEY",""))
+        self.api_key=QLineEdit(credentials().state().key)
         self.api_key.setEchoMode(QLineEdit.Password)
-        self.api_key.setToolTip("Nur für diese Sitzung. Alternativ OPENAI_API_KEY als Umgebungsvariable.")
-        self.model=QLineEdit("gpt-5-mini")
+        self.api_key.setToolTip(KEY_TOOLTIP)
+        self.model=QLineEdit(preferences().openai_model)
+        self.settings_button=QPushButton("KI-Einstellungen…")
+        self.settings_button.clicked.connect(lambda: open_settings_for_fields(self, self.api_key, self.model))
         self.race=QLineEdit(race)
         self.style=QLineEdit()
         self.style.setPlaceholderText("z. B. gnomisch, ironisch, wissenschaftlich")
         for title, widget in (("OpenAI API-Key",self.api_key),("Modell",self.model),
                               ("Rasse",self.race),("Charakterstil",self.style)):
             form.addRow(title,widget)
+        form.addRow("", self.settings_button)
         layout.addLayout(form)
         self.texts={};self.approvals={}
         for lang in ("enUS","frFR"):
@@ -70,12 +79,14 @@ class TranslationDialog(QDialog):
             QMessageBox.warning(self,"API-Key fehlt","OPENAI_API_KEY setzen oder Schlüssel eingeben.")
             return
         self.generate.setEnabled(False)
+        self.settings_button.setEnabled(False)
         config=dict(api_key=self.api_key.text(),model=self.model.text(),addon=self.addon,
                     race=self.race.text(),character_style=self.style.text())
         self.worker=Worker(self.source,config)
         self.worker.translated.connect(self.show_results)
         self.worker.failed.connect(self.show_error)
         self.worker.finished.connect(lambda:self.generate.setEnabled(True))
+        self.worker.finished.connect(lambda:self.settings_button.setEnabled(True))
         self.worker.start()
 
     def show_results(self, results):

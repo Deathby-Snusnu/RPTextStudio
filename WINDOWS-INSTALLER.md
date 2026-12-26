@@ -19,7 +19,7 @@ ist 3.11–3.13; eine vollständige Testmatrix ist nicht belegt.
 Im RPTextStudio-Verzeichnis `build_installer.bat` ausführen. Das Skript ruft
 erst `build_exe.bat` auf und beendet sich bei einem Fehler. Danach baut Inno
 Setup das Installationspaket unter `installer-dist`. Ein neuer Build heißt `RPTextStudio-Setup-<Version>.exe` (für den aktuellen
-Quellstand beispielsweise `RPTextStudio-Setup-2.6.0.exe`); die Version
+Quellstand beispielsweise `RPTextStudio-Setup-2.6.1.exe`); die Version
 stammt aus `app_build_info.py` und wird beim Build nach `build_version.issinc`
 übernommen. Vorhandene Build-Metadaten und Installer können noch zu einem
 älteren Build gehören. `build_setup.bat` baut ebenfalls zuerst die EXE und
@@ -32,6 +32,7 @@ Version oder erfolgreiche Windows-Abnahme wird dadurch nicht belegt.
 - Startmenüeintrag und optionale Desktopverknüpfung
 - Deinstallation über Windows „Installierte Apps“
 - Bestehende Einstellungen und gemerkte WoW-Pfade unter `%LOCALAPPDATA%\RPTextStudio` bleiben erhalten
+- Eine ausdrücklich gespeicherte OpenAI-Anmeldeinformation bleibt getrennt im Windows-Anmeldedatenspeicher erhalten; bei Bedarf vor Deinstallation über **KI-Einstellungen… → Key entfernen…** entfernen
 - WoW-Clients, AddOns, Projektordner und Backups bleiben grundsätzlich außerhalb des Setups und werden nicht verändert
 - Erneute Installation mit derselben `AppId` ist als Upgrade desselben Programms vorgesehen
 
@@ -68,7 +69,7 @@ automatisch eine Version.
 2. Unter [Actions → Windows installer build](https://github.com/Deathby-Snusnu/RPTextStudio/actions/workflows/windows-installer.yml)
    auf **Run workflow** klicken; Branch `main` wählen.
 3. `prepare_draft_release` aktivieren und bei `release_version` die exakte
-   numerische Quellversion ohne vorangestelltes `v` eintragen (aktuell `2.6.0`).
+   numerische Quellversion ohne vorangestelltes `v` eintragen (aktuell `2.6.1`).
    Ohne aktivierte Option entsteht nur das normale CI-Artefakt.
 4. Der Workflow baut und testet den Stand des ausgewählten Commits. Erst
    danach lädt der gesonderte Draft-Job das Artefakt aus demselben Lauf und
@@ -91,7 +92,7 @@ automatisch eine Version.
 
 Der Hash bestätigt Integrität der heruntergeladenen Datei, ersetzt jedoch
 keine Codesignatur. Unter Windows lässt sich das heruntergeladene Setup
-beispielsweise mit `Get-FileHash .\RPTextStudio-Setup-2.6.0.exe -Algorithm SHA256`
+beispielsweise mit `Get-FileHash .\RPTextStudio-Setup-2.6.1.exe -Algorithm SHA256`
 prüfen und mit `SHA256SUMS.txt` vergleichen. Der Workflow verändert weder
 installierte AddOns noch lokale Charakterdaten und bietet keinen automatischen
 Editor-Updater.
