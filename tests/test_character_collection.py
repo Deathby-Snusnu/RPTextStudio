@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from character_collection import (
-    Draft, MAX_DRAFT_LINES, build_job, bundle_bytes, compose_bundle,
+    Draft, MAX_DRAFT_LINES, build_job, bundle_bytes, capacity_warning, compose_bundle,
     discover_collection_catalog, estimate, identity, prepare_collection_import,
     read_collection, run_job, selectable,
 )
@@ -20,7 +20,7 @@ from character_generation_openai import OpenAIProvider
 from character_profiles import CharacterProfile
 from character_revision import RevisionRequest
 from character_text_transfer import apply_transfer, parse_bundle
-from character_texts import Character, CharacterDataError, inventory_from_bytes
+from character_texts import Character, CharacterDataError, PersonalPool, inventory_from_bytes
 
 ADDON = "RPChatMod"
 SOURCE = b'''RPChatMod_CharacterDB = {
@@ -139,6 +139,19 @@ class CollectionTests(Fixture, unittest.TestCase):
         with self.assertRaisesRegex(GenerationError, "maximal 100"):
             build_job(coll, self.catalog, "append", [target], self.profile, ("race",), 2)
 
+    def test_pool_capacity_warning_counts_only_new_targets(self):
+        pools = tuple(PersonalPool("deDE", f"KEY_{i}", "gruppe", ("Text.",))
+                      for i in range(1500))
+        collection = replace(self.collection, pools=pools)
+        existing = Target("deDE", "KEY_0", "gruppe", ())
+        new = Target("deDE", "NEW", "gruppe", ())
+        self.assertIn("höchstens 0", capacity_warning(collection, "missing", [new]))
+        self.assertEqual(capacity_warning(collection, "replace", [existing]), "")
+        self.assertIn("1 neuen Pools", capacity_warning(collection, "append", [existing, new]))
+        self.assertEqual(capacity_warning(replace(collection, pools=pools[:-1]), "missing", [new]), "")
+        self.assertEqual(capacity_warning(collection, "revise", pools[:1]), "")
+        self.assertEqual(capacity_warning(replace(collection, snapshot=None), "missing", [new]), "")
+
     def test_run_success_and_exact_calls(self):
         job = self.job(count=17)
         fake = Mock(side_effect=fake_response)
@@ -253,6 +266,34 @@ class CollectionTests(Fixture, unittest.TestCase):
 
 
 class CancellationTests(Fixture, unittest.TestCase):
+    def test_cancel_during_process_start_does_not_send(self):
+        received = Event()
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.set()
+                self.send_response(200)
+                self.end_headers()
+            def log_message(self, *_):
+                pass
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        cancelled = Event()
+        original_start = multiprocessing.process.BaseProcess.start
+        def delayed_start(process):
+            original_start(process)
+            time.sleep(0.5)
+            cancelled.set()
+        before = {p.pid for p in multiprocessing.active_children()}
+        provider = OpenAIProvider("test-not-real", timeout=10, cancelled=cancelled.is_set)
+        with patch("multiprocessing.process.BaseProcess.start", delayed_start), \
+             patch("character_generation_openai.ENDPOINT", f"http://127.0.0.1:{server.server_port}/"):
+            result = run_job(self.job(count=1), provider, cancelled=cancelled.is_set)
+        self.assertEqual(result.status, "cancelled")
+        self.assertFalse(received.wait(0.3))
+        self.assertEqual({p.pid for p in multiprocessing.active_children()} - before, set())
+
     def test_actual_local_http_wait_cancelled_and_child_reaped(self):
         started = Event()
         class Handler(BaseHTTPRequestHandler):

@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from character_collection import (
     MODES, MAX_DRAFT_LINES, MAX_REQUESTS, assert_current, build_job, bundle_bytes,
-    compose_bundle, discover_collection_catalog, estimate, identity,
+    capacity_warning, compose_bundle, discover_collection_catalog, estimate, identity,
     prepare_collection_import, read_collection, run_job, selectable, within_limits,
 )
 from character_generation import GenerationError, MAX_VARIANTS, PROFILE_FIELDS
@@ -55,11 +55,15 @@ def preview_job(parent, job, provider):
     dialog.setWindowTitle("KI-Sammlung · alle Anfragen prüfen")
     dialog.resize(850, 680)
     layout = QVBoxLayout(dialog)
+    choices = tuple(target for request in job.requests if hasattr(request, "targets")
+                    for target in request.targets)
+    warning = capacity_warning(job.collection, job.mode, choices)
     label = QLabel(f"{MODES[job.mode]}\n{len(job.requests)} aufeinanderfolgende API-Anfragen, "
                    f"bis zu {job.line_count} Vorschläge. Jede Anfrage kann Kosten verursachen. "
                    "Die angezeigten Daten werden an OpenAI gesendet. "
                    "Abbruch stoppt lokale Verarbeitung und weitere Anfragen; bereits gesendete "
-                   "Requests können trotzdem berechnet werden. Keine automatische Wiederholung.")
+                   "Requests können trotzdem berechnet werden. Keine automatische Wiederholung."
+                   + (f"\n{warning}" if warning else ""))
     label.setWordWrap(True)
     layout.addWidget(label)
     choices = QComboBox()
@@ -343,6 +347,9 @@ class CollectionDialog(QDialog):
         hint += f" Lauf-Limit: {MAX_REQUESTS} Anfragen, {MAX_DRAFT_LINES} Vorschläge."
         if not fits:
             hint += " Auswahl zu groß."
+        warning = capacity_warning(self.collection, mode, choices)
+        if warning:
+            hint += " " + warning
         if mode != "revise" and self.catalog.warnings:
             hint += f" {len(self.catalog.warnings)} Quellenhinweise (Tooltip)."
         self.hint.setText(hint)

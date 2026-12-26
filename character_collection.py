@@ -21,7 +21,7 @@ from character_revision import (
     read_revision_pool, revise, _normalized,
 )
 from character_text_edit import MAX_LINES, validate_entries
-from character_text_transfer import Bundle, _parse_db, _strict_pools, prepare_import
+from character_text_transfer import Bundle, MAX_POOLS as MAX_TRANSFER_POOLS, _parse_db, _strict_pools, prepare_import
 from character_texts import ADDONS, LOCALES, Character, CharacterDataError, PersonalPool, read_personal_bytes
 
 MODES = {
@@ -138,6 +138,19 @@ def estimate(mode, choices, variants):
 def within_limits(mode, choices, variants):
     count, lines = estimate(mode, choices, variants)
     return count <= MAX_REQUESTS and lines <= MAX_DRAFT_LINES
+
+
+def capacity_warning(collection, mode, choices):
+    if collection.snapshot is None or mode == "revise":
+        return ""
+    existing = {identity(pool) for pool in collection.pools}
+    new_count = len({identity(choice) for choice in choices} - existing)
+    remaining = MAX_TRANSFER_POOLS - len(existing)
+    if new_count > remaining:
+        return (f"Für neue Pools sind lokal noch {remaining} Plätze verfügbar. "
+                f"Von {new_count} neuen Pools können höchstens {remaining} angewendet werden; "
+                "weitere sind nur exportierbar.")
+    return ""
 
 
 def build_job(collection: Collection, catalog: Catalog, mode: str, selected,

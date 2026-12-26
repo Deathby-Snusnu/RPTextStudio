@@ -7,7 +7,7 @@ from unittest.mock import patch, Mock
 
 try:
     from PySide6.QtCore import QEventLoop, QTimer, Qt
-    from PySide6.QtWidgets import QApplication, QDialog
+    from PySide6.QtWidgets import QApplication, QDialog, QLabel
 except ImportError:
     QApplication = None
 
@@ -81,6 +81,20 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             provider.assert_not_called()
         self.assertIsNone(dlg.job)
         self.assertIsNone(dlg.worker)
+
+    def test_capacity_warning_in_selection_and_consent(self):
+        dlg = self.dialog()
+        with patch("character_collection.MAX_TRANSFER_POOLS", len(dlg.collection.pools)):
+            self.choose(dlg, 1)
+            self.assertIn("nur exportierbar", dlg.hint.text())
+            def inspect_preview(dialog):
+                labels = [label.text() for label in dialog.findChildren(QLabel)]
+                self.assertTrue(any("nur exportierbar" in label for label in labels))
+                return QDialog.Rejected
+            with patch.object(QDialog, "exec", inspect_preview), \
+                 patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+                dlg.start()
+                provider.assert_not_called()
 
     def test_success_only_explicitly_approved_and_manually_edited_export(self):
         dlg = self.dialog()

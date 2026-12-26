@@ -195,7 +195,7 @@ class CharacterTextsDialog(QDialog):
         index = self.character.currentIndex()
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
         self.generate_button.setEnabled(0 <= index < len(self.characters))
-        self.collection_button.setEnabled(0 <= index < len(self.characters))
+        self.collection_button.setEnabled(False)
         if not 0 <= index < len(self.characters):
             self.refresh_table()
             self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
@@ -208,6 +208,7 @@ class CharacterTextsDialog(QDialog):
             self.refresh_table()
             self.status.setText(f"Datei nicht ausgewertet: {exc}")
             return
+        self.collection_button.setEnabled(True)
         self.refresh_priority()
         self.refresh_table()
 

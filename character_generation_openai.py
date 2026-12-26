@@ -61,13 +61,18 @@ def _fetch(req, timeout):
         raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
 
 
-def _fetch_child(req, timeout, sender):
+def _fetch_child(req, timeout, sender, start_receiver):
     try:
+        try:
+            start_receiver.recv()
+        except EOFError:
+            return
         try:
             sender.send((True, _fetch(req, timeout)))
         except GenerationError as exc:
             sender.send((False, str(exc)))
     finally:
+        start_receiver.close()
         sender.close()
 
 
@@ -75,7 +80,8 @@ def _fetch_with_deadline(req, timeout, cancelled=None):
     deadline = time.monotonic() + timeout
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
-    process = context.Process(target=_fetch_child, args=(req, timeout, sender), daemon=True)
+    start_receiver, start_sender = context.Pipe(duplex=False)
+    process = context.Process(target=_fetch_child, args=(req, timeout, sender, start_receiver), daemon=True)
     started = False
     try:
         if cancelled is not None and cancelled():
@@ -83,6 +89,14 @@ def _fetch_with_deadline(req, timeout, cancelled=None):
         process.start()
         started = True
         sender.close()
+        start_receiver.close()
+        if cancelled is not None and cancelled():
+            raise GenerationError("OpenAI-Anfrage abgebrochen.")
+        if time.monotonic() >= deadline:
+            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        # The child cannot send until the parent makes this start decision.
+        start_sender.send(True)
+        start_sender.close()
         while True:
             if cancelled is not None and cancelled():
                 raise GenerationError("OpenAI-Anfrage abgebrochen.")
@@ -104,6 +118,8 @@ def _fetch_with_deadline(req, timeout, cancelled=None):
     finally:
         sender.close()
         receiver.close()
+        start_receiver.close()
+        start_sender.close()
         if started:
             if process.is_alive():
                 process.terminate()
