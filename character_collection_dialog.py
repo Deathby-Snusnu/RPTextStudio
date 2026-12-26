@@ -1,0 +1,563 @@
+"""Multi-pool collection workshop: plan, consent, cancellable run, review."""
+from __future__ import annotations
+
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+from threading import Event
+
+from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
+    QHeaderView, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
+    QProgressBar, QPushButton, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem,
+    QVBoxLayout, QWidget,
+)
+
+from character_collection import (
+    MODES, MAX_DRAFT_LINES, MAX_REQUESTS, assert_current, build_job, bundle_bytes,
+    compose_bundle, discover_collection_catalog, estimate, identity,
+    prepare_collection_import, read_collection, run_job, selectable, within_limits,
+)
+from character_generation import GenerationError, MAX_VARIANTS, PROFILE_FIELDS
+from character_generation_dialog import DEFAULT_FIELDS, FIELD_LABELS
+from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
+from character_pool_kinds import KIND_LABELS, available_kinds, pool_kind
+from character_profiles import load_profile
+from character_revision import GOALS, MAX_NOTE
+from character_text_edit_dialog import PoolReviewDialog
+from character_text_transfer import apply_transfer, write_bundle
+from character_texts import LOCALES
+
+APPROVE, POOL, ORIGINAL, PROPOSAL = range(4)
+
+
+class _BatchWorker(QThread):
+    step = Signal(int, object)
+    outcome = Signal(object)
+
+    def __init__(self, job, provider, cancelled, parent=None):
+        super().__init__(parent)
+        self.job, self.provider, self.cancelled = job, provider, cancelled
+
+    def run(self):
+        try:
+            self.outcome.emit(run_job(self.job, self.provider, cancelled=self.cancelled.is_set,
+                                      on_step=self.step.emit))
+        finally:
+            self.provider = None
+
+
+def preview_job(parent, job, provider):
+    """Show every exact payload and get one explicitly scoped consent."""
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("KI-Sammlung · alle Anfragen prüfen")
+    dialog.resize(850, 680)
+    layout = QVBoxLayout(dialog)
+    label = QLabel(f"{MODES[job.mode]}\n{len(job.requests)} aufeinanderfolgende API-Anfragen, "
+                   f"bis zu {job.line_count} Vorschläge. Jede Anfrage kann Kosten verursachen. "
+                   "Die angezeigten Daten werden an OpenAI gesendet. "
+                   "Abbruch stoppt lokale Verarbeitung und weitere Anfragen; bereits gesendete "
+                   "Requests können trotzdem berechnet werden. Keine automatische Wiederholung.")
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    choices = QComboBox()
+    for i, request in enumerate(job.requests, 1):
+        choices.addItem(f"Anfrage {i} von {len(job.requests)}")
+    layout.addWidget(choices)
+    edit = QPlainTextEdit()
+    edit.setReadOnly(True)
+    layout.addWidget(edit, 1)
+
+    def show(index):
+        data = provider.payload(job.requests[index])
+        data["input"] = json.loads(job.requests[index].input_json)
+        edit.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
+
+    choices.currentIndexChanged.connect(show)
+    show(0)
+    row = QHBoxLayout()
+    send = QPushButton(f"Alle {len(job.requests)} Anfragen senden")
+    send.setAutoDefault(False)
+    send.clicked.connect(dialog.accept)
+    cancel = QPushButton("Abbrechen")
+    cancel.setDefault(True)
+    cancel.clicked.connect(dialog.reject)
+    row.addWidget(send)
+    row.addWidget(cancel)
+    layout.addLayout(row)
+    return dialog.exec() == QDialog.Accepted
+
+
+class CollectionDialog(QDialog):
+    def __init__(self, character, addon, snapshot, parent=None, *, profile_directory=None):
+        super().__init__(parent)
+        self.collection = read_collection(character, addon, snapshot)
+        self.profile = load_profile(character, profile_directory).profile
+        self.catalog = discover_collection_catalog(character.client_root, addon)
+        self.existing = {identity(p): p for p in self.collection.pools}
+        self.job = None
+        self.worker = None
+        self.cancelled = None
+        self.outcome = None
+        self.drafts = []
+        self.backup = None
+        self.choices = ()
+        self.setWindowTitle("Character Workshop · KI-Sammlung")
+        self.resize(1080, 800)
+        layout = QVBoxLayout(self)
+        header = QLabel(f"{character.name} – {character.realm} ({character.account}) · {addon}")
+        header.setTextFormat(Qt.PlainText)
+        header.setWordWrap(True)
+        layout.addWidget(header)
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs, 1)
+
+        self.selection_page = QWidget()
+        selection = QVBoxLayout(self.selection_page)
+        self.tabs.addTab(self.selection_page, "Auswahl und Anfrage")
+
+        self.mode = QComboBox()
+        for code, label in MODES.items():
+            self.mode.addItem(label, code)
+        self.variants = QSpinBox()
+        self.variants.setRange(1, MAX_VARIANTS)
+        self.variants.setValue(4)
+        self.goal = QComboBox()
+        for value, label in GOALS.items():
+            self.goal.addItem(label, value)
+        self.note = QLineEdit()
+        self.note.setMaxLength(MAX_NOTE)
+        self.note.setPlaceholderText("Optionaler Wunsch zur Überarbeitung")
+        self.key = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
+        self.key.setEchoMode(QLineEdit.Password)
+        self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
+        self.model = QLineEdit(DEFAULT_MODEL)
+        form = QFormLayout()
+        for label, widget in (("Modus", self.mode), ("Varianten pro Pool", self.variants), ("Überarbeitungsziel", self.goal),
+                              ("Zusatzwunsch", self.note), ("OpenAI API-Key", self.key), ("Modell", self.model)):
+            form.addRow(label, widget)
+        selection.addLayout(form)
+
+        self.fields = {}
+        self.fields_box = QGroupBox("Übermittelte Profildaten · Stilregler aus gespeichertem Profil")
+        field_layout = QGridLayout(self.fields_box)
+        if self.profile is None:
+            hint = QLabel("Kein Charakterprofil gespeichert. Nur Überarbeitung vorhandener Texte möglich.")
+            hint.setWordWrap(True)
+            field_layout.addWidget(hint, 0, 0)
+            if self.existing:
+                self.mode.setCurrentIndex(self.mode.findData("revise"))
+        else:
+            for i, key in enumerate(PROFILE_FIELDS):
+                check = QCheckBox(FIELD_LABELS[key])
+                available = bool(getattr(self.profile, key).strip())
+                check.setEnabled(available)
+                check.setChecked(available and key in DEFAULT_FIELDS)
+                field_layout.addWidget(check, i // 4, i % 4)
+                self.fields[key] = check
+        selection.addWidget(self.fields_box)
+
+        filters = QHBoxLayout()
+        self.language = QComboBox()
+        self.language.addItem("Alle Sprachen", "")
+        for lang in LOCALES:
+            self.language.addItem(lang, lang)
+        self.kind = QComboBox()
+        self.kind.addItem("Alle Bereiche", "")
+        for kind in available_kinds(addon):
+            self.kind.addItem(KIND_LABELS[kind], kind)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("RP-Schlüssel filtern")
+        filters.addWidget(self.language)
+        filters.addWidget(self.kind)
+        filters.addWidget(self.search, 1)
+        selection.addLayout(filters)
+        self.pools = QTableWidget(0, 6)
+        self.pools.setHorizontalHeaderLabels(("Auswahl", "Sprache", "Bereich", "RP-Schlüssel", "Kontext", "Vorhanden"))
+        self.pools.setSortingEnabled(False)
+        header = self.pools.horizontalHeader()
+        for column in (0, 1, 2, 4, 5):
+            header.setSectionResizeMode(column, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.Stretch)
+        selection.addWidget(self.pools, 1)
+        row = QHBoxLayout()
+        self.select_button = QPushButton("Sichtbare im Lauf-Limit markieren")
+        self.select_button.clicked.connect(self.select_visible)
+        self.clear_button = QPushButton("Auswahl aufheben")
+        self.clear_button.clicked.connect(self.clear_selection)
+        row.addWidget(self.select_button)
+        row.addWidget(self.clear_button)
+        row.addStretch()
+        self.count = QLabel()
+        row.addWidget(self.count)
+        selection.addLayout(row)
+        self.hint = QLabel()
+        self.hint.setTextFormat(Qt.PlainText)
+        self.hint.setWordWrap(True)
+        selection.addWidget(self.hint)
+        self.start_button = QPushButton("Anfrageplan prüfen…")
+        self.start_button.clicked.connect(self.start)
+        selection.addWidget(self.start_button)
+
+        self.review_page = QWidget()
+        review_layout = QVBoxLayout(self.review_page)
+        self.tabs.addTab(self.review_page, "Vorschläge prüfen")
+        self.review = QTableWidget(0, 4)
+        self.review.setHorizontalHeaderLabels(("Freigabe", "Pool · Zeile", "Original (Überarbeitung)", "Vorschlag (bearbeitbar)"))
+        self.review.setSortingEnabled(False)
+        header = self.review.horizontalHeader()
+        header.setSectionResizeMode(APPROVE, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(POOL, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(ORIGINAL, QHeaderView.Stretch)
+        header.setSectionResizeMode(PROPOSAL, QHeaderView.Stretch)
+        self.review.setWordWrap(True)
+        review_layout.addWidget(self.review, 1)
+        self.originals_view = QPlainTextEdit()
+        self.originals_view.setReadOnly(True)
+        self.originals_view.setMaximumHeight(95)
+        self.originals_view.setPlaceholderText("Vorhandenen Pool durch Auswahl einer Vorschlagszeile ansehen.")
+        review_layout.addWidget(self.originals_view)
+        row = QHBoxLayout()
+        self.approve_all_button = QPushButton("Alle Vorschläge freigeben")
+        self.approve_all_button.clicked.connect(lambda: self.mark_approvals(True))
+        self.approve_none_button = QPushButton("Alle Freigaben aufheben")
+        self.approve_none_button.clicked.connect(lambda: self.mark_approvals(False))
+        row.addWidget(self.approve_all_button)
+        row.addWidget(self.approve_none_button)
+        row.addStretch()
+        self.approval_count = QLabel()
+        row.addWidget(self.approval_count)
+        review_layout.addLayout(row)
+        self.save_hint = QLabel()
+        self.save_hint.setWordWrap(True)
+        review_layout.addWidget(self.save_hint)
+        row = QHBoxLayout()
+        self.export_button = QPushButton("Freigegebene Sammlung exportieren…")
+        self.export_button.clicked.connect(self.export_approved)
+        self.apply_button = QPushButton("Freigegebene Änderungen prüfen…")
+        self.apply_button.clicked.connect(self.apply_approved)
+        self.reset_button = QPushButton("Neuen Lauf vorbereiten…")
+        self.reset_button.clicked.connect(self.reset)
+        for button in (self.export_button, self.apply_button, self.reset_button):
+            row.addWidget(button)
+        review_layout.addLayout(row)
+        self.tabs.setTabEnabled(1, False)
+
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        self.progress.setFormat("%v/%m Anfragen")
+        layout.addWidget(self.progress)
+        self.status = QLabel("Keine KI-Anfrage gestartet.")
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        row = QHBoxLayout()
+        self.cancel_button = QPushButton("Lauf abbrechen")
+        self.cancel_button.clicked.connect(self.cancel_run)
+        self.close_button = QPushButton("Schließen")
+        self.close_button.clicked.connect(self.reject)
+        row.addStretch()
+        row.addWidget(self.cancel_button)
+        row.addWidget(self.close_button)
+        layout.addLayout(row)
+
+        self.mode.currentIndexChanged.connect(self.rebuild_choices)
+        self.variants.valueChanged.connect(self.refresh_selection)
+        self.language.currentIndexChanged.connect(self.filter_choices)
+        self.kind.currentIndexChanged.connect(self.filter_choices)
+        self.search.textChanged.connect(self.filter_choices)
+        self.pools.cellChanged.connect(self.refresh_selection)
+        self.review.cellChanged.connect(self.review_changed)
+        self.review.currentCellChanged.connect(self.show_original_pool)
+        self.rebuild_choices()
+        self.refresh_review()
+
+    @staticmethod
+    def _check():
+        item = QTableWidgetItem()
+        item.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled | Qt.ItemIsUserCheckable)
+        item.setCheckState(Qt.Unchecked)
+        return item
+
+    @staticmethod
+    def _text(value, editable=False):
+        item = QTableWidgetItem(value)
+        item.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled |
+                      (Qt.ItemIsEditable if editable else Qt.NoItemFlags))
+        return item
+
+    def _warn(self, message):
+        box = QMessageBox(QMessageBox.Warning, "KI-Sammlung", message, QMessageBox.Ok, self)
+        box.setTextFormat(Qt.PlainText)
+        box.exec()
+
+    def _confirm(self, message):
+        return QMessageBox.question(self, "KI-Sammlung", message, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No) == QMessageBox.Yes
+
+    def rebuild_choices(self, *_):
+        mode = self.mode.currentData()
+        self.variants.setEnabled(mode != "revise")
+        self.goal.setEnabled(mode == "revise")
+        self.note.setEnabled(mode == "revise")
+        self.choices = selectable(self.collection, self.catalog, mode)
+        self.pools.blockSignals(True)
+        self.pools.setRowCount(len(self.choices))
+        for i, choice in enumerate(self.choices):
+            prior = self.existing.get(identity(choice))
+            self.pools.setItem(i, 0, self._check())
+            for col, value in enumerate((choice.locale, KIND_LABELS[pool_kind(self.collection.addon, choice.key)],
+                                         choice.key, choice.context, str(len(prior.entries) if prior else 0)), 1):
+                self.pools.setItem(i, col, self._text(value))
+        self.pools.blockSignals(False)
+        self.filter_choices()
+
+    def filter_choices(self, *_):
+        lang, kind, search = self.language.currentData(), self.kind.currentData(), self.search.text().casefold().strip()
+        for i, choice in enumerate(self.choices):
+            self.pools.setRowHidden(i, bool((lang and choice.locale != lang) or
+                (kind and pool_kind(self.collection.addon, choice.key) != kind) or
+                (search and search not in choice.key.casefold())))
+        self.refresh_selection()
+
+    def selected(self):
+        return tuple(choice for i, choice in enumerate(self.choices)
+                     if self.pools.item(i, 0).checkState() == Qt.Checked)
+
+    def refresh_selection(self, *_):
+        mode, choices, variants = self.mode.currentData(), self.selected(), self.variants.value()
+        requests, lines = estimate(mode, choices, variants)
+        fits = within_limits(mode, choices, variants)
+        hidden = sum(self.pools.isRowHidden(i) and self.pools.item(i, 0).checkState() == Qt.Checked
+                     for i in range(len(self.choices)))
+        self.count.setText(f"{len(choices)} Pools ({hidden} ausgeblendet) · {requests} Anfragen · {lines} Zeilen")
+        hint = {
+            "missing": "Vorhandene persönliche Pools sind von der Auswahl ausgeschlossen.",
+            "append": "Freigegebene neue Varianten werden an vorhandene Texte angehängt.",
+            "replace": "Achtung: Freigegebene neue Varianten ersetzen sämtliche alten Zeilen des jeweiligen Pools.",
+            "revise": "Alle Originalzeilen der markierten Pools werden gruppenweise übermittelt; nur freigegebene Änderungen werden ersetzt.",
+        }[mode]
+        hint += f" Lauf-Limit: {MAX_REQUESTS} Anfragen, {MAX_DRAFT_LINES} Vorschläge."
+        if not fits:
+            hint += " Auswahl zu groß."
+        if mode != "revise" and self.catalog.warnings:
+            hint += f" {len(self.catalog.warnings)} Quellenhinweise (Tooltip)."
+        self.hint.setText(hint)
+        self.hint.setToolTip("\n".join(self.catalog.warnings) if mode != "revise" else "")
+        self.start_button.setEnabled(bool(choices) and fits and (mode == "revise" or self.profile is not None)
+                                     and self.job is None)
+
+    def select_visible(self):
+        self.pools.blockSignals(True)
+        current = list(self.selected())
+        for i, choice in enumerate(self.choices):
+            if self.pools.isRowHidden(i) or choice in current:
+                continue
+            if within_limits(self.mode.currentData(), (*current, choice), self.variants.value()):
+                self.pools.item(i, 0).setCheckState(Qt.Checked)
+                current.append(choice)
+        self.pools.blockSignals(False)
+        self.refresh_selection()
+
+    def clear_selection(self):
+        self.pools.blockSignals(True)
+        for i in range(self.pools.rowCount()):
+            self.pools.item(i, 0).setCheckState(Qt.Unchecked)
+        self.pools.blockSignals(False)
+        self.refresh_selection()
+
+    def _preview(self, job, provider):
+        return preview_job(self, job, provider)
+
+    def start(self):
+        if self.job is not None or self.worker is not None:
+            return
+        try:
+            job = build_job(self.collection, self.catalog, self.mode.currentData(), self.selected(),
+                            self.profile, (k for k, box in self.fields.items() if box.isChecked()),
+                            self.variants.value(), goal=self.goal.currentData(), note=self.note.text())
+            cancelled = Event()
+            provider = OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled.is_set)
+            if not self._preview(job, provider):
+                return
+            assert_current(self.collection)
+        except (OSError, ValueError) as exc:
+            self._warn(str(exc))
+            return
+        self.job, self.cancelled = job, cancelled
+        self.selection_page.setEnabled(False)
+        self.tabs.setTabEnabled(1, True)
+        self.tabs.setCurrentIndex(1)
+        self.progress.setRange(0, len(job.requests))
+        self.progress.setValue(0)
+        self.status.setText("KI-Lauf gestartet. Keine automatische Wiederholung.")
+        self.worker = _BatchWorker(job, provider, cancelled, self)
+        self.worker.step.connect(self.receive)
+        self.worker.outcome.connect(self.finish_outcome)
+        self.worker.finished.connect(self._finished)
+        self.refresh_review()
+        self.worker.start()
+
+    def receive(self, completed, drafts):
+        self.review.blockSignals(True)
+        try:
+            for draft in drafts:
+                i = len(self.drafts)
+                self.drafts.append(draft)
+                self.review.insertRow(i)
+                self.review.setItem(i, APPROVE, self._check())
+                self.review.setItem(i, POOL, self._text(" · ".join(draft.identity) + f" · {draft.index + 1}"))
+                self.review.setItem(i, ORIGINAL, self._text(draft.original or ""))
+                self.review.setItem(i, PROPOSAL, self._text(draft.text, editable=True))
+                self.review.resizeRowToContents(i)
+        finally:
+            self.review.blockSignals(False)
+        self.progress.setValue(completed)
+        self.refresh_review()
+
+    def finish_outcome(self, result):
+        self.outcome = result
+        if result.status == "completed":
+            message = "Lauf abgeschlossen."
+        elif result.status == "cancelled":
+            message = "Lauf abgebrochen; keine weiteren Requests. Bereits gesendete Anfragen können Kosten verursachen."
+        else:
+            message = "Lauf bei einer fehlgeschlagenen Anfrage gestoppt: " + result.error
+        self.status.setText(f"{message} {result.completed}/{result.total} Anfragen erfolgreich. "
+                            "Vorhandene Vorschläge können geprüft werden.")
+
+    def _finished(self):
+        worker, self.worker = self.worker, None
+        worker.deleteLater()
+        self.refresh_review()
+
+    def cancel_run(self):
+        if self.worker is not None:
+            self.cancelled.set()
+            self.cancel_button.setEnabled(False)
+            self.status.setText("Abbruch angefordert. Es werden keine weiteren Anfragen gestartet.")
+
+    def show_original_pool(self, row, *_):
+        if not 0 <= row < len(self.drafts):
+            self.originals_view.clear()
+            return
+        prior = self.existing.get(self.drafts[row].identity)
+        self.originals_view.setPlainText("\n".join(prior.entries) if prior else "Kein vorhandener persönlicher Pool.")
+
+    def review_changed(self, row, column):
+        if column == PROPOSAL and 0 <= row < len(self.drafts):
+            self.review.blockSignals(True)
+            self.review.item(row, APPROVE).setCheckState(Qt.Unchecked)
+            self.review.resizeRowToContents(row)
+            self.review.blockSignals(False)
+        self.refresh_review()
+
+    def approved(self):
+        return tuple(replace(draft, text=self.review.item(i, PROPOSAL).text())
+                     for i, draft in enumerate(self.drafts)
+                     if self.review.item(i, APPROVE).checkState() == Qt.Checked)
+
+    def mark_approvals(self, selected):
+        if self.worker is not None:
+            return
+        self.review.blockSignals(True)
+        for i in range(len(self.drafts)):
+            self.review.item(i, APPROVE).setCheckState(Qt.Checked if selected else Qt.Unchecked)
+        self.review.blockSignals(False)
+        self.refresh_review()
+
+    def refresh_review(self):
+        idle = self.worker is None
+        count = len(self.approved())
+        self.approval_count.setText(f"{count}/{len(self.drafts)} freigegeben")
+        self.review.setEnabled(idle)
+        self.approve_all_button.setEnabled(idle and bool(self.drafts))
+        self.approve_none_button.setEnabled(idle and bool(self.drafts))
+        self.export_button.setEnabled(idle and count > 0)
+        self.apply_button.setEnabled(idle and count > 0 and self.collection.snapshot is not None)
+        self.reset_button.setEnabled(idle and self.job is not None)
+        self.cancel_button.setEnabled(not idle and not self.cancelled.is_set())
+        hint = "Nicht freigegebene Vorschläge werden nicht übernommen."
+        if self.job and self.job.mode == "replace":
+            hint = "Ersetzen: Je Pool mit Freigabe werden alle alten Zeilen durch die freigegebenen neuen Varianten ersetzt."
+        if self.collection.snapshot is None:
+            hint += " Keine SavedVariables-Datei: Nur Export möglich."
+        self.save_hint.setText(hint)
+
+    def export_approved(self):
+        if self.worker is not None or self.job is None:
+            return
+        try:
+            assert_current(self.collection)
+            bundle = compose_bundle(self.job, self.approved())
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Freigegebene persönliche Sammlung exportieren",
+                self.collection.addon + "-ki-sammlung.json", "RP-Sammlung (*.json)",
+                options=QFileDialog.Option.DontConfirmOverwrite)
+            if not path:
+                return
+            write_bundle(Path(path), bundle_bytes(bundle))
+            self.status.setText("Freigegebene Sammlung exportiert. Bei Ergänzen/Ersetzen/Überarbeiten "
+                                "beinhaltet die Datei die vollständigen Zielpools.")
+        except (OSError, ValueError) as exc:
+            self._warn(str(exc))
+
+    def apply_approved(self):
+        if self.worker is not None or self.job is None:
+            return
+        try:
+            approved = self.approved()
+            plan = prepare_collection_import(self.job, approved)
+            if not plan.changed:
+                self.status.setText("Keine Änderung.")
+                return
+            if self.job.mode == "replace" and not self._confirm(
+                    "Bei den freigegebenen Pools alle vorhandenen Zeilen durch die neuen Varianten ersetzen?"):
+                return
+            if len(approved) < len(self.drafts) and not self._confirm(
+                    "Beim Speichern wird der Dialog geschlossen; nicht freigegebene Vorschläge werden verworfen. Fortfahren?"):
+                return
+            review = PoolReviewDialog(plan, self)
+            if review.exec() != QDialog.Accepted:
+                return
+            self.backup = apply_transfer(plan, confirmed_closed=review.closed.isChecked())
+        except (OSError, ValueError) as exc:
+            self._warn(str(exc))
+            return
+        self.accept()
+
+    def reset(self):
+        if self.worker is not None:
+            return
+        if self.drafts and not self._confirm("Alle ungespeicherten Vorschläge dieses Laufs verwerfen?"):
+            return
+        self.job, self.outcome, self.cancelled = None, None, None
+        self.drafts.clear()
+        self.review.setRowCount(0)
+        self.originals_view.clear()
+        self.selection_page.setEnabled(True)
+        self.tabs.setCurrentIndex(0)
+        self.tabs.setTabEnabled(1, False)
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        self.status.setText("Neuen Lauf vorbereiten.")
+        self.refresh_selection()
+        self.refresh_review()
+
+    def reject(self):
+        if self.worker is not None:
+            self.cancel_run()
+            return
+        if self.drafts and not self._confirm("Ungespeicherte KI-Vorschläge verwerfen?"):
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self.worker is not None:
+            event.ignore()
+            self.cancel_run()
+            return
+        super().closeEvent(event)

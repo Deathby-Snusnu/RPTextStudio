@@ -114,9 +114,66 @@ ein manueller Schlüssel in der Runtime erreichbar ist.
    ungespeicherte Vorschläge nach Rückfrage verworfen.
 
 Die Funktion überarbeitet einen ausgewählten Pool je Dialog, in bewusst
-gestarteten Gruppen von höchstens acht Zeilen. Ganze Sammlungen auf einmal
-generieren oder überarbeiten, anfragenübergreifenden Abbruch sowie weitere
-Provider folgen separat; keine automatische Übernahme oder Retry.
+gestarteten Gruppen von höchstens acht Zeilen. Für mehrere Pools gibt es die
+folgende Sammlungswerkstatt.
+
+## AI Character Workshop – KI-Sammlung (Phase 3b)
+
+Unter **Persönliche RP-Texte… → KI-Sammlung…** gilt der aktuell ausgewählte
+Charakter und genau ein AddOn. Für das Klassen-AddOn und RPChatMod können
+separate Läufe gestartet werden; die abgesicherte Übernahme betrifft immer
+nur eine SavedVariables-Datei. Sprachunabhängiger Altbestand bleibt
+schreibgeschützt. Unvollständige oder ungültige lokalisierte persönliche
+Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
+
+1. Wähle den Modus:
+   - **Nur fehlende Pools erzeugen** (Standard mit Profil): vorhandene
+     persönliche Pools werden nicht angeboten.
+   - **Neue Varianten ergänzen**: bestehende Zeilen bleiben erhalten,
+     neue freigegebene Varianten werden angehängt.
+   - **Ausgewählte Pools durch neue Texte ersetzen**: alle alten Zeilen
+     eines Pools mit freigegebenen neuen Varianten werden ersetzt.
+     Andere Pools bleiben unverändert. Eine gesonderte Rückfrage warnt
+     vor diesem Modus.
+   - **Vorhandene Zeilen überarbeiten**: alle Originalzeilen markierter
+     Pools werden in Gruppen gelesen; nur ausdrücklich freigegebene
+     Änderungen ersetzen ihre jeweilige Originalzeile. Auch ohne
+     Lore-Profil oder Registry-Eintrag nutzbar.
+2. Filtere nach Sprache, Bereich oder Schlüssel und markiere die gewünschten
+   Pools. Die Filter ändern die vorhandene Auswahl nicht. Für neue Texte ist
+   ein gespeichertes Charakterprofil erforderlich; wähle die zu übermittelnden
+   Felder und die Variantenanzahl. Für Überarbeitung Ziel und optionalen
+   Zusatzwunsch wählen. Die geplante Gesamtanzahl der Anfragen und Vorschläge
+   wird angezeigt. Pro Lauf sind höchstens 24 Anfragen und 512 Vorschläge
+   möglich; größere Sammlungen bitte auf mehrere Läufe verteilen.
+3. **Anfrageplan prüfen…** zeigt jede vollständige geplante Anfrage.
+   Erst nach ausdrücklicher Freigabe gehen die ausgewählten Daten an OpenAI.
+   Die Anfragen laufen nacheinander im Hintergrund (bis zu acht Pools
+   zur Generierung oder acht Originalzeilen zur Überarbeitung pro Anfrage).
+   Es gibt keine automatischen Wiederholungen. Bei Fehler oder **Abbrechen**
+   bleiben vollständig geprüfte bisherige Vorschläge erhalten; unvollständige
+   Antworten werden verworfen. Ein Abbruch stoppt die lokale Verarbeitung und
+   weitere Anfragen, garantiert aber keine Stornierung bereits gesendeter
+   Requests oder deren Kosten.
+4. Im Tab **Vorschläge prüfen** kannst du Originale und Vorschläge vergleichen,
+   neue Texte bearbeiten und einzeln oder gesammelt freigeben. Änderungen an
+   Vorschlägen setzen deren Freigabe zurück. Platzhalter, Kontext, Format,
+   Duplikate und die vollständigen Zielpools werden erneut geprüft.
+5. **Freigegebene Sammlung exportieren…** schreibt eine neue JSON-Datei mit
+   ausschließlich betroffenen vollständigen Zielpools (einschließlich der
+   erhaltenen Originalzeilen bei Ergänzung/Überarbeitung); dies ist auch
+   ohne schon vorhandene SavedVariables-Datei möglich. Importiere diese
+   Datei später mit dem bewusst passenden Importmodus.
+   **Freigegebene Änderungen prüfen…** zeigt hingegen die tatsächliche
+   Änderung am lokalen Bestand. Erst nach Bestätigung, WoW-Prozessprüfung,
+   Snapshot-Prüfung und Sicherung werden die ausgewählten Pools atomar
+   übernommen. Nicht gewählte Pools, Altbestand, persönliche Textpriorität
+   und weitere Einstellungen bleiben unverändert. Existiert noch keine
+   SavedVariables-Datei, steht nur der Export zur Verfügung.
+
+Die Sammlungswerkstatt verwendet weiterhin den optionalen OpenAI-Adapter
+und das lokale Charakterprofil; die API-Schlüssel werden nicht gespeichert.
+Die Einzelpool-Dialoge bleiben unabhängig davon verfügbar.
 
 ## Persönliche Textpriorität ab 2.5.0
 

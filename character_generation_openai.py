@@ -6,6 +6,7 @@ import json
 import multiprocessing
 import re
 import time
+from typing import Callable
 import urllib.error
 import urllib.request
 
@@ -70,19 +71,29 @@ def _fetch_child(req, timeout, sender):
         sender.close()
 
 
-def _fetch_with_deadline(req, timeout):
+def _fetch_with_deadline(req, timeout, cancelled=None):
     deadline = time.monotonic() + timeout
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     process = context.Process(target=_fetch_child, args=(req, timeout, sender), daemon=True)
     started = False
     try:
+        if cancelled is not None and cancelled():
+            raise GenerationError("OpenAI-Anfrage abgebrochen.")
         process.start()
         started = True
         sender.close()
-        if not receiver.poll(max(0, deadline - time.monotonic())):
-            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+        while True:
+            if cancelled is not None and cancelled():
+                raise GenerationError("OpenAI-Anfrage abgebrochen.")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+            if receiver.poll(min(remaining, 0.1) if cancelled is not None else remaining):
+                break
         success, result = receiver.recv()
+        if cancelled is not None and cancelled():
+            raise GenerationError("OpenAI-Anfrage abgebrochen.")
         if time.monotonic() >= deadline:
             raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
         if not success:
@@ -108,6 +119,7 @@ class OpenAIProvider:
     api_key: str = field(repr=False)
     model: str = DEFAULT_MODEL
     timeout: int = 60
+    cancelled: Callable[[], bool] | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if not re.fullmatch(r"[!-~]{1,512}", self.api_key.strip()):
@@ -134,7 +146,8 @@ class OpenAIProvider:
             headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},
             method="POST",
         )
-        raw = _fetch_with_deadline(req, self.timeout)
+        raw = (_fetch_with_deadline(req, self.timeout) if self.cancelled is None
+               else _fetch_with_deadline(req, self.timeout, self.cancelled))
         if len(raw) > MAX_RESPONSE_BYTES:
             raise GenerationError("OpenAI-Antwort überschreitet das Größenlimit.")
         try:
