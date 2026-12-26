@@ -1,5 +1,123 @@
 # Handbuch
 
+## AI Character Workshop – Charakterprofile (Phase 1, Zielversion 2.6.0)
+
+1. Öffne **AddOn-Verwaltung → Persönliche RP-Texte…** und wähle den gewünschten
+   WoW-Charakter (Installation, Account und Realm beachten).
+2. Klicke **Charakterprofil…**. Der RP-Name ist vorbelegt; Volk, Klasse,
+   Spezialisierung, Berufe und übrige Lore bleiben frei editierbar. Der Name
+   darf vom Ingame-Namen abweichen; er ändert die Zuordnung nicht.
+3. Ergänze auf **Lore & Beziehungen** die Geschichte, Persönlichkeit,
+   Freunde, Familie, Rivalen, Sprachvorlieben und unerwünschte Themen.
+4. Stelle unter **Sprachstil** Humor, Dialekt, Pathos/Epik, Lore-Bezug, Ironie
+   und den gewünschten Anteil gesprochener Texte/Handlungen ein.
+   Die Regler sind Präferenzen für die KI-Generierung,
+   keine Ingame-Wahrscheinlichkeiten.
+5. Mit **Speichern** übernimmst du alle Angaben. **Abbrechen** verwirft nach
+   Rückfrage Änderungen. **Profil löschen…** entfernt nur das lokale Profil.
+
+Das Profil wird in einem eigenen per-user-Verzeichnis gespeichert
+(Windows: `%LOCALAPPDATA%/RPTextStudio/character_profiles`; ohne LOCALAPPDATA:
+`~/.rptextstudio/character_profiles`). Es gilt für alle AddOns des gewählten
+Charakters. WoW darf geöffnet bleiben: Das Profil verändert keine WoW-Datei.
+
+**Profil exportieren…** schreibt eine neue JSON-Datei aus dem aktuellen Entwurf
+(ohne lokale Account-/Realm-/Pfad-Zuordnung und ohne API-Schlüssel). Mit
+**Profil importieren…** wird sie als Entwurf für den ausdrücklich ausgewählten
+Zielcharakter geladen; erst **Speichern** übernimmt sie. Exporte enthalten
+natürlich die eingegebene Lore einschließlich eventuell genannter RP-Namen.
+Sie sind keine RP-Textsammlungen und verwenden einen eigenen Importdialog.
+Bei einer verschobenen WoW-Installation oder einem neuen Account kann das
+exportierte Profil gezielt importiert werden. Beschädigte Profildateien werden
+nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog neu
+öffnen. Vor dem Löschen bei Bedarf exportieren.
+
+## AI Character Workshop – KI-Textentwurf (Phase 2)
+
+1. Speichere ein Charakterprofil. Wähle im Fenster **Persönliche RP-Texte…**
+   den passenden Charakter und das gewünschte AddOn, dann **KI-Textentwurf…**.
+2. Wähle deDE, enUS oder frFR und einen angebotenen Textpool. Klassen-Zauber
+   werden nur angeboten, wenn lokale Basisliterale und SpellRegistry
+   zusammenpassen. RPChatMod bietet belegte allgemeine gesprochene Aktionen;
+   Ambient/MusicRP folgen den dokumentierten Basispfaden. Nichtliterale,
+   mehrdeutige, nicht registrierte oder fehlende Quellen werden nicht geraten.
+   Die Auswahl ist keine Aussage darüber, welche Zauber der Charakter erlernt hat.
+3. Wähle 1–8 Varianten, ein Modell und die freigegebenen Profilfelder. Die
+   sechs Stilwerte werden mitgeschickt, bei RPChatMod sind nur gesprochene
+   Texte erlaubt. Ausführliche Lore, Beziehungen, Begleiter und Musik sind
+   zunächst nicht markiert. Du kannst sie bewusst auswählen.
+4. Nutze einen eigenen OpenAI API-Key (alternativ die Umgebungsvariable
+   `OPENAI_API_KEY`). Der Schlüssel wird nicht in Profilen oder Einstellungen
+   gespeichert. Das Modell ist auf `gpt-5-mini` vorbelegt und frei einstellbar;
+   ein Modell mit Structured Outputs für die Responses API ist erforderlich.
+   API-Nutzung wird separat von ChatGPT abgerechnet; Kosten sind möglich.
+5. **Anfrage prüfen & erzeugen…** zeigt die Anweisungen, Daten, Modell und
+   Grenzen. Erst **An OpenAI senden** löst genau einen Request aus.
+   Selbst eingegebene Angaben bitte vor der Übermittlung kontrollieren.
+   Keine lokalen Pfade, Account-/Realm-IDs, Quelldialoge oder SavedVariables
+   werden automatisch übermittelt; `store: false` wird gesetzt.
+6. Nach der Prüfung der Struktur, Identitäten, Platzhalter und Textlängen
+   werden die Varianten als unveränderlicher Entwurf angezeigt. Inhaltliche
+   Qualität, Sprache und tatsächlicher Einsatz bleiben menschlich zu prüfen.
+   **Entwurf exportieren…** schreibt eine neue JSON-Textsammlung;
+   anschließend kann sie über den bestehenden Sammlungsimport geprüft
+   und importiert werden. Der KI-Dialog ändert keinerlei WoW-Dateien.
+   Vor dem tatsächlichen Import alle WoW-Clients beenden.
+
+Die erste Oberfläche unterstützt absichtlich einen Pool je Anfrage. Mehrfach-
+auswahl, Bearbeitung, selektive Übernahme und Abbruch laufender Anfragen folgen
+in Phase 3. Während eines Requests bleibt das Hauptfenster im modalen Dialog;
+der Hintergrund-Thread blockiert die Qt-Ereignisschleife nicht. Schließen ist
+erst nach Request-Ende möglich; Fehler werden nicht automatisch wiederholt.
+Ohne API-Key bleiben Charakterprofile und manuelle Editorfunktionen lokal.
+
+## AI Character Workshop – persönliche Texte überarbeiten (Phase 3a)
+
+Bereits gepflegte persönliche Texte müssen nicht neu erzeugt werden. Der
+Überarbeitungsmodus liest den ausdrücklich gewählten lokalen Textpool aus den
+gespeicherten SavedVariables des Charakters. Er benötigt keine lokale
+SpellRegistry oder Klasse im Profil, weil Schlüssel, Sprache und Kontext
+bereits im persönlichen Pool vorliegen. Daraus folgt keine Garantie, dass
+ein manueller Schlüssel in der Runtime erreichbar ist.
+
+1. Wähle unter **Persönliche RP-Texte…** den Charakter, das AddOn und einen
+   bestehenden lokalisierten Textpool. **KI-Überarbeitung…** öffnet die Zeilen.
+   Sprachunabhängiger Altbestand bleibt schreibgeschützt. Unvollständige oder
+   ungültige Tabellen bzw. Pools müssen zunächst manuell korrigiert werden.
+2. Wähle **Charakterstimme vertiefen**, **Stil und Ausdruck verbessern**,
+   **Weniger Wiederholungen, mehr Abwechslung** oder **Kürzer und natürlicher
+   formulieren**. Optional einen Zusatzwunsch eingeben. Ein gespeichertes
+   Lore-Profil kann einbezogen werden; die ausgewählten Profilfelder und
+   Stilwerte gehen mit, ein Profil ist aber nicht erforderlich.
+3. Markiere in **Senden** bis zu acht Originalzeilen. **Bis zu 8 offene
+   Zeilen markieren** wählt die nächsten bisher nicht bearbeiteten Zeilen.
+   **Anfrage prüfen & überarbeiten…** zeigt die vollständige Anfrage.
+   Erst nach **An OpenAI senden** werden die ausgewählten Originalzeilen,
+   Zielsetzung und freigegebenen Profildaten übermittelt. Kosten sind möglich;
+   ungewählte Zeilen, weitere Pools, Dateipfade oder Account-Daten werden
+   nicht automatisch verschickt. Originaltexte können selbst sensible Angaben
+   enthalten, deshalb bitte die Vorschau kontrollieren.
+4. Vergleiche Original und Vorschlag nebeneinander. Doppelklick auf einen
+   Vorschlag erlaubt eine manuelle Anpassung; nach Änderung erneut
+   **Übernehmen** ankreuzen. Je Zeile bleiben Anzahl und Art ihrer
+   Platzhalter sowie gesprochener Text/Emote erhalten. Die Engine erzwingt
+   korrekte Indizes, Länge und Format; Bedeutung, Sprachqualität und Lore
+   bitte selbst prüfen. Weitere Anfragen können bewusst ausgelöst werden;
+   bisherige Vorschläge bleiben erhalten, bis sie ausdrücklich ersetzt werden.
+5. **Freigegebene Änderungen prüfen…** zeigt den geprüften vollständigen
+   Datei-Diff. Erst **Mit Sicherung speichern**, nachdem alle WoW-Clients
+   beendet wurden, übernimmt ausschließlich freigegebene Zeilen.
+   Zeilenreihenfolge und -anzahl, übrige Pools, Altbestand und persönliche
+   Textpriorität bleiben erhalten. Die vorhandene Sicherungs- und
+   Prozessprüfung wird unverändert verwendet. Bei zwischenzeitlich geänderter
+   Datei wird abgebrochen; vorher neu einlesen. Beim Schließen werden
+   ungespeicherte Vorschläge nach Rückfrage verworfen.
+
+Die Funktion überarbeitet einen ausgewählten Pool je Dialog, in bewusst
+gestarteten Gruppen von höchstens acht Zeilen. Ganze Sammlungen auf einmal
+generieren oder überarbeiten, anfragenübergreifenden Abbruch sowie weitere
+Provider folgen separat; keine automatische Übernahme oder Retry.
+
 ## Persönliche Textpriorität ab 2.5.0
 
 Wähle unter **AddOn-Verwaltung → Persönliche RP-Texte…** einen Charakter und ein

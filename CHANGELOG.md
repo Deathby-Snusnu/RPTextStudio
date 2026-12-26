@@ -3,6 +3,34 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0, Phasen 1–3a)
+
+- Eigenständige lokale Lore-Profile pro WoW-Installation, Account, Realm und
+  Charakter; dieselbe Persönlichkeit für alle AddOns, ohne SavedVariables-Eingriff.
+- Tab-Dialog mit Grunddaten, Lore/Beziehungen und sechs Stilreglern; frei
+  editierbare Charaktereigenschaften ohne fest verdrahtete Persönlichkeiten.
+- Versionierter JSON-Import als Entwurf, Export ohne lokale Zuordnung,
+  explizites Speichern/Löschen, atomarer Schreibpfad mit Bestandsprüfung.
+- Backend- und Qt-Regressionstests; Windows-CI prüft die neuen Funktionen.
+- KI-Generierungsplan aus lokalen Basisquellen und SpellRegistry mit
+  konservativen Platzhalterregeln, inklusive RPChatMod, Ambient und MusicRP.
+- Anbieterneutrale Engine und optionaler OpenAI-Responses-Adapter mit
+  Structured Outputs, begrenzter Antwort, strenger Prüfung, ohne Wiederholung.
+- KI-Textentwurf für einen Pool: bewusste Auswahl der Profilfelder, vollständige
+  Datenvorschau, explizite Anfrage im Hintergrund und Export als separate
+  persönliche Sammlung. Keine automatische Speicherung oder Übernahme.
+- KI-Überarbeitung bestehender persönlicher lokalisierter Pools, auch ohne
+  Registry-Eintrag oder gespeichertes Charakterprofil. Einzelne Originalzeilen
+  bewusst auswählen; nur diese werden nach Anfragevorschau übertragen.
+- Vier Überarbeitungsziele und Zusatzwunsch, Original/Vorschlag im Vergleich,
+  editierbare Vorschläge, zeilenweise ausdrückliche Freigabe und unabhängige
+  Anfragen für bis zu acht Zeilen. Exakte Index-, Platzhalter- und Emote-Prüfung.
+- Übernahme ausschließlich freigegebener Zeilen über bestehenden Edit-Plan,
+  Diff, WoW-Prozessprüfung, Sicherung und atomaren Austausch; keine Änderung
+  übriger Pools oder nicht ausgewählter Texte.
+- Keine Änderung der Ingame-Textpriorität und kein vorzeitiger Versionssprung
+  vor Fertigstellung des Feature-Releases.
+
 ## Aktueller Quellstand: APP_VERSION 2.5.1 (unveröffentlicht)
 
 - WoW-Prozessprüfung erkennt den WoW-Lua-Sprachserver `wowlua_ls.exe`

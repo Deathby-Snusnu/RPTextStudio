@@ -10,6 +10,36 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+## In Entwicklung: AI Character Workshop (Ziel 2.6.0)
+
+**Phase 1 – Charakterprofile:** Unter **AddOn-Verwaltung → Persönliche RP-Texte… →
+Charakterprofil…** lassen sich Lore, Volk, Klasse, Persönlichkeit, Beziehungen,
+Begleiter, Sprachstil und sechs Stilregler für den gewählten Charakter verwalten.
+Das Profil gilt für alle AddOns dieses Charakters und bleibt unabhängig von
+SavedVariables und persönlicher Textpriorität. Import und Export nutzen ein
+eigenes portables JSON-Format. Die Funktion ist vollständig lokal und benötigt
+weder eine KI noch einen API-Schlüssel.
+
+**Phase 2 – KI-Textentwurf:** Im selben Dialog **KI-Textentwurf…** öffnen,
+einen lokal belegten Pool und die Sprache auswählen, Profilfelder für die
+Übermittlung markieren und die OpenAI-Anfrage ausdrücklich freigeben.
+Der Modellname ist einstellbar; der API-Key bleibt im Arbeitsspeicher
+(oder kommt aus `OPENAI_API_KEY`). Pro bewusst gesendeter Anfrage können
+1–8 originale Varianten validiert, angesehen und in eine neue JSON-Sammlung
+exportiert werden. Kosten sind möglich; ChatGPT-Abos enthalten kein
+API-Guthaben. Keine automatische Übernahme oder Wiederholung.
+
+**Phase 3a – bestehende persönliche Texte überarbeiten:** Einen vorhandenen
+lokalisierten Textpool in der Tabelle markieren und **KI-Überarbeitung…**
+öffnen. Auch manuelle persönliche Schlüssel ohne SpellRegistry-Eintrag sind
+möglich. Wähle bis zu acht Originalzeilen pro bewusst freigegebener Anfrage,
+Überarbeitungsziel und optional Lore-Felder; ohne gespeichertes Profil funktioniert
+die Überarbeitung anhand der Originaltexte. Original und editierbarer Vorschlag
+stehen nebeneinander. Nur ausdrücklich freigegebene Zeilen können nach der
+normalen Änderungsvorschau, WoW-Prozessprüfung und Sicherung übernommen werden.
+Nicht ausgewählte Zeilen und andere Pools bleiben unverändert. Siehe
+[Entwicklungsplan der Charakterwerkstatt](docs/ai-character-workshop.md).
+
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
 
 Der WoW-Lua-Sprachserver (`wowlua_ls.exe`) darf bei der Bearbeitung persönlicher

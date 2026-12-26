@@ -15,6 +15,11 @@ from character_texts import (
 )
 from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATTERN, RESERVED
 from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
+from character_profiles import ProfileError
+from character_profiles_dialog import CharacterProfileDialog
+from character_generation import GenerationError
+from character_generation_dialog import GenerationDialog
+from character_revision_dialog import RevisionDialog
 from character_text_edit_dialog import PoolEditDialog, PoolReviewDialog
 from character_text_priority import (
     apply_priority, minimum_version, prepare_priority, read_priority, runtime_supported,
@@ -49,6 +54,11 @@ class CharacterTextsDialog(QDialog):
         controls.addWidget(QLabel("Charakter:"))
         self.character = QComboBox()
         controls.addWidget(self.character, 2)
+        self.lore_profile_button = QPushButton("Charakterprofil…")
+        self.lore_profile_button.setEnabled(False)
+        self.lore_profile_button.setToolTip("Lore und Sprachstil für diesen Charakter, unabhängig vom AddOn.")
+        self.lore_profile_button.clicked.connect(self.open_lore_profile)
+        controls.addWidget(self.lore_profile_button)
         controls.addWidget(QLabel("AddOn:"))
         self.addon = QComboBox()
         self.addon.addItems(ADDONS)
@@ -64,6 +74,10 @@ class CharacterTextsDialog(QDialog):
         self.priority_button.setEnabled(False)
         self.priority_button.clicked.connect(self.edit_priority)
         priority_row.addWidget(self.priority_button)
+        self.generate_button = QPushButton("KI-Textentwurf…")
+        self.generate_button.setEnabled(False)
+        self.generate_button.clicked.connect(self.open_generator)
+        priority_row.addWidget(self.generate_button)
         layout.addLayout(priority_row)
         filters = QHBoxLayout()
         filters.addWidget(QLabel("Sprache:"))
@@ -94,13 +108,16 @@ class CharacterTextsDialog(QDialog):
         self.add_button = QPushButton("Textpool anlegen…")
         self.edit_button = QPushButton("Textpool bearbeiten…")
         self.delete_button = QPushButton("Textpool löschen…")
-        for button in (self.add_button, self.edit_button, self.delete_button):
+        self.revision_button = QPushButton("KI-Überarbeitung…")
+        self.revision_button.setToolTip("Vorhandene Zeilen dieses persönlichen Pools gezielt überarbeiten.")
+        for button in (self.add_button, self.edit_button, self.revision_button, self.delete_button):
             button.setEnabled(False)
             actions.addWidget(button)
         actions.addStretch(1)
         self.add_button.clicked.connect(self.create_pool)
         self.edit_button.clicked.connect(self.edit_pool)
         self.delete_button.clicked.connect(self.delete_pool)
+        self.revision_button.clicked.connect(self.open_revision)
         layout.addLayout(actions)
         transfer = QHBoxLayout()
         self.export_button = QPushButton("Sammlung exportieren…")
@@ -143,6 +160,8 @@ class CharacterTextsDialog(QDialog):
                 self.character.setCurrentIndex(self.characters.index(previous))
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
+            self.lore_profile_button.setEnabled(False)
+            self.generate_button.setEnabled(False)
             self.inventory = None
             self.snapshot = None
             self.refresh_priority()
@@ -168,6 +187,8 @@ class CharacterTextsDialog(QDialog):
         self.snapshot = None
         self.refresh_priority()
         index = self.character.currentIndex()
+        self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
+        self.generate_button.setEnabled(0 <= index < len(self.characters))
         if not 0 <= index < len(self.characters):
             self.refresh_table()
             self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
@@ -241,6 +262,7 @@ class CharacterTextsDialog(QDialog):
         self.restore_button.setEnabled(available)
         self.edit_button.setEnabled(False)
         self.delete_button.setEnabled(False)
+        self.revision_button.setEnabled(False)
         if self.inventory is None:
             return
         if not self.inventory.present:
@@ -283,6 +305,7 @@ class CharacterTextsDialog(QDialog):
         editable = pool is not None and pool.locale in LOCALES and self.snapshot is not None
         self.edit_button.setEnabled(editable)
         self.delete_button.setEnabled(editable)
+        self.revision_button.setEnabled(editable)
         self.preview.setPlainText("\n".join(pool.entries) if pool else "")
 
     def create_pool(self):
@@ -292,6 +315,25 @@ class CharacterTextsDialog(QDialog):
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_revision(self):
+        pool = self.selected_pool()
+        index = self.character.currentIndex()
+        if (pool is None or pool.locale not in LOCALES or self.snapshot is None
+                or not 0 <= index < len(self.characters)):
+            return
+        try:
+            dialog = RevisionDialog(self.characters[index], self.addon.currentText(),
+                                    self.snapshot, pool, self)
+            if dialog.exec() == QDialog.Accepted:
+                self.load_inventory()
+                QMessageBox.information(self, "KI-Überarbeitung",
+                                        f"Textpool gespeichert. Sicherung: {dialog.backup}")
+        except (OSError, ProfileError, CharacterDataError, GenerationError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "KI-Überarbeitung",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
 
     def open_editor(self, pool):
         index = self.character.currentIndex()
@@ -340,6 +382,31 @@ class CharacterTextsDialog(QDialog):
             return
         self.load_inventory()
         QMessageBox.information(self, "Persönliche RP-Texte", f"Textpool gespeichert. Sicherung: {backup}")
+
+    def open_lore_profile(self):
+        # A profile is independent of the selected AddOn and its SavedVariables.
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        try:
+            CharacterProfileDialog(self.characters[index], self).exec()
+        except (OSError, ProfileError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "Charakterprofil",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
+
+    def open_generator(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        try:
+            GenerationDialog(self.characters[index], self.addon.currentText(), self).exec()
+        except (OSError, ProfileError, GenerationError) as exc:
+            warning = QMessageBox(QMessageBox.Warning, "Character Workshop",
+                                  str(exc), QMessageBox.Ok, self)
+            warning.setTextFormat(Qt.PlainText)
+            warning.exec()
 
     def selected_character(self):
         index = self.character.currentIndex()

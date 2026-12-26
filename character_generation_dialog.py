@@ -1,0 +1,260 @@
+"""One-pool workshop preview: explicit disclosure, one request, draft export."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
+    QPushButton, QSpinBox, QVBoxLayout,
+)
+
+from character_generation import (
+    GenerationError, PROFILE_FIELDS, MAX_VARIANTS, build_request, discover_catalog, generate,
+)
+from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
+from character_pool_kinds import KIND_LABELS, pool_kind
+from character_profiles import load_profile
+from character_text_transfer import write_bundle
+from character_texts import LOCALES
+
+FIELD_LABELS = {
+    "name": "RP-Name", "race": "Volk", "character_class": "Klasse", "gender": "Anrede",
+    "specialization": "Spezialisierung", "professions": "Berufe", "lore": "Lore",
+    "personality": "Persönlichkeit", "relationships": "Beziehungen",
+    "companions": "Begleiter", "music": "Musik", "speech": "Sprachstil",
+    "avoid": "Unerwünschte Inhalte",
+}
+DEFAULT_FIELDS = {"race", "character_class", "specialization", "personality", "speech", "avoid"}
+
+
+class _Worker(QThread):
+    succeeded = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, request, provider, parent=None, *, runner=generate):
+        super().__init__(parent)
+        self.request, self.provider, self.runner = request, provider, runner
+
+    def run(self):
+        try:
+            self.succeeded.emit(self.runner(self.request, self.provider))
+        except GenerationError as exc:
+            self.failed.emit(str(exc))
+        except Exception:
+            # Do not expose arbitrary provider exceptions, credentials or payload.
+            self.failed.emit("KI-Anfrage fehlgeschlagen. Keine automatische Wiederholung.")
+        finally:
+            self.provider = None
+
+
+def preview_request(parent, request, provider):
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("OpenAI-Anfrage freigeben")
+    dialog.resize(780, 620)
+    layout = QVBoxLayout(dialog)
+    label = QLabel("Die folgenden Anweisungen und ausgewählten RP-Daten werden an "
+                   "api.openai.com gesendet. Eine API-Anfrage kann Kosten verursachen. "
+                   "Bitte auch selbst eingegebene Namen und sensible Angaben kontrollieren. "
+                   "Nur im angezeigten Inhalt enthaltene Profildaten und ggf. Originalzeilen werden gesendet. Die Antwort wird nicht automatisch gespeichert.")
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    payload = QPlainTextEdit()
+    # Display nested input as JSON instead of escaped text for readability.
+    data = provider.payload(request)
+    data["input"] = json.loads(request.input_json)
+    payload.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
+    payload.setReadOnly(True)
+    layout.addWidget(payload, 1)
+    row = QHBoxLayout()
+    send = QPushButton("An OpenAI senden")
+    send.clicked.connect(dialog.accept)
+    cancel = QPushButton("Abbrechen")
+    cancel.clicked.connect(dialog.reject)
+    send.setAutoDefault(False)
+    cancel.setDefault(True)
+    row.addWidget(send)
+    row.addWidget(cancel)
+    layout.addLayout(row)
+    return dialog.exec() == QDialog.Accepted
+
+
+class GenerationDialog(QDialog):
+    """No mutation of a character profile or SavedVariables; export only."""
+
+    def __init__(self, character, addon, parent=None, *, profile_directory=None):
+        super().__init__(parent)
+        self.character, self.addon = character, addon
+        self.profile = load_profile(character, profile_directory).profile
+        if self.profile is None:
+            raise GenerationError("Zuerst ein Charakterprofil speichern.")
+        self.catalog = None
+        self.worker = None
+        self.drafts = ()
+        self.setWindowTitle("Character Workshop · KI-Textentwurf")
+        self.resize(820, 730)
+        layout = QVBoxLayout(self)
+        header = QLabel(f"{self.profile.name} · {addon}")
+        header.setTextFormat(Qt.PlainText)
+        layout.addWidget(header)
+        explanation = QLabel("Ein Textpool pro Anfrage. Vorschläge bleiben lokal im Dialog und können als "
+                             "separate JSON-Sammlung exportiert werden. Keine automatische Übernahme.")
+        explanation.setWordWrap(True)
+        layout.addWidget(explanation)
+        form = QFormLayout()
+        self.locale = QComboBox()
+        self.locale.addItems(LOCALES)
+        self.pool = QComboBox()
+        self.pool.setMinimumContentsLength(25)
+        self.variants = QSpinBox()
+        self.variants.setRange(1, MAX_VARIANTS)
+        self.variants.setValue(4)
+        self.key = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
+        self.key.setEchoMode(QLineEdit.Password)
+        self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
+        self.model = QLineEdit(DEFAULT_MODEL)
+        for label, widget in (("Sprache", self.locale), ("Textpool", self.pool),
+                              ("Varianten", self.variants), ("OpenAI API-Key", self.key),
+                              ("Modell", self.model)):
+            form.addRow(label, widget)
+        layout.addLayout(form)
+
+        fields_box = QGroupBox("An die KI übermitteln · Stilregler sind immer enthalten")
+        fields_layout = QGridLayout(fields_box)
+        self.fields = {}
+        for i, key in enumerate(PROFILE_FIELDS):
+            box = QCheckBox(FIELD_LABELS[key])
+            available = bool(getattr(self.profile, key).strip())
+            box.setEnabled(available)
+            box.setChecked(available and key in DEFAULT_FIELDS)
+            fields_layout.addWidget(box, i // 4, i % 4)
+            self.fields[key] = box
+        layout.addWidget(fields_box)
+        self.fields_box = fields_box
+        self.status = QLabel()
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        layout.addWidget(QLabel("Validierte Vorschläge (Entwurf, noch nicht gespeichert)"))
+        self.result = QPlainTextEdit()
+        self.result.setReadOnly(True)
+        layout.addWidget(self.result, 1)
+        controls = QHBoxLayout()
+        self.preview_button = QPushButton("Anfrage prüfen && erzeugen…")
+        self.preview_button.clicked.connect(self.preview_and_request)
+        self.export_button = QPushButton("Entwurf exportieren…")
+        self.export_button.clicked.connect(self.export_draft)
+        self.export_button.setEnabled(False)
+        close = QPushButton("Schließen")
+        close.clicked.connect(self.reject)
+        for widget in (self.preview_button, self.export_button, close):
+            controls.addWidget(widget)
+        layout.addLayout(controls)
+        self.locale.currentTextChanged.connect(self.reload_catalog)
+        self.reload_catalog()
+
+    def reload_catalog(self, *_):
+        self.pool.clear()
+        self.catalog = None
+        try:
+            self.catalog = discover_catalog(self.character.client_root, self.addon, self.locale.currentText())
+            for target in self.catalog.targets:
+                kind = KIND_LABELS[pool_kind(self.addon, target.key)]
+                self.pool.addItem(f"{kind} · {target.key} ({target.context})", target)
+            status = f"{len(self.catalog.targets)} lokal belegte Pools."
+            if self.catalog.warnings:
+                status += f" {len(self.catalog.warnings)} Quellenhinweise (Tooltip)."
+            self.status.setText(status)
+            self.status.setToolTip("\n".join(self.catalog.warnings))
+        except (GenerationError, OSError):
+            self.status.setText("Keine sicher lesbare lokale Quelle für diese Sprache.")
+            self.status.setToolTip("")
+        self.preview_button.setEnabled(self.pool.count() > 0)
+
+    def _warn(self, message):
+        box = QMessageBox(QMessageBox.Warning, "Character Workshop", message, QMessageBox.Ok, self)
+        box.setTextFormat(Qt.PlainText)
+        box.exec()
+
+    def _preview(self, request, provider):
+        return preview_request(self, request, provider)
+
+    def preview_and_request(self):
+        if self.worker is not None or not self.catalog:
+            return
+        try:
+            request = build_request(self.catalog, (self.pool.currentData(),), self.profile,
+                                    (key for key, box in self.fields.items() if box.isChecked()),
+                                    self.variants.value())
+            provider = OpenAIProvider(self.key.text(), self.model.text())
+            if not self._preview(request, provider):
+                return
+        except (GenerationError, ValueError) as exc:
+            self._warn(str(exc))
+            return
+        # The approved immutable request is exactly the one passed to the worker.
+        self.drafts = ()
+        self.result.clear()
+        self.export_button.setEnabled(False)
+        self._busy(True)
+        self.status.setText("Eine Anfrage läuft. Keine automatische Wiederholung.")
+        self.worker = _Worker(request, provider, self)
+        self.worker.succeeded.connect(self._receive)
+        self.worker.failed.connect(self._failed)
+        self.worker.finished.connect(self._finished)
+        self.worker.start()
+
+    def _busy(self, busy):
+        for widget in (self.locale, self.pool, self.variants, self.key, self.model, self.fields_box):
+            widget.setEnabled(not busy)
+        self.preview_button.setEnabled(not busy and self.pool.count() > 0)
+
+    def _receive(self, drafts):
+        self.drafts = drafts
+        self.result.setPlainText("\n".join(
+            f"{pool.locale} · {pool.key} ({pool.context})\n" + "\n".join(pool.entries)
+            for pool in drafts))
+        self.status.setText("Entwurf validiert. Bitte inhaltlich prüfen; keine WoW-Datei wurde verändert.")
+
+    def _failed(self, message):
+        self.status.setText(message)
+
+    def _finished(self):
+        worker, self.worker = self.worker, None
+        worker.deleteLater()
+        self._busy(False)
+        self.export_button.setEnabled(bool(self.drafts))
+
+    def export_draft(self):
+        if self.worker or not self.drafts:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "KI-Entwurf als persönliche Sammlung exportieren",
+            f"{self.addon}-ki-entwurf.json", "RP-Sammlung (*.json)",
+            options=QFileDialog.Option.DontConfirmOverwrite)
+        if not path:
+            return
+        data = {"schema": 1, "addon": self.addon, "pools": [
+            {"locale": p.locale, "key": p.key, "context": p.context, "entries": list(p.entries)}
+            for p in self.drafts]}
+        try:
+            write_bundle(Path(path), (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+            self.status.setText("Entwurf exportiert. Import nur über die normale Sammlungsvorschau.")
+        except (OSError, ValueError) as exc:
+            self._warn(str(exc))
+
+    def reject(self):
+        if self.worker is not None:
+            self._warn("Die laufende Anfrage muss zunächst enden (Netzwerk-Zeitlimit: 60 Sekunden).")
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self.worker is not None:
+            event.ignore()
+            self.reject()
+        else:
+            super().closeEvent(event)
