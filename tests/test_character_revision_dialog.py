@@ -96,7 +96,11 @@ class RevisionDialogTests(unittest.TestCase):
         dlg.table.item(0, PROPOSAL).setText("%s, leiser, %s.")
         self.assertFalse(dlg.apply_button.isEnabled())
         dlg.table.item(0, APPROVE).setCheckState(Qt.Checked)
-        with patch("character_revision_dialog.PoolReviewDialog") as review,              patch("character_text_edit.assert_wow_closed"):
+        with (
+            patch.object(dlg, "_confirm", return_value=True),
+            patch("character_revision_dialog.PoolReviewDialog") as review,
+            patch("character_text_edit.assert_wow_closed"),
+        ):
             review.return_value.exec.return_value = QDialog.Accepted
             review.return_value.closed.isChecked.return_value = True
             dlg.apply_approved()
