@@ -46,16 +46,18 @@ nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog ne
    sechs Stilwerte werden mitgeschickt, bei RPChatMod sind nur gesprochene
    Texte erlaubt. Ausführliche Lore, Beziehungen, Begleiter und Musik sind
    zunächst nicht markiert. Du kannst sie bewusst auswählen.
-4. Nutze einen eigenen OpenAI API-Key (alternativ die Umgebungsvariable
+4. Wähle **KI-Anbieter**: OpenAI (Standard) oder lokal Ollama, siehe Phase 4c.
+   Für OpenAI nutze einen eigenen API-Key (alternativ die Umgebungsvariable
    `OPENAI_API_KEY`). Der Schlüssel wird nicht in Profilen oder Einstellungen
    gespeichert. Das Modell ist auf `gpt-5-mini` vorbelegt und frei einstellbar;
    ein Modell mit Structured Outputs für die Responses API ist erforderlich.
    API-Nutzung wird separat von ChatGPT abgerechnet; Kosten sind möglich.
 5. **Anfrage prüfen & erzeugen…** zeigt die Anweisungen, Daten, Modell und
-   Grenzen. Erst **An OpenAI senden** löst genau einen Request aus.
+   Grenzen. Erst **An OpenAI senden** bzw. **An Ollama senden** löst genau
+   einen Request aus.
    Selbst eingegebene Angaben bitte vor der Übermittlung kontrollieren.
    Keine lokalen Pfade, Account-/Realm-IDs, Quelldialoge oder SavedVariables
-   werden automatisch übermittelt; `store: false` wird gesetzt.
+   werden automatisch übermittelt; bei OpenAI wird `store: false` gesetzt.
 6. Nach der Prüfung der Struktur, Identitäten, Platzhalter und Textlängen
    werden die Varianten als unveränderlicher Entwurf angezeigt. Inhaltliche
    Qualität, Sprache und tatsächlicher Einsatz bleiben menschlich zu prüfen.
@@ -64,12 +66,14 @@ nicht überschrieben; bei einer zwischenzeitlich geänderten Datei den Dialog ne
    und importiert werden. Der KI-Dialog ändert keinerlei WoW-Dateien.
    Vor dem tatsächlichen Import alle WoW-Clients beenden.
 
-Die erste Oberfläche unterstützt absichtlich einen Pool je Anfrage. Mehrfach-
-auswahl, Bearbeitung, selektive Übernahme und Abbruch laufender Anfragen folgen
-in Phase 3. Während eines Requests bleibt das Hauptfenster im modalen Dialog;
-der Hintergrund-Thread blockiert die Qt-Ereignisschleife nicht. Schließen ist
-erst nach Request-Ende möglich; Fehler werden nicht automatisch wiederholt.
-Ohne API-Key bleiben Charakterprofile und manuelle Editorfunktionen lokal.
+Die Einzelpool-Oberfläche unterstützt absichtlich einen Pool je Anfrage.
+Mehrfachauswahl, Bearbeitung und selektive Übernahme stehen zusätzlich in der
+Sammlungswerkstatt zur Verfügung. Während eines Requests bleibt das Hauptfenster
+im modalen Dialog; der Hintergrund-Thread blockiert die Qt-Ereignisschleife nicht.
+**Anfrage abbrechen** (oder ein Schließversuch während der Anfrage) beendet
+die lokale Verarbeitung; danach ist Schließen möglich. Fehler werden nicht
+automatisch wiederholt. Ohne API-Key sind mit lokalem Ollama auch KI-Entwürfe
+möglich; Charakterprofile und manuelle Editorfunktionen benötigen keine KI.
 
 ## AI Character Workshop – persönliche Texte überarbeiten (Phase 3a)
 
@@ -92,8 +96,8 @@ ein manueller Schlüssel in der Runtime erreichbar ist.
 3. Markiere in **Senden** bis zu acht Originalzeilen. **Bis zu 8 offene
    Zeilen markieren** wählt die nächsten bisher nicht bearbeiteten Zeilen.
    **Anfrage prüfen & überarbeiten…** zeigt die vollständige Anfrage.
-   Erst nach **An OpenAI senden** werden die ausgewählten Originalzeilen,
-   Zielsetzung und freigegebenen Profildaten übermittelt. Kosten sind möglich;
+   Erst nach **An OpenAI senden** bzw. **An Ollama senden** werden die ausgewählten Originalzeilen,
+   Zielsetzung und freigegebenen Profildaten übermittelt. Bei OpenAI sind Kosten möglich;
    ungewählte Zeilen, weitere Pools, Dateipfade oder Account-Daten werden
    nicht automatisch verschickt. Originaltexte können selbst sensible Angaben
    enthalten, deshalb bitte die Vorschau kontrollieren.
@@ -149,14 +153,15 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
    wird angezeigt. Pro Lauf sind höchstens 24 Anfragen und 512 Vorschläge
    möglich; größere Sammlungen bitte auf mehrere Läufe verteilen.
 3. **Anfrageplan prüfen…** zeigt jede vollständige geplante Anfrage.
-   Erst nach ausdrücklicher Freigabe gehen die ausgewählten Daten an OpenAI.
+   Erst nach ausdrücklicher Freigabe gehen die ausgewählten Daten an den
+   gewählten Anbieter.
    Die Anfragen laufen nacheinander im Hintergrund (bis zu acht Pools
    zur Generierung oder acht Originalzeilen zur Überarbeitung pro Anfrage).
    Es gibt keine automatischen Wiederholungen. Bei Fehler oder **Abbrechen**
    bleiben vollständig geprüfte bisherige Vorschläge erhalten; unvollständige
    Antworten werden verworfen. Ein Abbruch stoppt die lokale Verarbeitung und
    weitere Anfragen, garantiert aber keine Stornierung bereits gesendeter
-   Requests oder deren Kosten.
+   Requests oder deren möglichen Cloud-Kosten.
 4. Im Tab **Vorschläge prüfen** kannst du Originale und Vorschläge vergleichen,
    neue Texte bearbeiten und einzeln oder gesammelt freigeben. Änderungen an
    Vorschlägen setzen deren Freigabe zurück. Platzhalter, Kontext, Format,
@@ -173,7 +178,7 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
    und weitere Einstellungen bleiben unverändert. Existiert noch keine
    SavedVariables-Datei, steht nur der Export zur Verfügung.
 
-Die Sammlungswerkstatt verwendet weiterhin den optionalen OpenAI-Adapter
+Die Sammlungswerkstatt verwendet den ausgewählten OpenAI- oder Ollama-Adapter
 und das lokale Charakterprofil; die API-Schlüssel werden nicht gespeichert.
 Die Einzelpool-Dialoge bleiben unabhängig davon verfügbar.
 
@@ -270,6 +275,59 @@ In der Sammlungswerkstatt wird sie beim Vorbereiten eines neuen Laufs geleert.
 Beide Charakterprofile und deren persönliche Textbestände bleiben unabhängig;
 nur ausdrücklich freigegebene Vorschläge für den Hauptcharakter können wie
 bisher exportiert oder über die abgesicherte Vorschau gespeichert werden.
+
+## AI Character Workshop – KI-Anbieter (Phase 4c)
+
+In allen drei Charakterwerkstatt-Dialogen (**KI-Textentwurf**, **KI-Überarbeitung**,
+**KI-Sammlung**, einschließlich fehlender Übersetzungen) steht die Wahl
+**KI-Anbieter** bereit. OpenAI bleibt der Standard. Die ältere KI-Übersetzung
+im Sprachvergleich ist davon getrennt und verwendet weiterhin OpenAI.
+
+### OpenAI (Cloud)
+
+Der bisherige Weg bleibt erhalten: API-Key eingeben oder `OPENAI_API_KEY`
+verwenden, ein Modell mit Structured Outputs für die Responses API auswählen.
+Der Key wird nicht gespeichert und nicht in der Anfragevorschau angezeigt.
+Cloud-Anfragen können Kosten verursachen; eine bereits gesendete Anfrage
+kann trotz Abbruch berechnet werden. Kein automatischer Anbieterwechsel.
+
+### Ollama (lokaler Dienst)
+
+1. [Ollama](https://ollama.com/) separat installieren und ein geeignetes lokales
+   Modell mit Unterstützung für strukturierte JSON-Ausgaben bereitstellen.
+   RPTextStudio installiert oder lädt keine Modelle automatisch.
+2. **Ollamas Cloud-Funktionen deaktivieren**, beispielsweise durch die
+   Umgebungsvariable `OLLAMA_NO_CLOUD=1` für den Ollama-Prozess; danach Ollama
+   vollständig neu starten. Alternativ laut offizieller
+   [Ollama-FAQ](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+   `disable_ollama_cloud` in der Server-Konfiguration einschalten. Das Ollama-Log
+   sollte die deaktivierte Cloud bestätigen.
+3. Im Werkstattdialog **Ollama (lokaler Dienst)** auswählen. Die exakte
+   Modellkennung aus `ollama list` eintragen. Der Standardport ist 11434;
+   bei abweichender lokaler Konfiguration den Port anpassen. Das Zeitlimit
+   ist 10–600 Sekunden pro Anfrage (Standard 300). Lokalen Modellbetrieb und
+   deaktivierte Cloud ausdrücklich bestätigen, sonst wird kein Request geplant.
+4. Die normale Anfrageprüfung zeigt Zieladresse, Modell, Anweisungen und
+   sämtliche übermittelten Daten. RPTextStudio verwendet den dokumentierten
+   [Ollama-Chat-Endpunkt](https://docs.ollama.com/api/chat) mit
+   [JSON-Schema](https://docs.ollama.com/capabilities/structured-outputs),
+   ohne Streaming, API-Key, Proxy, Weiterleitung oder Remote-URL.
+   Die Anfrage geht ausschließlich an `http://127.0.0.1:<Port>/api/chat`.
+   **Wichtig:** Das ist eine Einschränkung von RPTextStudio, keine technische
+   Garantie für das Verhalten eines lokalen Servers. Nur vertrauenswürdige
+   lokale Modelle und einen korrekt konfigurierten Dienst verwenden.
+5. Alte oder kleine Modelle können trotz strukturiertem Format unbrauchbare
+   Vorschläge erzeugen. Antwort, Inhalt, Sprache und Lore prüfen; bei
+   ungültiger, unvollständiger oder zeitlich überschrittener Anfrage
+   wird nichts automatisch übernommen. Bei Ressourcenproblemen die
+   Pool-/Variantenauswahl und den Profilkontext verkleinern. Es gibt keine
+   automatische Wiederholung oder Cloud-Ausweichanfrage.
+
+Anbieterwahl und Zugangsdaten gelten nur im jeweiligen Dialog. Beide Anbieter
+nutzen dieselben RP-Textregeln, Auswahlgrenzen und abgesicherten Export-/Speicherwege.
+Die Abbruchfunktion beendet die lokale Verarbeitung, garantiert aber nicht das
+Ende einer bereits begonnenen Modellberechnung auf dem Server. Bereits vollständig
+validierte Vorschläge einer Sammlung bleiben wie bisher zur Prüfung erhalten.
 
 ## Persönliche Textpriorität ab 2.5.0
 

@@ -9,6 +9,7 @@ import time
 from typing import Callable
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 from character_generation import GenerationError, INSTRUCTIONS, Request, unique_pairs
 from character_revision import RevisionRequest, INSTRUCTIONS as REVISION_INSTRUCTIONS
@@ -52,24 +53,40 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _fetch(req, timeout):
+def _fetch(req, timeout, *, local=False):
+    label = "Ollama" if local else "OpenAI"
+    handlers = [_NoRedirect()]
+    if local:
+        # Never route a local lore request through a proxy, follow a redirect
+        # or connect to anything except the selected numeric loopback port.
+        try:
+            url = urlsplit(req.full_url)
+            valid = (url.scheme == "http" and url.hostname == "127.0.0.1" and bool(url.port)
+                     and url.username is None and url.password is None and url.path == "/api/chat"
+                     and not url.query and not url.fragment)
+        except ValueError:
+            valid = False
+        if not valid:
+            raise GenerationError("Ungültiges lokales Ollama-Ziel.")
+        handlers.insert(0, urllib.request.ProxyHandler({}))
     try:
-        with urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+        with urllib.request.build_opener(*handlers).open(req, timeout=timeout) as response:
             return response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        raise GenerationError(f"OpenAI API HTTP {exc.code}. Schlüssel, Modell und Guthaben prüfen.") from None
+        hint = "Lokalen Dienst und installiertes Modell prüfen." if local else "Schlüssel, Modell und Guthaben prüfen."
+        raise GenerationError(f"{label} API HTTP {exc.code}. {hint}") from None
     except (OSError, urllib.error.URLError, TimeoutError, ValueError):
-        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+        raise GenerationError(f"{label} API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
 
 
-def _fetch_child(req, timeout, sender, start_receiver):
+def _fetch_child(req, timeout, sender, start_receiver, local=False):
     try:
         try:
             start_receiver.recv()
         except EOFError:
             return
         try:
-            sender.send((True, _fetch(req, timeout)))
+            sender.send((True, _fetch(req, timeout, local=local)))
         except GenerationError as exc:
             sender.send((False, str(exc)))
     finally:
@@ -77,45 +94,46 @@ def _fetch_child(req, timeout, sender, start_receiver):
         sender.close()
 
 
-def _fetch_with_deadline(req, timeout, cancelled=None):
+def _fetch_with_deadline(req, timeout, cancelled=None, *, local=False):
+    label = "Ollama" if local else "OpenAI"
     deadline = time.monotonic() + timeout
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     start_receiver, start_sender = context.Pipe(duplex=False)
-    process = context.Process(target=_fetch_child, args=(req, timeout, sender, start_receiver), daemon=True)
+    process = context.Process(target=_fetch_child, args=(req, timeout, sender, start_receiver, local), daemon=True)
     started = False
     try:
         if cancelled is not None and cancelled():
-            raise GenerationError("OpenAI-Anfrage abgebrochen.")
+            raise GenerationError(f"{label}-Anfrage abgebrochen.")
         process.start()
         started = True
         sender.close()
         start_receiver.close()
         if cancelled is not None and cancelled():
-            raise GenerationError("OpenAI-Anfrage abgebrochen.")
+            raise GenerationError(f"{label}-Anfrage abgebrochen.")
         if time.monotonic() >= deadline:
-            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+            raise GenerationError(f"{label}-Anfrage hat das Zeitlimit überschritten.")
         # The child cannot send until the parent makes this start decision.
         start_sender.send(True)
         start_sender.close()
         while True:
             if cancelled is not None and cancelled():
-                raise GenerationError("OpenAI-Anfrage abgebrochen.")
+                raise GenerationError(f"{label}-Anfrage abgebrochen.")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+                raise GenerationError(f"{label}-Anfrage hat das Zeitlimit überschritten.")
             if receiver.poll(min(remaining, 0.1) if cancelled is not None else remaining):
                 break
         success, result = receiver.recv()
         if cancelled is not None and cancelled():
-            raise GenerationError("OpenAI-Anfrage abgebrochen.")
+            raise GenerationError(f"{label}-Anfrage abgebrochen.")
         if time.monotonic() >= deadline:
-            raise GenerationError("OpenAI-Anfrage hat das Zeitlimit überschritten.")
+            raise GenerationError(f"{label}-Anfrage hat das Zeitlimit überschritten.")
         if not success:
             raise GenerationError(result)
         return result
     except (OSError, EOFError, RuntimeError):
-        raise GenerationError("OpenAI API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
+        raise GenerationError(f"{label} API nicht erreichbar oder Anfrage fehlgeschlagen.") from None
     finally:
         sender.close()
         receiver.close()
@@ -129,6 +147,15 @@ def _fetch_with_deadline(req, timeout, cancelled=None):
                 process.kill()
                 process.join()
             process.close()
+
+
+def request_contract(request):
+    translation = isinstance(request, TranslationRequest)
+    revision = isinstance(request, RevisionRequest)
+    entries = len(request.rows) if revision else len(request.targets) * request.variants
+    instructions = TRANSLATION_INSTRUCTIONS if translation else (REVISION_INSTRUCTIONS if revision else INSTRUCTIONS)
+    name = "rp_translations" if translation else ("rp_revisions" if revision else "rp_drafts")
+    return instructions, name, REVISION_SCHEMA if revision else SCHEMA, min(16000, 3000 + entries * 160)
 
 
 @dataclass(frozen=True)
@@ -146,16 +173,18 @@ class OpenAIProvider:
         if type(self.timeout) is not int or not 1 <= self.timeout <= 120:
             raise GenerationError("Ungültiges Anfrage-Zeitlimit.")
 
+    @property
+    def endpoint(self):
+        return ENDPOINT
+
     def payload(self, request: Request | RevisionRequest):
-        translation = isinstance(request, TranslationRequest)
-        revision = isinstance(request, RevisionRequest)
-        entries = len(request.rows) if revision else len(request.targets) * request.variants
+        instructions, name, schema, tokens = request_contract(request)
         return {
-            "model": self.model.strip(), "instructions": TRANSLATION_INSTRUCTIONS if translation else (REVISION_INSTRUCTIONS if revision else INSTRUCTIONS),
+            "model": self.model.strip(), "instructions": instructions,
             "input": request.input_json, "store": False,
-            "max_output_tokens": min(16000, 3000 + entries * 160),
-            "text": {"format": {"type": "json_schema", "name": "rp_translations" if translation else ("rp_revisions" if revision else "rp_drafts"),
-                                "strict": True, "schema": REVISION_SCHEMA if revision else SCHEMA}},
+            "max_output_tokens": tokens,
+            "text": {"format": {"type": "json_schema", "name": name,
+                                "strict": True, "schema": schema}},
         }
 
     def __call__(self, request: Request | RevisionRequest) -> str:

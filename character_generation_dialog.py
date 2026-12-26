@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-import os
+from threading import Event
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal, Qt
@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
 from character_generation import (
     GenerationError, PROFILE_FIELDS, MAX_VARIANTS, build_request, discover_catalog, generate,
 )
-from character_generation_openai import DEFAULT_MODEL, OpenAIProvider
+from character_generation_openai import OpenAIProvider  # shared adapter, also used by existing integration tests
+from character_provider_dialog import ProviderControl, consent_text, preview_payload, provider_name
 from character_pool_kinds import KIND_LABELS, pool_kind
 from character_profiles import load_profile
 from character_relationships_dialog import RelationshipControl
@@ -36,13 +37,18 @@ class _Worker(QThread):
     succeeded = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, request, provider, parent=None, *, runner=generate):
+    def __init__(self, request, provider, parent=None, *, runner=generate, cancelled=None):
         super().__init__(parent)
         self.request, self.provider, self.runner = request, provider, runner
+        self.cancelled = cancelled
 
     def run(self):
         try:
-            self.succeeded.emit(self.runner(self.request, self.provider))
+            result = self.runner(self.request, self.provider)
+            if self.cancelled is not None and self.cancelled():
+                self.failed.emit("Anfrage abgebrochen. Keine automatische Wiederholung.")
+            else:
+                self.succeeded.emit(result)
         except GenerationError as exc:
             self.failed.emit(str(exc))
         except Exception:
@@ -54,24 +60,21 @@ class _Worker(QThread):
 
 def preview_request(parent, request, provider):
     dialog = QDialog(parent)
-    dialog.setWindowTitle("OpenAI-Anfrage freigeben")
+    dialog.setWindowTitle(f"{provider_name(provider)}-Anfrage freigeben")
     dialog.resize(780, 620)
     layout = QVBoxLayout(dialog)
-    label = QLabel("Die folgenden Anweisungen und ausgewählten RP-Daten werden an "
-                   "api.openai.com gesendet. Eine API-Anfrage kann Kosten verursachen. "
-                   "Bitte auch selbst eingegebene Namen und sensible Angaben kontrollieren. "
-                   "Nur im angezeigten Inhalt enthaltene Profildaten und ggf. Originalzeilen werden gesendet. Die Antwort wird nicht automatisch gespeichert.")
+    label = QLabel(consent_text(provider) +
+                   " Bitte selbst eingegebene Namen und sensible Angaben kontrollieren. "
+                   "Nur die angezeigten Anweisungen und ausgewählten RP-Daten werden gesendet. "
+                   "Die Antwort wird nicht automatisch gespeichert. Keine automatische Wiederholung.")
     label.setWordWrap(True)
     layout.addWidget(label)
     payload = QPlainTextEdit()
-    # Display nested input as JSON instead of escaped text for readability.
-    data = provider.payload(request)
-    data["input"] = json.loads(request.input_json)
-    payload.setPlainText(json.dumps(data, ensure_ascii=False, indent=2))
+    payload.setPlainText(preview_payload(provider, request))
     payload.setReadOnly(True)
     layout.addWidget(payload, 1)
     row = QHBoxLayout()
-    send = QPushButton("An OpenAI senden")
+    send = QPushButton(f"An {provider_name(provider)} senden")
     send.clicked.connect(dialog.accept)
     cancel = QPushButton("Abbrechen")
     cancel.clicked.connect(dialog.reject)
@@ -94,6 +97,7 @@ class GenerationDialog(QDialog):
             raise GenerationError("Zuerst ein Charakterprofil speichern.")
         self.catalog = None
         self.worker = None
+        self.cancelled = None
         self.drafts = ()
         self.setWindowTitle("Character Workshop · KI-Textentwurf")
         self.resize(820, 730)
@@ -113,15 +117,13 @@ class GenerationDialog(QDialog):
         self.variants = QSpinBox()
         self.variants.setRange(1, MAX_VARIANTS)
         self.variants.setValue(4)
-        self.key = QLineEdit(os.environ.get("OPENAI_API_KEY", ""))
-        self.key.setEchoMode(QLineEdit.Password)
-        self.key.setToolTip("Nur im Arbeitsspeicher; alternativ OPENAI_API_KEY.")
-        self.model = QLineEdit(DEFAULT_MODEL)
         for label, widget in (("Sprache", self.locale), ("Textpool", self.pool),
-                              ("Varianten", self.variants), ("OpenAI API-Key", self.key),
-                              ("Modell", self.model)):
+                              ("Varianten", self.variants)):
             form.addRow(label, widget)
         layout.addLayout(form)
+        self.provider_control = ProviderControl(self)
+        self.key, self.model = self.provider_control.key, self.provider_control.model
+        layout.addWidget(self.provider_control)
 
         fields_box = QGroupBox("An die KI übermitteln · Stilregler sind immer enthalten")
         fields_layout = QGridLayout(fields_box)
@@ -151,9 +153,12 @@ class GenerationDialog(QDialog):
         self.export_button = QPushButton("Entwurf exportieren…")
         self.export_button.clicked.connect(self.export_draft)
         self.export_button.setEnabled(False)
+        self.cancel_button = QPushButton("Anfrage abbrechen")
+        self.cancel_button.setEnabled(False)
+        self.cancel_button.clicked.connect(self.cancel_request)
         close = QPushButton("Schließen")
         close.clicked.connect(self.reject)
-        for widget in (self.preview_button, self.export_button, close):
+        for widget in (self.preview_button, self.export_button, self.cancel_button, close):
             controls.addWidget(widget)
         layout.addLayout(controls)
         self.locale.currentTextChanged.connect(self.reload_catalog)
@@ -192,7 +197,8 @@ class GenerationDialog(QDialog):
             request = build_request(self.catalog, (self.pool.currentData(),), self.profile,
                                     (key for key, box in self.fields.items() if box.isChecked()),
                                     self.variants.value(), related=self.relationships.selected)
-            provider = OpenAIProvider(self.key.text(), self.model.text())
+            cancelled = Event()
+            provider = self.provider_control.create(cancelled=cancelled.is_set)
             if not self._preview(request, provider):
                 return
         except (GenerationError, ValueError) as exc:
@@ -202,20 +208,25 @@ class GenerationDialog(QDialog):
         self.drafts = ()
         self.result.clear()
         self.export_button.setEnabled(False)
+        self.cancelled = cancelled
         self._busy(True)
-        self.status.setText("Eine Anfrage läuft. Keine automatische Wiederholung.")
-        self.worker = _Worker(request, provider, self)
+        self.status.setText(f"{provider_name(provider)}-Anfrage läuft. Keine automatische Wiederholung.")
+        self.worker = _Worker(request, provider, self, cancelled=cancelled.is_set)
         self.worker.succeeded.connect(self._receive)
         self.worker.failed.connect(self._failed)
         self.worker.finished.connect(self._finished)
         self.worker.start()
 
     def _busy(self, busy):
-        for widget in (self.locale, self.pool, self.variants, self.key, self.model, self.fields_box, self.relationships):
+        for widget in (self.locale, self.pool, self.variants, self.provider_control, self.fields_box, self.relationships):
             widget.setEnabled(not busy)
         self.preview_button.setEnabled(not busy and self.pool.count() > 0)
+        self.cancel_button.setEnabled(busy)
 
     def _receive(self, drafts):
+        if self.cancelled is not None and self.cancelled.is_set():
+            self.status.setText("Anfrage abgebrochen. Keine automatische Wiederholung.")
+            return
         self.drafts = drafts
         self.result.setPlainText("\n".join(
             f"{pool.locale} · {pool.key} ({pool.context})\n" + "\n".join(pool.entries)
@@ -249,9 +260,15 @@ class GenerationDialog(QDialog):
         except (OSError, ValueError) as exc:
             self._warn(str(exc))
 
+    def cancel_request(self):
+        if self.worker is not None:
+            self.cancelled.set()
+            self.cancel_button.setEnabled(False)
+            self.status.setText("Abbruch angefordert. Bereits gesendete Requests können weiterlaufen.")
+
     def reject(self):
         if self.worker is not None:
-            self._warn("Die laufende Anfrage muss zunächst enden (Netzwerk-Zeitlimit: 60 Sekunden).")
+            self.cancel_request()
             return
         super().reject()
 
