@@ -27,7 +27,17 @@ Der Modellname ist einstellbar; der API-Key bleibt im Arbeitsspeicher
 (oder kommt aus `OPENAI_API_KEY`). Pro bewusst gesendeter Anfrage können
 1–8 originale Varianten validiert, angesehen und in eine neue JSON-Sammlung
 exportiert werden. Kosten sind möglich; ChatGPT-Abos enthalten kein
-API-Guthaben. Keine automatische Übernahme oder Wiederholung. Siehe
+API-Guthaben. Keine automatische Übernahme oder Wiederholung.
+
+**Phase 3a – bestehende persönliche Texte überarbeiten:** Einen vorhandenen
+lokalisierten Textpool in der Tabelle markieren und **KI-Überarbeitung…**
+öffnen. Auch manuelle persönliche Schlüssel ohne SpellRegistry-Eintrag sind
+möglich. Wähle bis zu acht Originalzeilen pro bewusst freigegebener Anfrage,
+Überarbeitungsziel und optional Lore-Felder; ohne gespeichertes Profil funktioniert
+die Überarbeitung anhand der Originaltexte. Original und editierbarer Vorschlag
+stehen nebeneinander. Nur ausdrücklich freigegebene Zeilen können nach der
+normalen Änderungsvorschau, WoW-Prozessprüfung und Sicherung übernommen werden.
+Nicht ausgewählte Zeilen und andere Pools bleiben unverändert. Siehe
 [Entwicklungsplan der Charakterwerkstatt](docs/ai-character-workshop.md).
 
 ## RPTextStudio 2.5.1 (Quellstand): WoW-Prozessprüfung
