@@ -1,9 +1,9 @@
-# App-Updates: unabhängige Release-Signatur (S02a)
+# App-Updates: unabhängige Release-Signatur (S02a/S02b)
 
-**Status:** Signatur- und Downloadprüfung im Backend implementiert; noch kein
-öffentlicher Produktions-Prüfschlüssel, keine Download-Schaltfläche und kein
-programmgesteuerter Installer-Start. Ohne provisionierten Prüfschlüssel wird
-bereits vor der ersten Download-Abfrage abgebrochen.
+**Status:** Signatur- und Downloadprüfung sowie kontrollierter interaktiver
+Installer-Start implementiert (unveröffentlicht). Noch kein öffentlicher
+Produktions-Prüfschlüssel; Download und Start bleiben gesperrt. Native
+Windows-Prüfungen im CI und praktische Upgrade-Abnahme erforderlich.
 
 ## Warum zwei zusätzliche Dateien?
 
@@ -116,10 +116,26 @@ ausführbarer Code.
 - Größen-/Zeitgrenzen, Abbruch, SHA-256 und erneute vollständige Prüfung des
   gestagten Pakets. Bei Fehler wird das temporäre Paket verworfen (Bereinigung
   im Rahmen der Dateisystemmöglichkeiten). Keine Ausführung im Backend.
-- S02b muss die Prüfung unmittelbar vor der Installation erneut durchführen,
-  den lokalen Pfad schützen und aktive/ungespeicherte Arbeitsstände sowie den
-  kontrollierten Windows-Installer-Start behandeln. Eine erfolgreiche
-  Zwischenprüfung ist noch keine Freigabe zur Ausführung.
+- S02b: separate Zustimmung zum Installer-Start; bei ungespeicherten
+  Änderungen oder anderen offenen Bearbeitungs-/KI-Dialogen blockieren.
+  Erst nach zugelassener Schließung und Rückkehr aus dem Qt-Ereignisloop
+  nochmals das vollständige dreiteilige Staging-Paket mit dem eingebetteten
+  Schlüssel prüfen. Windows-Dateihandles verweigern Schreib- und
+  Löschfreigaben für die drei Dateien; Verzeichnishandles schützen gegen
+  Umbenennung. Diese Handles bleiben bis zur Rückkehr von CreateProcess
+  offen. Der Pfad muss im dafür erzeugten Temp-Verzeichnis liegen.
+- Keine Shell, keine stille Installation, kein automatisches Schließen anderer
+  Programme oder erzwungener Neustart. AppMutex im Inno-Setup blockiert
+  entsprechend gebaute laufende Instanzen derselben Windows-Sitzung.
+  Bei Startfehler Rückkehr in den Editor. Ein gestartetes Setup ist noch
+  keine abgeschlossene Installation. Native Lock-Tests und echte
+  Upgrade-Abnahme bleiben Pflicht.
+- Der Schutz richtet sich gegen manipulierte Downloads und versehentliche
+  bzw. konkurrierende Dateiänderungen, nicht gegen einen bereits vollständig
+  kompromittierten lokalen Benutzer oder Betriebssystem. Erfolgreich
+  gestartete Pakete bleiben zunächst in Windows-Temp; abgebrochene bzw.
+  verworfene Pakete werden soweit möglich bereinigt, ohne rekursive Löschung
+  fremder Verzeichnisse.
 
 ## Erster vertrauenswürdiger Build und Schlüsselwechsel
 

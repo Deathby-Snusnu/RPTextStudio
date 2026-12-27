@@ -1,7 +1,7 @@
 """Stage a proven newer stable installer, without ever executing it.
 
-Only explicit callers may start a download. The later GUI/launch integration
-must recheck the staged signature and installer hash before running anything.
+Only explicit callers may start a download. The GUI launch integration rechecks the staged signature and installer hash
+under Windows sharing locks before running anything.
 """
 from __future__ import annotations
 

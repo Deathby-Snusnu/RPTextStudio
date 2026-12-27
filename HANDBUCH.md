@@ -17,15 +17,33 @@ Windows-Installers. Dies ist unabhängig von den AddOn-Updates.
   Die gemeinsame GitHub-API-Cache-Laufzeit beträgt bis zu 30 Minuten.
 - **Release im Browser öffnen** öffnet die feste offizielle GitHub-Adresse
   nach ausdrücklichem Klick. Versionshinweise werden als Klartext dargestellt.
-- Diese erste Stufe lädt und startet keinen Installer. Der automatische
-  Installer-Start bleibt gesperrt: Das Backend für unabhängig signierte
-  Update-Manifeste ist implementiert, aber der echte öffentliche Prüfschlüssel
-  und die Anbindung an den Dialog fehlen noch. Eine Prüfsumme aus derselben
-  Release-Quelle allein ist nicht ausreichend.
+- In der gebauten Windows-App ist **Installer herunterladen und prüfen…**
+  verfügbar, sobald ein öffentlicher Prüfschlüssel eingebettet ist und ein
+  neuerer Release die benötigten Signaturdateien hat. Das reine Vorhandensein
+  dieser Dateien ist noch kein Vertrauensnachweis. Der Download beginnt nur
+  auf Klick; Fortschritt und Abbruch bleiben jederzeit sichtbar.
+- Erst nach erfolgreicher kryptografischer Prüfung erscheint
+  **Installer starten…**. Vor dem Beenden alle Änderungen ausdrücklich
+  speichern sowie andere Bearbeitungs- und KI-Dialoge schließen (Entwürfe
+  vorher sichern). Es gibt keinen Verwerfen-Pfad beim Update. Bestätigung
+  erforderlich; zunächst endet die Anwendung, dann wird der Installer unter
+  Windows-Dateisperren erneut geprüft und normal interaktiv gestartet.
+- Das Setup schließt keine anderen Programme oder laufenden RPTextStudio-
+  Instanzen automatisch. Es führt keine stille Installation oder einen
+  erzwungenen Windows-Neustart aus. Bei Startfehler kehrt RPTextStudio zurück.
+- Ohne echten öffentlichen Prüfschlüssel (im derzeitigen Quellstand noch
+  nicht provisioniert) bleibt der Download gesperrt. Die Release-Seite lässt
+  sich jederzeit im Browser öffnen. Die erste App-Version mit eingebettetem
+  Schlüssel muss noch manuell installiert werden.
 
-Es werden keine Charakterprofile, WoW-Dateien, Projekttexte oder KI-Daten
-übertragen oder verändert. Die vorhandene Speichern-/Abbruch-Abfrage beim
-Beenden bleibt erhalten; ein bereits laufender Updatecheck wird abgewartet.
+Der Updateweg überträgt keine Charakterprofile, WoW-Dateien, Projekttexte oder
+KI-Daten. Das bestehende Setup aktualisiert ausschließlich die App-Dateien;
+die praktische Upgrade-Abnahme mit vorhandenen Einstellungen und Texten
+steht noch aus. Temporäre Pakete werden bei Verwerfen oder Abbruch soweit
+möglich entsorgt; nach Start bleiben sie für das Setup im Windows-Temp-Ordner.
+Ein aus der Umgebung bezogener API-Key wird dem Setup nicht mitgegeben; falls
+er nach der optionalen Startaktion des Setups fehlt, RPTextStudio normal über
+das Startmenü neu öffnen. Gespeicherte Zugangsdaten bleiben unverändert.
 
 
 ## Zentrale KI-Einstellungen ab 2.6.1

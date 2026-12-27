@@ -1,14 +1,20 @@
-"""Non-blocking app update notifications, with a read-only release dialog."""
+"""Non-blocking app update notices, explicit signed download and shutdown consent."""
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QSettings, QThread, QTimer, Qt, QUrl, Slot
+import threading
+
+from PySide6.QtCore import QObject, QSettings, QThread, QTimer, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel,
-                               QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QHBoxLayout, QLabel,
+                               QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar,
+                               QPushButton, QVBoxLayout)
 
 from app_build_info import APP_VERSION
 from app_updates import (RELEASES_URL, ReleaseCheck, UpdateCheckError,
                          check_for_update, startup_check_supported, version_tuple)
+from app_update_download import StagedUpdate, stage_update
+from app_update_launch import discard_staged
+from update_trust import MANIFEST_NAME, SIGNATURE_NAME, UpdateCancelled, UpdateTrustError, trust_configured
 
 STARTUP_KEY = "updates/check_on_start"
 CHECK_LABEL = "Nach Updates suchen…"
@@ -26,8 +32,47 @@ class UpdateCheckWorker(QThread):
         except UpdateCheckError as exc:
             self.error = str(exc)
         except Exception:
-            # Do not expose server responses, tokens, local paths or tracebacks.
             self.error = "Updateprüfung fehlgeschlagen. Bitte später erneut versuchen."
+
+
+class UpdateDownloadWorker(QThread):
+    progress = Signal(str, int)
+
+    def __init__(self, version, parent=None):
+        super().__init__(parent)
+        self.version = version
+        self.result: StagedUpdate | None = None
+        self.error = ""
+        self._stop = threading.Event()
+        self._last_progress = None
+
+    @property
+    def cancelled(self):
+        return self._stop.is_set()
+
+    def cancel(self):
+        self._stop.set()
+
+    def _progress(self, name, done, total):
+        if name in (MANIFEST_NAME, SIGNATURE_NAME):
+            item = ("Prüfe signiertes Update-Manifest…", -1)
+        elif done == total:
+            item = ("Prüfe Installer und Signatur…", -1)
+        else:
+            item = ("Installer wird heruntergeladen…", min(99, int(done * 100 / total)))
+        if item != self._last_progress:
+            self._last_progress = item
+            self.progress.emit(*item)
+
+    def run(self):
+        try:
+            self.result = stage_update(self.version, cancel=self._stop.is_set, progress=self._progress)
+        except UpdateCancelled:
+            self.error = "Update-Download abgebrochen."
+        except UpdateTrustError as exc:
+            self.error = str(exc)
+        except Exception:
+            self.error = "Update-Download fehlgeschlagen. Bitte später erneut versuchen."
 
 
 class AppUpdateDialog(QDialog):
@@ -35,7 +80,7 @@ class AppUpdateDialog(QDialog):
         super().__init__(controller.window)
         self.controller = controller
         self.setWindowTitle("RPTextStudio · App-Updates")
-        self.resize(620, 420)
+        self.resize(680, 520)
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(f"Installierte Version: {APP_VERSION}"))
         self.latest = QLabel("Letzter stabiler Release: noch nicht geprüft")
@@ -60,10 +105,29 @@ class AppUpdateDialog(QDialog):
             self.startup.setToolTip("Automatische Prüfung nur in der gebauten Windows-App.")
         self.startup.toggled.connect(controller.set_startup_enabled)
         layout.addWidget(self.startup)
-        info = QLabel("Die Prüfung nutzt den GitHub-Cache (bis zu 30 Minuten). "
-                      "Diese Version startet noch keinen Installer; Releases lassen sich im Browser ansehen.")
-        info.setWordWrap(True)
-        layout.addWidget(info)
+        self.info = QLabel()
+        self.info.setWordWrap(True)
+        self.info.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.info)
+        self.progress = QProgressBar()
+        self.progress.setAccessibleName("Fortschritt des Update-Downloads")
+        self.progress.hide()
+        layout.addWidget(self.progress)
+        primary = QHBoxLayout()
+        self.download = QPushButton("Installer herunterladen und prüfen…")
+        self.download.clicked.connect(controller.start_download)
+        self.install = QPushButton("Installer starten…")
+        self.install.clicked.connect(controller.request_install)
+        self.cancel_download = QPushButton("Download abbrechen")
+        self.cancel_download.clicked.connect(controller.cancel_download)
+        self.discard = QPushButton("Download verwerfen")
+        self.discard.clicked.connect(controller.discard_download)
+        primary.addWidget(self.download)
+        primary.addWidget(self.install)
+        primary.addWidget(self.cancel_download)
+        primary.addWidget(self.discard)
+        primary.addStretch(1)
+        layout.addLayout(primary)
         buttons = QHBoxLayout()
         self.retry = QPushButton("Erneut prüfen")
         self.retry.clicked.connect(controller.start_check)
@@ -83,10 +147,19 @@ class AppUpdateDialog(QDialog):
         if not QDesktopServices.openUrl(QUrl(url)):
             QMessageBox.warning(self, "App-Updates", "Der Standardbrowser konnte nicht geöffnet werden.")
 
+    def show_progress(self, label, percent):
+        self.status.setText(label)
+        self.progress.setRange(0, 0 if percent < 0 else 100)
+        if percent >= 0:
+            self.progress.setValue(percent)
+
     def refresh(self):
-        result = self.controller.result
-        busy = self.controller.busy
-        self.retry.setEnabled(not busy and not self.controller.closing)
+        controller = self.controller
+        result = controller.result
+        busy = controller.busy
+        staged = controller.staged
+        downloading = controller.downloading
+        self.retry.setEnabled(not busy and not controller.closing and staged is None)
         self.browser.setText("Release im Browser öffnen" if result else "Releases im Browser öffnen")
         self.latest.setText(f"Letzter stabiler Release: {result.latest_version}" if result
                             else "Letzter stabiler Release: –")
@@ -94,11 +167,29 @@ class AppUpdateDialog(QDialog):
                           if result and result.installer_size is not None
                           else "Windows-Installer: Größe nicht verfügbar" if result
                           else "Windows-Installer: –")
-        self.notes.setPlainText((result.notes or "Keine Versionshinweise vorhanden.") if result else "")
+        notes = (result.notes or "Keine Versionshinweise vorhanden.") if result else ""
+        if self.notes.toPlainText() != notes:
+            self.notes.setPlainText(notes)
+        self.download.setVisible(staged is None and not downloading)
+        self.download.setEnabled(controller.can_download())
+        self.install.setVisible(staged is not None and not downloading)
+        self.install.setEnabled(controller.can_install())
+        self.discard.setVisible(staged is not None and not downloading)
+        self.discard.setEnabled(not busy and not controller.install_requested)
+        self.cancel_download.setVisible(downloading)
+        self.cancel_download.setEnabled(downloading and not controller.closing
+                                        and not controller.download_cancelled)
+        self.progress.setVisible(downloading)
+        self.info.setText(controller.download_hint())
+        if downloading:
+            self.show_progress(*controller.download_progress)
+            return
         if busy:
             status = "Prüfe stabile GitHub-Releases…"
-        elif self.controller.error:
-            status = self.controller.error
+        elif controller.error:
+            status = controller.error
+        elif staged:
+            status = f"Signatur und SHA-256 für {staged.version} erfolgreich geprüft. Installation noch nicht gestartet."
         elif result and result.newer:
             status = f"App-Update auf {result.latest_version} verfügbar."
         elif result and version_tuple(result.latest_version) < version_tuple(result.installed_version):
@@ -111,7 +202,7 @@ class AppUpdateDialog(QDialog):
 
 
 class AppUpdateController(QObject):
-    """One shared worker for startup and manual checks; no automatic dialog."""
+    """One worker, one staged package and a one-shot, explicitly approved handoff."""
     def __init__(self, window, action, settings=None):
         super().__init__(window)
         self.window = window
@@ -119,10 +210,16 @@ class AppUpdateController(QObject):
         self.settings = settings if settings is not None else QSettings("RPTextStudio", "RPTextStudio")
         self.result: ReleaseCheck | None = None
         self.error = ""
-        self.worker: UpdateCheckWorker | None = None
+        self.worker: UpdateCheckWorker | UpdateDownloadWorker | None = None
+        self.worker_kind = ""
         self.dialog: AppUpdateDialog | None = None
+        self.staged: StagedUpdate | None = None
         self.attempted = False
         self.closing = False
+        self.install_requested = False
+        self.shutdown_approved = False
+        self.download_progress = ("Bereite Update-Download vor…", -1)
+        self.download_cancelled = False
         self.notice = QPushButton(window)
         self.notice.setToolTip("Informationen zum verfügbaren RPTextStudio-Update")
         self.notice.clicked.connect(lambda: self.open_dialog(check=False))
@@ -134,6 +231,10 @@ class AppUpdateController(QObject):
     @property
     def busy(self):
         return self.worker is not None
+
+    @property
+    def downloading(self):
+        return self.busy and self.worker_kind == "download"
 
     def startup_enabled(self):
         return startup_check_supported() and self.settings.value(STARTUP_KEY, True, type=bool)
@@ -156,17 +257,21 @@ class AppUpdateController(QObject):
         if check or not self.attempted:
             self.start_check()
 
+    def _refresh_dialog(self):
+        if self.dialog:
+            self.dialog.refresh()
+
     def start_check(self):
-        if self.busy or self.closing:
+        if self.busy or self.closing or self.staged or self.install_requested:
             return
         self.attempted = True
         self.result = None
         self.error = ""
         self._refresh_notice()
         self.worker = UpdateCheckWorker(self)
+        self.worker_kind = "check"
         self.worker.finished.connect(self._finished)
-        if self.dialog:
-            self.dialog.refresh()
+        self._refresh_dialog()
         self.worker.start()
 
     @Slot()
@@ -176,13 +281,196 @@ class AppUpdateController(QObject):
             return
         self.result, self.error = worker.result, worker.error
         self.worker = None
+        self.worker_kind = ""
         worker.deleteLater()
         closing, self.closing = self.closing, False
         self._refresh_notice()
-        if self.dialog:
-            self.dialog.refresh()
+        self._refresh_dialog()
         if closing:
             QTimer.singleShot(0, self.window.close)
+
+    def _download_unavailable(self):
+        if not startup_check_supported():
+            return "Installer-Downloads sind nur in der gebauten Windows-App verfügbar."
+        if not trust_configured():
+            return "Der öffentliche Update-Prüfschlüssel ist noch nicht eingerichtet."
+        if not self.result or not self.result.newer:
+            return "Es wurde kein neuerer stabiler Release gefunden."
+        if not self.result.signed_assets_present or self.result.installer_size is None:
+            return "Für diesen Release sind die erforderlichen Signaturdateien nicht verfügbar."
+        return ""
+
+    def download_hint(self):
+        if self.staged:
+            return "Das geprüfte Paket ist bereit. Vor dem Start werden seine Signatur und Prüfsumme erneut geprüft."
+        reason = self._download_unavailable()
+        if reason:
+            return reason + " Die offizielle Release-Seite bleibt im Browser verfügbar."
+        return "Der Download erfolgt nur auf deinen Klick. Der Installer startet erst nach einer weiteren Bestätigung."
+
+    def can_download(self):
+        return (not self.busy and not self.closing and not self.staged
+                and not self.install_requested and not self._download_unavailable())
+
+    def start_download(self):
+        if not self.can_download():
+            return
+        self.error = ""
+        self.download_progress = ("Bereite Update-Download vor…", -1)
+        self.download_cancelled = False
+        worker = UpdateDownloadWorker(self.result.latest_version, self)
+        self.worker = worker
+        self.worker_kind = "download"
+        worker.progress.connect(self._on_progress)
+        worker.finished.connect(self._download_finished)
+        self._refresh_dialog()
+        worker.start()
+
+    @Slot(str, int)
+    def _on_progress(self, label, percent):
+        if not self.downloading or self.download_cancelled:
+            return
+        self.download_progress = (label, percent)
+        if self.dialog:
+            self.dialog.show_progress(label, percent)
+
+    def cancel_download(self):
+        if self.downloading and not self.download_cancelled:
+            self.download_cancelled = True
+            self.worker.cancel()
+            self.download_progress = ("Download wird abgebrochen…", -1)
+            self._refresh_dialog()
+
+    @Slot()
+    def _download_finished(self):
+        worker = self.worker
+        if worker is None or self.worker_kind != "download":
+            return
+        staged, error = worker.result, worker.error
+        cancelled = self.download_cancelled or worker.cancelled or self.closing
+        self.worker = None
+        self.worker_kind = ""
+        self.download_cancelled = False
+        worker.deleteLater()
+        if cancelled:
+            self.error = "Update-Download abgebrochen."
+            if not discard_staged(staged):
+                self.error += " Temporäre Dateien konnten nicht vollständig entfernt werden."
+        elif error or staged is None or self.result is None or staged.version != self.result.latest_version:
+            self.error = error or "Der geprüfte Download passt nicht zur ausgewählten Version."
+            if not discard_staged(staged):
+                self.error += " Temporäre Dateien konnten nicht vollständig entfernt werden."
+        else:
+            self.staged = staged
+            self.error = ""
+        closing, self.closing = self.closing, False
+        self._refresh_notice()
+        self._refresh_dialog()
+        if closing:
+            QTimer.singleShot(0, self.window.close)
+
+    def discard_download(self):
+        if self.busy or self.install_requested or not self.staged:
+            return
+        staged, self.staged = self.staged, None
+        self.error = "" if discard_staged(staged) else "Temporärer Download konnte nicht vollständig entfernt werden."
+        self._refresh_dialog()
+
+    def can_install(self):
+        return (self.staged is not None and not self.busy and not self.closing
+                and not self.install_requested and startup_check_supported()
+                and trust_configured() and self.result is not None
+                and self.result.newer and self.result.signed_assets_present
+                and self.staged.version == self.result.latest_version)
+
+    def _work_blocker(self):
+        if getattr(self.window, "changes", None) or getattr(self.window, "links_dirty", False):
+            return "Bitte speichere zuerst alle Änderungen im Hauptfenster."
+        for widget in QApplication.topLevelWidgets():
+            if (widget is not self.window and widget is not self.dialog
+                    and isinstance(widget, (QDialog, QMainWindow)) and widget.isVisible()):
+                return "Bitte schließe zuerst andere Bearbeitungs- und KI-Dialoge. Entwürfe vorher sichern."
+        modal = QApplication.activeModalWidget()
+        if modal is not None and modal is not self.dialog:
+            return "Bitte beende zuerst den geöffneten Dialog."
+        return ""
+
+    def request_install(self):
+        if not self.can_install():
+            return
+        blocker = self._work_blocker()
+        if blocker:
+            self.error = blocker
+            self._refresh_dialog()
+            return
+        answer = QMessageBox.question(self.dialog or self.window, "Update installieren?",
+            f"RPTextStudio jetzt beenden und das geprüfte Windows-Setup für Version {self.staged.version} starten?\n\n"
+            "Einstellungen und WoW-Dateien werden vom Setup nicht geändert. "
+            "Es erfolgt keine stille Installation oder erzwungene Schließung anderer Programme.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        if not self.can_install() or self._work_blocker():
+            self.error = "Arbeitsstand hat sich geändert. Bitte speichern, Dialoge schließen und erneut bestätigen."
+            self._refresh_dialog()
+            return
+        self.install_requested = True
+        self.shutdown_approved = False
+        if not self.window.close():
+            self.install_requested = False
+            self.shutdown_approved = False
+            self._refresh_dialog()
+
+    def approve_close_for_install(self):
+        """Called only by the actual Studio closeEvent, not by download completion."""
+        blocker = self._work_blocker()
+        if (not self.install_requested or self.staged is None or self.busy or blocker
+                or not startup_check_supported() or not trust_configured()
+                or self.result is None or not self.result.newer or not self.result.signed_assets_present
+                or self.staged.version != self.result.latest_version):
+            self.install_requested = False
+            self.shutdown_approved = False
+            self.error = blocker or "Installer-Start wurde nicht freigegeben."
+            self._refresh_dialog()
+            return False
+        self.shutdown_approved = True
+        if self.dialog:
+            self.dialog.hide()
+        return True
+
+    def close_without_install(self):
+        # Normally closeEvent has already waited via defer_close. If Qt was
+        # quit externally, do not destroy a still-running QThread.
+        if self.busy:
+            worker = self.worker
+            if self.downloading:
+                worker.cancel()
+            worker.wait()
+            if self.downloading:
+                discard_staged(worker.result)
+            self.worker = None
+            self.worker_kind = ""
+            worker.deleteLater()
+        self.install_requested = False
+        self.shutdown_approved = False
+        self.discard_download()
+        if self.dialog:
+            self.dialog.hide()
+
+    def take_approved_update(self):
+        """One-shot handoff consumed only after QApplication.exec() has returned."""
+        if not self.install_requested or not self.shutdown_approved:
+            return None
+        staged, self.staged = self.staged, None
+        self.install_requested = False
+        self.shutdown_approved = False
+        return staged
+
+    def launch_failed(self, staged, message):
+        self.error = message
+        if not discard_staged(staged):
+            self.error += " Temporäre Dateien konnten nicht vollständig entfernt werden."
+        self._refresh_dialog()
 
     def _refresh_notice(self):
         newer = self.result is not None and self.result.newer
@@ -194,11 +482,12 @@ class AppUpdateController(QObject):
             self.window.statusBar().showMessage("App-Updateprüfung nicht möglich. Details unter Hilfe → Nach Updates suchen.", 12000)
 
     def defer_close(self):
-        """Keep Qt worker alive until the read-only request returns; then retry normal close."""
+        """Cancel downloads cooperatively; do not destroy a running Qt worker."""
         if not self.busy:
             return False
         self.closing = True
-        self.window.statusBar().showMessage("Updateprüfung wird beendet; RPTextStudio schließt anschließend.")
-        if self.dialog:
-            self.dialog.refresh()
+        if self.downloading:
+            self.cancel_download()
+        self.window.statusBar().showMessage("Updateprüfung oder Download wird beendet; RPTextStudio schließt anschließend.")
+        self._refresh_dialog()
         return True

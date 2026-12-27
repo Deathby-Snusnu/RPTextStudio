@@ -29,6 +29,8 @@ try:
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
     from app_update_dialog import AppUpdateController
+    from app_update_launch import launch_verified_installer, running_app_mutex
+    from update_trust import UpdateTrustError
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer
@@ -37,7 +39,7 @@ try:
         QFileDialog,QMessageBox,QLabel,QLineEdit,QSplitter,QComboBox,QGroupBox,
         QFormLayout,QStatusBar,QDialog,QDialogButtonBox,QCheckBox,QTextBrowser,QSpinBox, QToolBar)
 except ImportError as exc:
-    print('PySide6 is required. Install with: pip install -r requirements.txt')
+    print('RPTextStudio dependencies are required. Install with: pip install -r requirements.txt')
     raise SystemExit(1) from exc
 
 
@@ -1265,11 +1267,55 @@ class Studio(QMainWindow):
         if self.app_updates.defer_close():
             event.ignore()
             return
-        if self.maybe_save():event.accept()
-        else:event.ignore()
+        if self.app_updates.install_requested:
+            # Update shutdown does not offer a Discard path. Save explicitly
+            # and close the other dialogs before confirming installation again.
+            if self.app_updates.approve_close_for_install():
+                event.accept()
+            else:
+                event.ignore()
+            return
+        if self.maybe_save():
+            self.app_updates.close_without_install()
+            event.accept()
+        else:
+            event.ignore()
+
+
+def run_studio(app, argv):
+    win = None
+    while True:
+        try:
+            # The installer detects other still-running frozen instances via
+            # the same named mutex. Release this instance only after its UI exits.
+            with running_app_mutex():
+                if win is None:
+                    win = Studio()
+                    win.show()
+                    if len(argv) > 1 and Path(argv[1]).is_dir():
+                        win.load(Path(argv[1]))
+                else:
+                    # Launch failed: return to the same saved editor state.
+                    win.show()
+                    win.app_updates.open_dialog(check=False)
+                exit_code = app.exec()
+        except UpdateTrustError as exc:
+            QMessageBox.critical(None, "RPTextStudio", str(exc))
+            return 1
+        staged = win.app_updates.take_approved_update()
+        if staged is None:
+            win.app_updates.close_without_install()
+            return exit_code
+        try:
+            # The event loop is finished and the close event expressly approved.
+            # The launcher revalidates the protected files immediately before
+            # CreateProcess. It does not wait for or claim installation success.
+            launch_verified_installer(staged)
+            return exit_code
+        except UpdateTrustError as exc:
+            win.app_updates.launch_failed(staged, str(exc))
+
 
 if __name__=='__main__':
     app=QApplication(sys.argv)
-    win=Studio();win.show()
-    if len(sys.argv)>1 and Path(sys.argv[1]).is_dir():win.load(Path(sys.argv[1]))
-    sys.exit(app.exec())
+    sys.exit(run_studio(app, sys.argv))

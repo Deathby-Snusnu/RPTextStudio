@@ -15,9 +15,10 @@ bleibt ein separater manueller Schritt. Siehe
 **Hilfe → Nach Updates suchen…** zeigt den letzten stabilen Release,
 Versionshinweise und die Installergröße. Die optionale Startprüfung meldet
 ein verfügbares App-Update in der Statusleiste. Die GitHub-Release-Seite
-öffnet sich nur auf Klick. Download und Installer-Start in der Anwendung
-folgen nach Anbindung des signierten Download-Backends und Provisionierung
-eines vom Release unabhängigen Prüfschlüssels. Siehe
+öffnet sich nur auf Klick. Der signierte Download und der interaktive
+Installer-Start sind angebunden, bleiben jedoch bis zur Provisionierung
+eines vom Release unabhängigen öffentlichen Prüfschlüssels gesperrt.
+Keine automatische Schließung anderer Programme oder ungefragte Installation. Siehe
 [Handbuch](HANDBUCH.md) und [Update-Signatur für Maintainer](UPDATE-SIGNING.md).
 
 ## RPTextStudio 2.6.1: Zentrale KI-Einstellungen
