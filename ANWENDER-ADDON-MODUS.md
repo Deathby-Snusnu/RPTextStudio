@@ -53,7 +53,6 @@ Repositories und `gh auth login`. Die aktuellen HTTP-Abfragen benötigen für
 öffentliche Repositories keine GitHub-CLI; für authentifizierte Zugriffe
 werden `GH_TOKEN` oder `GITHUB_TOKEN` verwendet.
 
-
 ## Updates bei abweichender TOC-Interface-Nummer
 
 Die Versionsprüfung vergleicht Versionsnummern unabhängig von der `## Interface`-Zeile.

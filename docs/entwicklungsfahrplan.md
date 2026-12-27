@@ -10,7 +10,7 @@
 
 Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Zugänglichkeit: User Experience (UX), User Interface (UI), verständliche Arbeitsabläufe und Datensicherheit. RPTextStudio soll sich vom umfangreichen AddOn-Texteditor zu einer umfassenden, charakterzentrierten Rollenspiel-Werkstatt entwickeln.
 
-**Leitprinzipien**
+### Leitprinzipien
 
 - Aufgaben und Charaktere stehen im Vordergrund, nicht Lua-Dateien und interne Textschlüssel.
 - Progressive Disclosure: komplexe Einstellungen erst zeigen, wenn sie benötigt werden.
@@ -51,7 +51,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
-**S01/S02 – App-Updater**
+### S01/S02 – App-Updater
 
 - [ ] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen.
 - [ ] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases standardmäßig ausschließen.
@@ -61,7 +61,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
 - [ ] Fehler, kein Netz, unvollständiger Download und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen.
 
-**S03/S04 – KI-Modellverwaltung**
+### S03/S04 – KI-Modellverwaltung
 
 - [ ] Mit dem verwendeten Key verfügbare Modellkennungen abrufen; Auswahl auf geeignete Modelle für den jeweiligen KI-Arbeitsablauf ausrichten.
 - [ ] Manuelle Modellkennung weiterhin zulassen; nicht verfügbare bzw. abgeschaltete Modellvorgaben verständlich erkennen.
@@ -106,7 +106,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch |
 | S12 | Menüpunkt „Projekt unterstützen“ | Mittel |
 
-**Feedback**
+#### Feedback
 
 - [ ] Hilfe → Fehler melden / Verbesserung vorschlagen bzw. Feedback geben.
 - [ ] Kategorien: Fehlermeldung, Funktionswunsch, UX/UI, allgemeines Feedback.
@@ -116,7 +116,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [ ] Kopier-/Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository.
 - [ ] Niemals Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte unbemerkt übermitteln.
 
-**Projekt unterstützen**
+### Projekt unterstützen
 
 - [ ] Dezenter freiwilliger Link in Hilfe/Über RPTextStudio, ggf. später auf der einfachen Startseite und im GitHub-README.
 - [ ] Optional Amazon-Wunschliste sowie ein vom Entwickler gewählter Unterstützungsdienst (z. B. Ko-fi, Buy Me a Coffee, PayPal oder GitHub Sponsors).
