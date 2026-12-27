@@ -56,7 +56,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [ ] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen.
 - [ ] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases standardmäßig ausschließen.
 - [ ] Installierte und verfügbare Version, Release Notes und Downloadgröße anzeigen.
-- [ ] Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Versions- und SHA256-Prüfung vor dem Start. Wo verfügbar zusätzliche Signatur-/Herkunftsprüfung vorsehen.
+- Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Version und SHA256 prüfen und eine verpflichtende Vertrauensprüfung der Herkunft (z. B. eingebetteter Signaturschlüssel oder gültige Codesignatur) vor dem Start durchführen. Ein Hash aus derselben Release-Quelle genügt nicht.
 - [ ] Vor Installation ausdrückliche Zustimmung; ungespeicherte Arbeitsstände sichern bzw. auflösen und RPTextStudio kontrolliert beenden.
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
 - [ ] Fehler, kein Netz, unvollständiger Download und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen.
