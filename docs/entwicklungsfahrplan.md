@@ -33,7 +33,7 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 | Ziel | Schwerpunkt | Status |
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
-| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01/S02a gemergt, S02b in Arbeit |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01/S02a/S02b gemergt; öffentlicher Prüfschlüssel hinterlegt, Release offen |
 | 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
@@ -47,7 +47,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
-| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a gemergt, S02b GUI/Start implementiert (PR/Abnahme offen) |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
@@ -57,8 +57,9 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [x] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases ausschließen (S01).
 - [x] Installierte und letzte stabile Version, Release Notes und Downloadgröße des passenden Installers anzeigen; Browser-Verweis (S01).
 - [ ] Windows-/GUI-Abnahme der S01-Updateprüfung.
-- [x] S02a: Download-Backend mit unabhängiger Ed25519-Signatur eines Manifests, fester Vertrauenswurzel, frischer Release-/Commit-Abfrage und SHA-256-Verifikation (unveröffentlicht; ohne provisionierten Prüfschlüssel gesperrt).
-- [ ] Produktions-Prüfschlüssel durch Maintainer lokal erzeugen, nur öffentlichen Schlüssel im Quellcode hinterlegen und künftige CI-Release-Pakete separat signieren. Siehe [UPDATE-SIGNING.md](../UPDATE-SIGNING.md).
+- [x] S02a: Download-Backend mit unabhängiger Ed25519-Signatur eines Manifests, fester Vertrauenswurzel, frischer Release-/Commit-Abfrage und SHA-256-Verifikation (unveröffentlicht; ohne provisionierten Prüfschlüssel grundsätzlich gesperrt).
+- [x] Produktions-Prüfschlüssel durch Maintainer lokal erzeugen und nur öffentlichen Schlüssel im Quellcode hinterlegen.
+- [ ] Künftige CI-Release-Pakete separat mit dem lokal verwahrten privaten Schlüssel signieren. Siehe [UPDATE-SIGNING.md](../UPDATE-SIGNING.md).
 - [x] S02b: Download in der App anbieten; Herkunftsprüfung, erneute Hash-/Signaturprüfung unter Windows-Dateisperren unmittelbar vor dem interaktiven Installer-Start (unveröffentlicht). Ein Hash aus derselben Release-Quelle genügt nicht.
 - [x] Vor Installer-Start ausdrückliche Zustimmung, Sperre bei ungespeicherten Arbeitsständen und offenen Bearbeitungsdialogen, kontrolliertes UI-Ende; keine erzwungene Schließung anderer Programme (S02b).
 - [ ] Native Windows-CI, tatsächlicher signierter Release und praktische Abnahme des vollständigen S02b-Updatewegs.
@@ -256,7 +257,7 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 - Konkreter Umfang von 2.6.2 gegenüber möglichen weiteren 2.6.x-Releases.
 - Welche UX-Prototypen zuerst getestet werden und ob Qt Quick/QML einen Mehrwert bietet.
 - Gewünschter Unterstützungsanbieter und tatsächliche URLs, einschließlich optionaler Amazon-Wunschliste.
-- Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Produktionsschlüssel, praktische S02b-Abnahme, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
+- Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Öffentlicher Produktions-Prüfschlüssel hinterlegt; praktische S02b-Abnahme, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
-**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** signierter Download und kontrollierter Installer-Start implementiert, noch unveröffentlicht. Produktionsschlüssel, Windows-CI und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
+**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt, signierter Download und kontrollierter Installer-Start noch unveröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. Windows-CI, erster signierter Release und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.

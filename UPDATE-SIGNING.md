@@ -1,9 +1,10 @@
 # App-Updates: unabhängige Release-Signatur (S02a/S02b)
 
 **Status:** Signatur- und Downloadprüfung sowie kontrollierter interaktiver
-Installer-Start implementiert (unveröffentlicht). Noch kein öffentlicher
-Produktions-Prüfschlüssel; Download und Start bleiben gesperrt. Native
-Windows-Prüfungen im CI und praktische Upgrade-Abnahme erforderlich.
+Installer-Start implementiert (unveröffentlicht). Der öffentliche
+Produktions-Prüfschlüssel ist im Quellcode hinterlegt; der private Schlüssel
+bleibt beim Maintainer. Ein erster signierter Release, native Windows-Prüfungen
+im CI und die praktische Upgrade-Abnahme stehen noch aus.
 
 ## Warum zwei zusätzliche Dateien?
 
@@ -62,9 +63,9 @@ Kleinbuchstaben-Hexzeichen aus. Nur diesen öffentlichen Wert in
 TRUSTED_PUBLIC_KEYS_HEX: tuple[str, ...] = ("HIER_DEN_64_STELLIGEN_OEFFENTLICHEN_HEXWERT_EINTRAGEN",)
 ```
 
-Der Platzhalter ist absichtlich kein gültiger Schlüssel. Es wird kein
-Produktionsschlüssel im Repository mitgeliefert und keiner automatisch
-generiert. Der Schlüssel in einer veröffentlichten App ist eine
+Der Platzhalter ist absichtlich kein gültiger Schlüssel. Der öffentliche Produktions-Prüfschlüssel ist in `trusted_update_keys.py`
+hinterlegt. Ein privater Produktionsschlüssel wird niemals im Repository
+mitgeliefert oder automatisch erzeugt. Der Schlüssel in einer veröffentlichten App ist eine
 Vertrauenswurzel; Änderungen müssen genauso sorgfältig geprüft werden wie
 ausführbarer Code.
 

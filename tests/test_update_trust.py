@@ -42,7 +42,7 @@ class TrustTests(unittest.TestCase):
     def test_missing_trust_root_rejects_all(self):
         with self.assertRaises(UpdateTrustError):
             self.verify(keys_hex=())
-        # The repository intentionally ships no production public key yet.
+        # Simulate a build without a configured production public key.
         from unittest.mock import patch
         with patch("update_trust.TRUSTED_PUBLIC_KEYS_HEX", ()):
             self.assertFalse(trust_configured())
