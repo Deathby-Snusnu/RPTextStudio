@@ -28,6 +28,7 @@ try:
     from music_manager_dialog import MusicManagerDialog
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
+    from app_update_dialog import AppUpdateController
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer
@@ -71,6 +72,7 @@ class Studio(QMainWindow):
         self.links_dirty=False
         self.link_mode=False
         self.setup()
+        self.app_updates = AppUpdateController(self, self.app_update_action)
 
     def setup(self):
         center=QWidget();self.setCentralWidget(center)
@@ -220,6 +222,7 @@ class Studio(QMainWindow):
         add(help_menu,'Arbeitsassistent…',self.open_workspace_wizard,'F2')
         add(help_menu,'Einfacher Assistent…',self.open_workflow_wizard)
         add(help_menu,'Bedienungsanleitung',self.show_help,'F1')
+        self.app_update_action = add(help_menu,'Nach Updates suchen…',self.open_app_updates)
         add(help_menu,'Über RP Text Studio',self.show_about)
 
         toolbar=QToolBar('Standard',self)
@@ -228,6 +231,9 @@ class Studio(QMainWindow):
         self.addToolBar(toolbar)
         for label in ('Projekt öffnen…','Änderungen speichern','Text hinzufügen','Projekt prüfen','Mit OpenAI übersetzen…'):
             toolbar.addAction(actions[label])
+
+    def open_app_updates(self):
+        self.app_updates.open_dialog()
 
     def open_ai_settings(self):
         from ai_provider_settings_dialog import ProviderSettingsDialog
@@ -1256,6 +1262,9 @@ class Studio(QMainWindow):
         else:QMessageBox.information(self,'Prüfbericht',f'{n} Textpools geprüft. Keine Auffälligkeiten.')
 
     def closeEvent(self,event):
+        if self.app_updates.defer_close():
+            event.ignore()
+            return
         if self.maybe_save():event.accept()
         else:event.ignore()
 

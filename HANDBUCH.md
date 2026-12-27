@@ -1,5 +1,31 @@
 # Handbuch
 
+## App-Updates (unveröffentlichter Entwicklungsstand)
+
+Unter **Hilfe → Nach Updates suchen…** zeigt RPTextStudio die eigene
+installierte Version, den letzten veröffentlichten stabilen GitHub-Release,
+die Versionshinweise und, sofern vorhanden, die Größe des passenden
+Windows-Installers. Dies ist unabhängig von den AddOn-Updates.
+
+- Ein verfügbares App-Update erscheint als anklickbarer Hinweis in der
+  Statusleiste und im Hilfe-Menü. Die Prüfung läuft im Hintergrund.
+- In der gebauten Windows-App ist die Startprüfung standardmäßig aktiv;
+  im Update-Dialog kann sie dauerhaft deaktiviert oder wieder aktiviert
+  werden. Im Quellcodebetrieb ist nur die manuelle Prüfung verfügbar.
+- Entwürfe, Vorabversionen und Downgrades werden nicht als Updates angeboten.
+  Netzwerk- und GitHub-Fehler werden nicht als „aktuell“ gewertet.
+  Die gemeinsame GitHub-API-Cache-Laufzeit beträgt bis zu 30 Minuten.
+- **Release im Browser öffnen** öffnet die feste offizielle GitHub-Adresse
+  nach ausdrücklichem Klick. Versionshinweise werden als Klartext dargestellt.
+- Diese erste Stufe lädt und startet keinen Installer. Der automatische
+  Installer-Start bleibt bis zur unabhängigen Herkunftsprüfung gesperrt:
+  eine Prüfsumme aus derselben Release-Quelle allein ist nicht ausreichend.
+
+Es werden keine Charakterprofile, WoW-Dateien, Projekttexte oder KI-Daten
+übertragen oder verändert. Die vorhandene Speichern-/Abbruch-Abfrage beim
+Beenden bleibt erhalten; ein bereits laufender Updatecheck wird abgewartet.
+
+
 ## Zentrale KI-Einstellungen ab 2.6.1
 
 1. Im Hauptfenster **Übersetzungen → KI-Einstellungen…** öffnen; dieselbe
