@@ -33,7 +33,7 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 | Ziel | Schwerpunkt | Status |
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
-| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01 in Arbeit |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01 gemergt, S02a in Arbeit |
 | 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
@@ -46,8 +46,8 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
-| S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – erster PR, Windows-Abnahme offen |
-| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch |
+| S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a Signatur-/Download-Backend, S02b GUI/Start offen |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
@@ -57,11 +57,13 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [x] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases ausschließen (S01).
 - [x] Installierte und letzte stabile Version, Release Notes und Downloadgröße des passenden Installers anzeigen; Browser-Verweis (S01).
 - [ ] Windows-/GUI-Abnahme der S01-Updateprüfung.
-- [ ] Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Version und SHA256 prüfen und eine verpflichtende Vertrauensprüfung der Herkunft (z. B. eingebetteter Signaturschlüssel oder gültige Codesignatur) vor dem Start durchführen. Ein Hash aus derselben Release-Quelle genügt nicht.
+- [x] S02a: Download-Backend mit unabhängiger Ed25519-Signatur eines Manifests, fester Vertrauenswurzel, frischer Release-/Commit-Abfrage und SHA-256-Verifikation (unveröffentlicht; ohne provisionierten Prüfschlüssel gesperrt).
+- [ ] Produktions-Prüfschlüssel durch Maintainer lokal erzeugen, nur öffentlichen Schlüssel im Quellcode hinterlegen und künftige CI-Release-Pakete separat signieren. Siehe [UPDATE-SIGNING.md](../UPDATE-SIGNING.md).
+- [ ] S02b: Download in der App anbieten; Herkunftsprüfung, erneute Hash-/Signaturprüfung unmittelbar vor Start und kontrollierte Installation. Ein Hash aus derselben Release-Quelle genügt nicht.
 - [ ] Vor Installation ausdrückliche Zustimmung; ungespeicherte Arbeitsstände sichern bzw. auflösen und RPTextStudio kontrolliert beenden.
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
 - [x] Fehler der Updateprüfung, kein Netz und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen (S01).
-- [ ] Unvollständigen oder manipulierten Download sicher behandeln (S02).
+- [x] Unvollständigen oder manipulierten Download im Backend ablehnen; Abbruch-/Bereinigungs- und Revalidierungstests (S02a).
 
 ### S03/S04 – KI-Modellverwaltung
 
@@ -253,7 +255,7 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 - Konkreter Umfang von 2.6.2 gegenüber möglichen weiteren 2.6.x-Releases.
 - Welche UX-Prototypen zuerst getestet werden und ob Qt Quick/QML einen Mehrwert bietet.
 - Gewünschter Unterstützungsanbieter und tatsächliche URLs, einschließlich optionaler Amazon-Wunschliste.
-- Konkretes Verfahren für vertrauenswürdige Installer-Herkunft bzw. eine mögliche Codesignatur und Upgrade-Wiederherstellung.
+- Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Produktionsschlüssel, S02b-Anbindung, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
-**Erstes Umsetzungspaket S01:** App-Updateprüfung. S02 bleibt ausdrücklich offen, bis Download, unabhängiger Herkunftsnachweis und kontrollierter Installer-Start sicher umgesetzt und praktisch abgenommen sind. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
+**S01:** PR #82 gemergt, CI bestanden. **S02a:** Signatur-/Download-Backend unveröffentlicht; Produktionsschlüssel und S02b (GUI, kontrollierter Installer-Start) bleiben ausdrücklich offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.

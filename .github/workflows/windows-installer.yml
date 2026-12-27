@@ -96,6 +96,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Update dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_app_update_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "App update dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_update_trust.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Update manifest trust tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_sign_update.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Offline signing tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_app_update_download.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Verified update download tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_github_request_manager.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Fresh anonymous GitHub request tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character SavedVariables test failed" }
           .\.venv\Scripts\python.exe -c "from character_texts_dialog import CharacterTextsDialog"

@@ -18,8 +18,10 @@ Windows-Installers. Dies ist unabhängig von den AddOn-Updates.
 - **Release im Browser öffnen** öffnet die feste offizielle GitHub-Adresse
   nach ausdrücklichem Klick. Versionshinweise werden als Klartext dargestellt.
 - Diese erste Stufe lädt und startet keinen Installer. Der automatische
-  Installer-Start bleibt bis zur unabhängigen Herkunftsprüfung gesperrt:
-  eine Prüfsumme aus derselben Release-Quelle allein ist nicht ausreichend.
+  Installer-Start bleibt gesperrt: Das Backend für unabhängig signierte
+  Update-Manifeste ist implementiert, aber der echte öffentliche Prüfschlüssel
+  und die Anbindung an den Dialog fehlen noch. Eine Prüfsumme aus derselben
+  Release-Quelle allein ist nicht ausreichend.
 
 Es werden keine Charakterprofile, WoW-Dateien, Projekttexte oder KI-Daten
 übertragen oder verändert. Die vorhandene Speichern-/Abbruch-Abfrage beim
