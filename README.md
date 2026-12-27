@@ -10,6 +10,14 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+### App-Updateprüfung (unveröffentlicht)
+
+**Hilfe → Nach Updates suchen…** zeigt den letzten stabilen Release,
+Versionshinweise und die Installergröße. Die optionale Startprüfung meldet
+ein verfügbares App-Update in der Statusleiste. Die GitHub-Release-Seite
+öffnet sich nur auf Klick. Download und Installer-Start in der Anwendung
+folgen erst mit einer unabhängigen Herkunftsprüfung. Siehe [Handbuch](HANDBUCH.md).
+
 ## RPTextStudio 2.6.1: Zentrale KI-Einstellungen
 
 Unter **Übersetzungen → KI-Einstellungen…**, in **Persönliche RP-Texte…**

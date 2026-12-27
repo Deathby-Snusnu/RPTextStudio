@@ -3,6 +3,17 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
+## Unveröffentlicht
+
+- App-Updateprüfung über Hilfe mit optionaler Startprüfung in der gebauten
+  Windows-App, nicht blockierender Abfrage und anklickbarem Statushinweis.
+  Ausschließlich veröffentlichte stabile GitHub-Releases, numerischer
+  Versionsvergleich, Versionshinweise, passende Installergröße und
+  expliziter Browser-Verweis; gemeinsamer API-Cache und Rate-Limits.
+- Keine automatische Installer-Ausführung: unabhängige Herkunftsprüfung
+  bleibt Voraussetzung für die nächste Updater-Stufe. Fachliche und
+  Qt-Regressionstests ergänzt; keine Änderung an Release-Version oder WoW-Daten.
+
 ## 2.6.1 – Zentrale KI-Einstellungen (Release-Vorbereitung)
 
 - Einmalige, charakter- und AddOn-unabhängige API-Key-Verwaltung in allen fünf

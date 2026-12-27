@@ -61,6 +61,9 @@ jobs:
       - name: Test release package guards
         shell: pwsh
         run: python -m unittest discover -s tests -p test_release_package.py -v
+      - name: Test app release checks
+        shell: pwsh
+        run: python -m unittest discover -s tests -p test_app_updates.py -v
       - name: Prepare build tools
         shell: pwsh
         run: |
@@ -91,6 +94,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Update manager import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_batch_update_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Update dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_app_update_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "App update dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_texts.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character SavedVariables test failed" }
           .\.venv\Scripts\python.exe -c "from character_texts_dialog import CharacterTextsDialog"

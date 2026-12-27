@@ -50,8 +50,11 @@ Version oder erfolgreiche Windows-Abnahme wird dadurch nicht belegt.
 ## Einschränkungen
 
 Die Paketierung und alle Upgrade- und Uninstall-Szenarien müssen vor einem
-Release auf Windows getestet werden. Der Installer bringt keine automatische
-Aktualisierung aus GitHub mit. Eine Code-Signatur ist nicht enthalten;
+Release auf Windows getestet werden. Im unveröffentlichten Entwicklungsstand
+ist eine App-Updateprüfung mit Release-Anzeige und Browser-Verweis enthalten;
+ein programmgesteuerter Download oder Start des Installers ist noch nicht
+implementiert. Dafür ist eine unabhängige Herkunftsprüfung erforderlich,
+nicht nur die Prüfsumme aus dem Release selbst. Eine Code-Signatur ist nicht enthalten;
 Windows SmartScreen kann bei nicht signierten Downloads warnen.
 
 ## Automatischer Windows-Build

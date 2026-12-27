@@ -2,7 +2,7 @@
 
 **Stand:** 27. Dezember 2026  
 **Ausgangsversion:** 2.6.1 (veröffentlicht)  
-**Planungsstatus:** Konsolidierte Ideensammlung; noch kein verbindlicher Release-Umfang.
+**Planungsstatus:** Umsetzung begonnen; Zielversionen und übriger Release-Umfang bleiben vorläufig.
 
 ## 1. Vision und Leitmotiv
 
@@ -26,14 +26,14 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 - Der praktische OpenAI-Test mit Grimnir Fassbart war nach Wechsel von gpt-5-mini auf gpt-6.1-terra erfolgreich: vier Einzeltexte und eine Sammlung mit 510 validierten Vorschlägen in elf Anfragen wurden erzeugt; die Sammlung wurde exportiert.
 - Ein zwischenzeitlich geänderter SavedVariables-Stand blockierte die direkte Übernahme wie vorgesehen. Der sichere Wiederimport ist möglich; innerhalb der Werkstatt fehlt eine komfortable Aktualisierungsfunktion.
 - Die dauerhaft gespeicherte API-Key-Verwendung nach einem vollständigen Programmneustart ist noch nicht ausdrücklich als praktisch abgenommen bestätigt.
-- Die auf dieser Liste stehenden Erweiterungen sind vorgemerkt. Sie werden nicht als implementiert, getestet oder veröffentlicht ausgewiesen.
+- Noch offene Erweiterungen sind vorgemerkt; implementierte Schritte werden ausdrücklich als unveröffentlicht bzw. abnahmebedürftig gekennzeichnet.
 
 ## 3. Roadmap auf einen Blick
 
 | Ziel | Schwerpunkt | Status |
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
-| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | Vorgemerkt |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01 in Arbeit |
 | 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
@@ -46,20 +46,22 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
-| S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch |
+| S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – erster PR, Windows-Abnahme offen |
 | S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
 ### S01/S02 – App-Updater
 
-- [ ] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen.
-- [ ] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases standardmäßig ausschließen.
-- [ ] Installierte und verfügbare Version, Release Notes und Downloadgröße anzeigen.
-- Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Version und SHA256 prüfen und eine verpflichtende Vertrauensprüfung der Herkunft (z. B. eingebetteter Signaturschlüssel oder gültige Codesignatur) vor dem Start durchführen. Ein Hash aus derselben Release-Quelle genügt nicht.
+- [x] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen (S01, unveröffentlicht).
+- [x] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases ausschließen (S01).
+- [x] Installierte und letzte stabile Version, Release Notes und Downloadgröße des passenden Installers anzeigen; Browser-Verweis (S01).
+- [ ] Windows-/GUI-Abnahme der S01-Updateprüfung.
+- [ ] Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Version und SHA256 prüfen und eine verpflichtende Vertrauensprüfung der Herkunft (z. B. eingebetteter Signaturschlüssel oder gültige Codesignatur) vor dem Start durchführen. Ein Hash aus derselben Release-Quelle genügt nicht.
 - [ ] Vor Installation ausdrückliche Zustimmung; ungespeicherte Arbeitsstände sichern bzw. auflösen und RPTextStudio kontrolliert beenden.
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
-- [ ] Fehler, kein Netz, unvollständiger Download und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen.
+- [x] Fehler der Updateprüfung, kein Netz und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen (S01).
+- [ ] Unvollständigen oder manipulierten Download sicher behandeln (S02).
 
 ### S03/S04 – KI-Modellverwaltung
 
@@ -105,6 +107,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | --- | --- | --- |
 | S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch |
 | S12 | Menüpunkt „Projekt unterstützen“ | Mittel |
+| S13 | Zentraler Status- und Diagnosebereich | Hoch |
 
 #### Feedback
 
@@ -115,6 +118,13 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [ ] GitHub-Issue-Vorlagen nutzen und vorausgefüllten Entwurf im Standardbrowser öffnen; der Benutzer prüft und veröffentlicht selbst. Kein zusätzlicher GitHub-Key in RPTextStudio erforderlich.
 - [ ] Kopier-/Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository.
 - [ ] Niemals Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte unbemerkt übermitteln.
+
+#### Zentraler Status- und Diagnosebereich
+
+- [ ] Verständliche Übersicht über WoW-Installation und Prozessstatus,
+  AddOn-Stand, App-Updates und KI-Anbieter/Modellzugriff.
+- [ ] Explizite Tests und bereinigte kopierbare Diagnose; keine ungefragten
+  kostenpflichtigen KI-Anfragen oder Übermittlung vertraulicher Daten.
 
 ### Projekt unterstützen
 
@@ -198,6 +208,13 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 - [ ] Hell-/Dunkelmodus, skalierbare Schrift, ausreichend kontrastreiche Zustände, verständliche Tooltips, Tastaturbedienung, Screenreader-taugliche Beschriftungen; Fenstergrößen und Ansichten merken.
 - [ ] Benutzeraufgaben mit wenigen Schritten erledigen, ohne die sicherheitsrelevanten Prüfungen wegzulassen.
 
+### Änderungshistorie und Wiederherstellung persönlicher Textsammlungen
+
+- [ ] Lokale nachvollziehbare Historie für persönliche Texte und Sammlungen
+  mit Datum, betroffenen Pools und verständlichem Vorher/Nachher-Vergleich.
+- [ ] Gezielte Wiederherstellung bzw. Rückgängig-Funktion mit Vorschau,
+  bestehender Konflikt-/WoW-Prozessprüfung und Sicherung vor jeder Übernahme.
+
 ## 7. Spätere kreative Erweiterungen
 
 - [ ] Charaktertagebuch: wichtige Erlebnisse, Abenteuer, Begegnungen, Begleiterwechsel und persönliche Erinnerungen festhalten.
@@ -208,6 +225,7 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 
 ## 8. Qualitäts- und Sicherheitsanforderungen (für alle Phasen)
 
+- [ ] UX als Akzeptanzkriterium für jedes Arbeitspaket: klare Bezeichnungen, auffindbare Aktionen, verständliche Fehler, wenige unnötige Schritte und brauchbare Zustände auch bei Abbruch.
 - [ ] Regressionstests für bestehende Editorfunktionen und installierte AddOns; vollständiger Expertenmodus bleibt nutzbar.
 - [ ] Unabhängigkeit lokaler Charaktere über Installation, Account, Realm und Charakter; keine hart codierten RP-Namen.
 - [ ] Bestehende WoW-Prozessprüfung, SavedVariables-Snapshot-Prüfung, Sicherungen und atomare Schreibvorgänge erhalten.
@@ -218,9 +236,9 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 - [ ] Windows-Installer und Upgrade praktisch prüfen; echte Windows-/WoW-/KI-Tests klar von simulierten Tests unterscheiden.
 - [ ] Dokumentation, Changelog, Installer-Version, Tests und Release-Assets je Änderungspaket aktuell halten.
 
-## 9. Empfohlene Umsetzungsreihenfolge (noch nicht gestartet)
+## 9. Empfohlene Umsetzungsreihenfolge
 
-1. **Ideen weiter sammeln** und Entscheidungen zu Prioritäten, Umfang und Unterstützungslinks später treffen.
+1. **Ideen weiter sammeln** und Entscheidungen zu Prioritäten, Umfang und Unterstützungslinks fortschreiben (laufend).
 2. **P0: Basis und kurze Fehlerbehebung.** OpenAI-Modellwahl/Fehlerdiagnose, App-Updateprüfung und sicherer Installer-Start, Feedback und Unterstützung. Unabhängige kleinere PRs bzw. Releases bevorzugen.
 3. **P1: Arbeitsstandsicherheit und Beziehungen.** Wiederherstellbare KI-Entwürfe, Abgleich geänderter SavedVariables, dauerhafte Kontakte und begrenzte aktive Auswahl.
 4. **P2: Charakterzentrierte Verwaltung.** Gemeinsame Komponenten, integrierte persönliche Texte, Inventur, Vergleich, Übersetzungen und Im-/Export.
@@ -238,4 +256,4 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 - Konkretes Verfahren für vertrauenswürdige Installer-Herkunft bzw. eine mögliche Codesignatur und Upgrade-Wiederherstellung.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
-**Derzeit keine Implementierung und keine neuen GitHub-Issues/PRs.** Dieser Fahrplan ist eine Planungsgrundlage, die bei weiteren Vorschlägen fortgeschrieben werden kann.
+**Erstes Umsetzungspaket S01:** App-Updateprüfung. S02 bleibt ausdrücklich offen, bis Download, unabhängiger Herkunftsnachweis und kontrollierter Installer-Start sicher umgesetzt und praktisch abgenommen sind. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
