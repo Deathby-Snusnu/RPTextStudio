@@ -2,6 +2,9 @@
 from pathlib import Path
 import hashlib
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -71,7 +74,8 @@ class SigningTests(unittest.TestCase):
     def test_checkout_must_match_and_be_clean(self):
         from unittest.mock import patch
         from types import SimpleNamespace
-        for head, dirty, ok in ((COMMIT, "", True), ("b" * 40, "", False), (COMMIT, " M main.py", False)):
+        for head, dirty, ok in ((COMMIT, "", True), ("b" * 40, "", False),
+                                (COMMIT, " M main.py", False), (COMMIT, "?? cryptography/__init__.py", False)):
             with self.subTest(head=head, dirty=dirty), patch("sign_update.subprocess.run", side_effect=[
                     SimpleNamespace(stdout=head + "\n"), SimpleNamespace(stdout=dirty)]):
                 if ok:
@@ -79,6 +83,60 @@ class SigningTests(unittest.TestCase):
                 else:
                     with self.assertRaises(UpdateTrustError):
                         check_signing_checkout(COMMIT)
+
+    @unittest.skipUnless(shutil.which("git"), "git is required")
+    def test_cli_checks_checkout_before_importing_untracked_code(self):
+        repo = self.root / "checkout"
+        repo.mkdir()
+        for path in SOURCE_ROOT.glob("*.py"):
+            shutil.copy2(path, repo / path.name)
+        shutil.copy2(SOURCE_ROOT / ".gitignore", repo / ".gitignore")
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), *args], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+
+        git("init")
+        git("add", "*.py", ".gitignore")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "commit", "-m", "test checkout")
+        commit = git("rev-parse", "HEAD")
+        marker = self.root / "imported"
+        fake = repo / "cryptography"
+        fake.mkdir()
+        (fake / "__init__.py").write_text(f"open({str(marker)!r}, 'w').close()\n")
+        command = [sys.executable, "-I", str(repo / "sign_update.py"), "sign",
+                   "--private-key", str(self.root / "key"), "--package", str(self.package),
+                   "--output", str(self.output), "--version", APP_VERSION, "--commit", commit]
+
+        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sauberen Checkout", result.stderr)
+        self.assertFalse(marker.exists())
+
+        shutil.rmtree(fake)
+        with (repo / "release_package.py").open("a") as stream:
+            stream.write(f"\nopen({str(marker)!r}, 'w').close()\n")
+        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sauberen Checkout", result.stderr)
+        self.assertFalse(marker.exists())
+        git("checkout", "--", "release_package.py")
+
+        fake.mkdir()
+        (fake / "__init__.py").write_text(f"open({str(marker)!r}, 'w').close()\n")
+        (repo / ".git" / "info" / "exclude").write_text("cryptography/\n")
+        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("sauberen Checkout", result.stderr)
+        self.assertIn("Abgebrochen:", result.stderr)
+        self.assertFalse(marker.exists())
+
+        result = subprocess.run([sys.executable, str(repo / "sign_update.py"), "sign"],
+                                capture_output=True, text=True, cwd=repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Option -I", result.stderr)
+        self.assertFalse(marker.exists())
 
     def test_wrong_commit_rejected(self):
         with self.assertRaises(ValueError):

@@ -1,25 +1,68 @@
 """Maintainer-only offline signing. Never publishes a release or uploads a key."""
 from __future__ import annotations
 
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    print("Abgebrochen: Das Signierwerkzeug mit Python-Option -I starten.", file=sys.stderr)
+    raise SystemExit(1)
+
 import argparse
 import getpass
 import os
 from pathlib import Path
-import sys
 import subprocess
 import warnings
 
+SOURCE_ROOT = Path(__file__).resolve().parent
+
+
+def _arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    generate = sub.add_parser("generate-key")
+    generate.add_argument("--private-key", type=Path, required=True)
+    sign = sub.add_parser("sign")
+    sign.add_argument("--private-key", type=Path, required=True)
+    sign.add_argument("--package", type=Path, required=True)
+    sign.add_argument("--output", type=Path, required=True)
+    sign.add_argument("--version", required=True)
+    sign.add_argument("--commit", required=True)
+    return parser.parse_args()
+
+
+def _checkout_error(commit: str) -> str | None:
+    try:
+        head = subprocess.run(["git", "-C", str(SOURCE_ROOT), "rev-parse", "HEAD"],
+                              check=True, capture_output=True, text=True, timeout=15).stdout.strip()
+        status = subprocess.run(["git", "-C", str(SOURCE_ROOT), "status", "--porcelain", "--untracked-files=all"],
+                                check=True, capture_output=True, text=True, timeout=15).stdout
+        if head != commit or status.strip():
+            return "Zum Signieren einen sauberen Checkout des genauen Release-Commits verwenden."
+    except (OSError, subprocess.SubprocessError):
+        return "Git-Checkout des Release-Commits konnte nicht überprüft werden."
+    return None
+
+
+if __name__ == "__main__":
+    _cli_args = _arguments()
+    if _cli_args.action == "sign":
+        _error = _checkout_error(_cli_args.commit)
+        if _error:
+            print(f"Abgebrochen: {_error}", file=sys.stderr)
+            raise SystemExit(1)
+
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(SOURCE_ROOT))
 
 from release_package import verify_package
 from trusted_update_keys import TRUSTED_PUBLIC_KEYS_HEX
 from update_trust import (InstallerManifest, MANIFEST_NAME, SIGNATURE_NAME,
                           UpdateTrustError, check_directory, installer_digest, installer_name,
                           manifest_bytes, read_regular, verify_manifest)
-
-SOURCE_ROOT = Path(__file__).resolve().parent
-
 
 def _private_path(path: Path) -> Path:
     # Private keys must stay outside the source tree, even when using a linked path.
@@ -113,15 +156,9 @@ def sign_package(package: Path, output: Path, version: str, commit: str,
 
 
 def check_signing_checkout(commit: str) -> None:
-    try:
-        head = subprocess.run(["git", "-C", str(SOURCE_ROOT), "rev-parse", "HEAD"],
-                              check=True, capture_output=True, text=True, timeout=15).stdout.strip()
-        status = subprocess.run(["git", "-C", str(SOURCE_ROOT), "status", "--porcelain", "--untracked-files=no"],
-                                check=True, capture_output=True, text=True, timeout=15).stdout
-        if head != commit or status.strip():
-            raise UpdateTrustError("Zum Signieren einen sauberen Checkout des genauen Release-Commits verwenden.")
-    except (OSError, subprocess.SubprocessError):
-        raise UpdateTrustError("Git-Checkout des Release-Commits konnte nicht überprüft werden.") from None
+    error = _checkout_error(commit)
+    if error:
+        raise UpdateTrustError(error)
 
 
 def _password(prompt: str) -> bytes:
@@ -131,18 +168,9 @@ def _password(prompt: str) -> bytes:
         return getpass.getpass(prompt).encode("utf-8")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="action", required=True)
-    generate = sub.add_parser("generate-key")
-    generate.add_argument("--private-key", type=Path, required=True)
-    sign = sub.add_parser("sign")
-    sign.add_argument("--private-key", type=Path, required=True)
-    sign.add_argument("--package", type=Path, required=True)
-    sign.add_argument("--output", type=Path, required=True)
-    sign.add_argument("--version", required=True)
-    sign.add_argument("--commit", required=True)
-    args = parser.parse_args()
+def main(args=None) -> int:
+    if args is None:
+        args = _arguments()
     try:
         if args.action == "sign":
             check_signing_checkout(args.commit)
@@ -169,4 +197,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(_cli_args))

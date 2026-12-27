@@ -40,7 +40,7 @@ Umgebung (oder einer entsprechend unterstützten Python-Version):
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\RPTextStudioSigning"
-.\.venv\Scripts\python.exe sign_update.py generate-key --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem"
+.\.venv\Scripts\python.exe -I sign_update.py generate-key --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem"
 ```
 
 Die Passphrase wird verdeckt eingegeben und muss bestätigt werden. Der
@@ -73,14 +73,16 @@ ausführbarer Code.
    prüfen. Genau das dort erzeugte Drei-Dateien-Paket in einen separaten
    lokalen Ordner entpacken; keinen beliebigen Installer signieren.
 2. Einen sauberen Git-Checkout des **exakten** Release-Commits verwenden, der
-   bereits den öffentlichen Schlüssel enthält. Der Signaturbefehl prüft
-   diesen Checkout und die vorhandene Paketvalidierung (Version, Commit,
-   Dateinamen, SHA-256).
+   bereits den öffentlichen Schlüssel enthält und keine nicht ignorierten,
+   unversionierten Dateien enthält. Der Signaturbefehl prüft diesen Checkout vor den
+   Projektimporten und die vorhandene Paketvalidierung (Version, Commit,
+   Dateinamen, SHA-256). Die Python-Option `-I` ist für beide Befehle
+   erforderlich und verhindert Importe aus der Arbeitskopie beim Start.
 3. Für einen zukünftigen Release beispielsweise (Versionsnummer und Commit
    durch die tatsächlichen Werte ersetzen; Ausgabeverzeichnis muss neu sein):
 
 ```powershell
-.\.venv\Scripts\python.exe sign_update.py sign `
+.\.venv\Scripts\python.exe -I sign_update.py sign `
   --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem" `
   --package "$env:USERPROFILE\Downloads\RPTextStudio-Setup-2.6.2" `
   --output "$env:USERPROFILE\Downloads\RPTextStudio-2.6.2-signature" `
