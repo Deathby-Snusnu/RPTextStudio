@@ -1,0 +1,241 @@
+# RPTextStudio – Entwicklungsfahrplan und Ideensammlung
+
+**Stand:** 27. Dezember 2026  
+**Ausgangsversion:** 2.6.1 (veröffentlicht)  
+**Planungsstatus:** Konsolidierte Ideensammlung; noch kein verbindlicher Release-Umfang.
+
+## 1. Vision und Leitmotiv
+
+> RPTextStudio soll für Einsteiger einfach, für erfahrene Anwender mächtig und für alle intuitiv bedienbar sein.
+
+Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Zugänglichkeit: User Experience (UX), User Interface (UI), verständliche Arbeitsabläufe und Datensicherheit. RPTextStudio soll sich vom umfangreichen AddOn-Texteditor zu einer umfassenden, charakterzentrierten Rollenspiel-Werkstatt entwickeln.
+
+**Leitprinzipien**
+
+- Aufgaben und Charaktere stehen im Vordergrund, nicht Lua-Dateien und interne Textschlüssel.
+- Progressive Disclosure: komplexe Einstellungen erst zeigen, wenn sie benötigt werden.
+- Einfache Auffindbarkeit, konsistente Begriffe, wenige Klicks, verständliche Rückmeldungen.
+- Kein Funktionsverlust im bisherigen Expertenmodus.
+- Eine Anwendung, gemeinsame Programmlogik und Datenformate, zwei wählbare Oberflächen.
+- Keine automatische kostenpflichtige KI-Anfrage, Veröffentlichung oder Änderung an WoW-Dateien ohne explizite Freigabe.
+- Kostenlos nutzbar; Unterstützung des Projekts bleibt freiwillig.
+
+## 2. Ausgangslage
+
+- 2.6.1 enthält lokale Charakterprofile, persönliche Textsammlungen, KI-Generierung und -Überarbeitung, Übersetzungen, maximal vier aktive Bezugspersonen pro Anfrage sowie OpenAI-/Ollama-Anbindung und Windows-Credential-Manager-Unterstützung.
+- Der praktische OpenAI-Test mit Grimnir Fassbart war nach Wechsel von gpt-5-mini auf gpt-6.1-terra erfolgreich: vier Einzeltexte und eine Sammlung mit 510 validierten Vorschlägen in elf Anfragen wurden erzeugt; die Sammlung wurde exportiert.
+- Ein zwischenzeitlich geänderter SavedVariables-Stand blockierte die direkte Übernahme wie vorgesehen. Der sichere Wiederimport ist möglich; innerhalb der Werkstatt fehlt eine komfortable Aktualisierungsfunktion.
+- Die dauerhaft gespeicherte API-Key-Verwendung nach einem vollständigen Programmneustart ist noch nicht ausdrücklich als praktisch abgenommen bestätigt.
+- Die auf dieser Liste stehenden Erweiterungen sind vorgemerkt. Sie werden nicht als implementiert, getestet oder veröffentlicht ausgewiesen.
+
+## 3. Roadmap auf einen Blick
+
+| Ziel | Schwerpunkt | Status |
+| --- | --- | --- |
+| 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | Vorgemerkt |
+| 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
+| 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
+| Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
+
+Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird, können unabhängige Pakete auf weitere 2.6.x-Releases verteilt werden. Priorität und Abhängigkeiten sind wichtiger als eine Zielversionsnummer.
+
+## 4. 2.6.2 – Stabilität, Servicefunktionen und Bedienkomfort
+
+### 4.1 Früh umsetzen: App-Updates und OpenAI-Kompatibilität
+
+| ID | Vorhaben | Priorität |
+| --- | --- | --- |
+| S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch |
+| S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
+| S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
+
+**S01/S02 – App-Updater**
+
+- [ ] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen.
+- [ ] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases standardmäßig ausschließen.
+- [ ] Installierte und verfügbare Version, Release Notes und Downloadgröße anzeigen.
+- [ ] Installer aus dem vorgesehenen offiziellen RPTextStudio-Repository herunterladen; Versions- und SHA256-Prüfung vor dem Start. Wo verfügbar zusätzliche Signatur-/Herkunftsprüfung vorsehen.
+- [ ] Vor Installation ausdrückliche Zustimmung; ungespeicherte Arbeitsstände sichern bzw. auflösen und RPTextStudio kontrolliert beenden.
+- [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
+- [ ] Fehler, kein Netz, unvollständiger Download und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen.
+
+**S03/S04 – KI-Modellverwaltung**
+
+- [ ] Mit dem verwendeten Key verfügbare Modellkennungen abrufen; Auswahl auf geeignete Modelle für den jeweiligen KI-Arbeitsablauf ausrichten.
+- [ ] Manuelle Modellkennung weiterhin zulassen; nicht verfügbare bzw. abgeschaltete Modellvorgaben verständlich erkennen.
+- [ ] Modelle nur nach Nutzerentscheidung wechseln; keine automatische Änderung von Preis, Anbieter oder Datenübermittlung.
+- [ ] Fehler nach Ursache differenzieren (Authentifizierung, Modellzugriff, Guthaben/Quota, Netzwerk, Rate-Limit, ungültige Antwort).
+- [ ] Relevante Fehlerdetails bereinigen; niemals API-Key, vertrauliche Anfragedaten oder private Pfade anzeigen.
+- [ ] Modellzugriff und tatsächliche Textgenerierung getrennt prüfen.
+
+### 4.2 Sichere KI-Arbeitsstände und SavedVariables
+
+| ID | Vorhaben | Priorität |
+| --- | --- | --- |
+| S05 | SavedVariables direkt in der KI-Werkstatt neu einlesen und Entwürfe sicher abgleichen | Hoch |
+| S06 | Lokale, wiederherstellbare KI-Arbeitsstände inkl. Freigaben | Hoch |
+| S07 | Unterbrochene Sammlungen fortsetzen und nur fehlende Anfragen erneut ausführen | Hoch |
+
+- [ ] Generierte Texte, manuelle Bearbeitungen, Freigaben, Auswahl und ursprünglichen Datenstand lokal sichern; Wiederherstellung beim Neustart anbieten.
+- [ ] Bei veränderten SavedVariables den aktuellen Stand einlesen, Konflikte pro Pool erkennen und eine geprüfte Übernahme anbieten; keine Freigabe für inzwischen konfliktbehaftete Änderungen unterstellen.
+- [ ] Keine unbemerkte Überschreibung neuer persönlicher Texte. WoW-Prozessprüfung, Sicherung, Snapshot-Prüfung und atomarer Austausch bleiben Pflicht.
+- [ ] Fortsetzen ohne unnötige neue KI-Anfragen; abgebrochene/fehlgeschlagene Anfragen nur nach ausdrücklicher Freigabe erneut ausführen. Ungewisse Anfragekosten deutlich machen.
+- [ ] Gespeicherte Arbeitsstände bei Wechsel von Charakter, AddOn, Sprache oder Datenstand nicht verwechseln.
+
+### 4.3 Dauerhafte Bezugspersonenverwaltung
+
+| ID | Vorhaben | Priorität |
+| --- | --- | --- |
+| S08 | Dauerhafte lokale Beziehungen pro Charakter, einschließlich Text und Feldauswahl | Hoch |
+| S09 | Größerer Beziehungsbestand und wiederverwendbare Auswahl | Hoch |
+| S10 | Vorschläge für Beziehungstexte aus bestehender Lore | Mittel |
+
+- [ ] Mehr als vier Beziehungen dauerhaft hinterlegen, ohne künstliche Vierergrenze für den lokalen Bestand; pro KI-Anfrage weiterhin maximal vier aktive Kontakte und das bestehende Kontextgrößenlimit.
+- [ ] Hauptcharakter und Bezugsperson eindeutig zuordnen. Gerichtete Beziehung: Grimnir → Biergar kann sich von Biergar → Grimnir unterscheiden.
+- [ ] Beziehungsbeschreibung, optionale Feldfreigaben und zuletzt verwendete Auswahl dauerhaft lokal speichern; jederzeit bearbeiten, suchen und löschen.
+- [ ] Auch externe RP-Kontakte bzw. Charaktere anderer Spieler über portable Profile unterstützen; nicht an feste Namen oder einen bestimmten Clan binden.
+- [ ] Fehlende, geänderte oder nicht mehr verfügbare Profile verständlich behandeln; keine stillschweigende Übermittlung aus der gespeicherten Liste.
+- [ ] Beziehungstexte aus Lore optional als Vorschlag anbieten, nicht ohne Bestätigung überschreiben.
+
+### 4.4 Feedback, Fehlerberichte und freiwillige Unterstützung
+
+| ID | Vorhaben | Priorität |
+| --- | --- | --- |
+| S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch |
+| S12 | Menüpunkt „Projekt unterstützen“ | Mittel |
+
+**Feedback**
+
+- [ ] Hilfe → Fehler melden / Verbesserung vorschlagen bzw. Feedback geben.
+- [ ] Kategorien: Fehlermeldung, Funktionswunsch, UX/UI, allgemeines Feedback.
+- [ ] Titel, Beschreibung, bei Fehlern Schritte zur Reproduktion, erwartetes und tatsächliches Verhalten.
+- [ ] Optionale technische Informationen (Version, Betriebssystem, ggf. bereinigte Diagnose); Vorschau vor Übermittlung.
+- [ ] GitHub-Issue-Vorlagen nutzen und vorausgefüllten Entwurf im Standardbrowser öffnen; der Benutzer prüft und veröffentlicht selbst. Kein zusätzlicher GitHub-Key in RPTextStudio erforderlich.
+- [ ] Kopier-/Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository.
+- [ ] Niemals Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte unbemerkt übermitteln.
+
+**Projekt unterstützen**
+
+- [ ] Dezenter freiwilliger Link in Hilfe/Über RPTextStudio, ggf. später auf der einfachen Startseite und im GitHub-README.
+- [ ] Optional Amazon-Wunschliste sowie ein vom Entwickler gewählter Unterstützungsdienst (z. B. Ko-fi, Buy Me a Coffee, PayPal oder GitHub Sponsors).
+- [ ] Keine bestimmten Beträge vorgeben, keine Pop-ups, Werbung, Tracking, Paywall oder exklusiven Funktionen.
+- [ ] Fehlerberichte, Verbesserungsvorschläge und Dankeschön ebenfalls als wertvolle Unterstützung anerkennen.
+- [ ] Vor Einbindung der tatsächlichen Links die Sichtbarkeit persönlicher Angaben, insbesondere bei der Wunschliste, prüfen. Anbieter und konkrete URLs sind noch offen.
+
+**Textvorschlag:** „RPTextStudio entsteht mit Freude am Rollenspiel. Wenn dir das Projekt gefällt und du mir eine kleine Freude machen möchtest, kannst du es freiwillig unterstützen. Natürlich bleibt RPTextStudio unabhängig davon kostenlos.“
+
+## 5. 2.7.x – Charakterzentrierte Verwaltung
+
+| ID | Vorhaben | Priorität |
+| --- | --- | --- |
+| C01 | Persönliche Charaktertexte im Hauptfenster | Hoch |
+| C02 | Vergleich und Übernahme allgemeiner/persönlicher Texte | Hoch |
+| C03 | Charakterbezogene Textinventur und fehlende Pools | Hoch |
+| C04 | Wiederverwendbare Stilvorlagen und Profilbibliothek | Mittel |
+| C05 | Vollständige Charakterpakete | Mittel |
+| C06 | Token- und KI-Kostenübersicht | Mittel |
+| C07 | Technische und KI-gestützte Textqualitätsprüfung | Mittel |
+
+- [ ] Eigener charakterzentrierter Arbeitsbereich mit Installation, Account, Realm, Charakter, AddOn, Sprache, Pool, Kontext und persönlicher Priorität; tatsächlichen Charakternamen in der Vorschau verwenden.
+- [ ] Persönliche und allgemeine Texte eindeutig kennzeichnen, vergleichen und allgemeine als Vorlage für persönliche Texte kopieren.
+- [ ] KI-Textentwurf, Überarbeitung, Sammlung, Profil, Beziehungen und Übersetzung direkt erreichbar machen; weniger verschachtelte Fenster.
+- [ ] Textinventur je Charakter, RPChatMod, Klassen-AddOn, Ambient, MusicRP, Sprache und Kontext; fehlende technisch identifizierte Pools gezielt zur Bearbeitung auswählen.
+- [ ] Sichtbar machen, welche Pools bereits eigene Varianten besitzen und wo allgemeine Texte als Fallback dienen; keine scheinpräzisen Abdeckungswerte bei fehlender Runtime-Evidenz.
+- [ ] Deutsch, Englisch und Französisch gemeinsam verwalten; vorhandene Übersetzungen erhalten.
+- [ ] Stilvorlagen mit frei einstellbaren Reglern und importierbaren/exportierbaren Profilen (z. B. rustikal, episch, sarkastisch, naturverbunden).
+- [ ] Vollständige Charakterpakete mit Profilen, Beziehungen, persönlichen Texten, Prioritäten, Spracheinstellungen und später Tagebuch; Zielzuordnung und selektive Übernahme mit Vorschau ausdrücklich bestätigen. Keine Schlüssel oder automatischen lokalen Accountdaten im Paket.
+- [ ] Tokenverbrauch und geschätzte/tatsächliche Kosten anzeigen, soweit Anbieter und Preis-/Verbrauchsdaten dies erlauben; Warnschwellen vor großen Läufen, keine versteckten Wiederholungen.
+- [ ] Lokale Prüfungen für Platzhalter, Duplikate, fehlende Übersetzungen; optional KI-Prüfung auf Wiederholungen, Lore-Konsistenz, Sprachstil und übermäßige Kontakteinbindung. Keine Änderung ohne Freigabe.
+
+Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben technisch getrennt. Bestehende Editor-, Import-, Export- und Backup-Funktionen dienen als Grundlage.
+
+## 6. 3.0 – UX/UI und Zugänglichkeit
+
+### 6.1 Zwei wählbare Oberflächen
+
+| Anwenderansicht | Expertenansicht |
+| --- | --- |
+| Charaktere und Aufgaben im Mittelpunkt | Vollständige bestehende technische Arbeitsweise |
+| AddOns entdecken, installieren, aktualisieren | Dateien, Textschlüssel, Aliasse und Projektstruktur |
+| Persönliche Texte manuell pflegen | Alle Lese-, Bearbeitungs- und Prüffunktionen |
+| KI-Texte erstellen, verbessern und übersetzen | Detaillierte Konfiguration und Entwicklung |
+| Geführte Schritte und kontextbezogene Hilfe | Direkter Zugriff ohne erzwungene Assistenten |
+
+- [ ] Jederzeit zwischen Anwender- und Expertenoberfläche wechseln; bevorzugte Ansicht lokal speichern.
+- [ ] Bestehenden Editor nicht ersetzen oder einschränken.
+- [ ] Für Einsteiger möglichst keine Lua-Dateinamen, internen Schlüssel oder SavedVariables-Begriffe voraussetzen.
+- [ ] Optionaler geführter Einstieg: WoW-Installation erkennen, Charaktere ermitteln, geeignete AddOns auswählen und bei Bedarf KI-Anbieter einrichten.
+
+### 6.2 Aufgabenzentrierte Startseite und Navigation
+
+| ID | Arbeitsbereich |
+| --- | --- |
+| U01 | Meine AddOns – Installation, Updates, Status |
+| U02 | Meine Charaktere – Profil, Beziehungen, Lore |
+| U03 | Meine RP-Texte – persönliche Pools, Priorität, manuelle Bearbeitung |
+| U04 | KI-Textwerkstatt – erstellen, überarbeiten, ergänzen, Sammlungen |
+| U05 | Übersetzungen – DE/EN/FR |
+| U06 | RP-Simulator – kontrollierte Vorschau |
+| U07 | Sichern und übertragen – Paketexport, Wiederherstellung |
+| U08 | Einstellungen, Hilfe, Feedback und Unterstützung |
+
+- [ ] Seitliche Hauptnavigation und zentrale Aktionssuche (z. B. Strg+K). Suche nach lesbaren Fähigkeitsnamen und technischen Schlüsseln.
+- [ ] Charakterzentrierte Navigation: nach Auswahl sämtliche tatsächlich relevanten AddOns und Textarten anzeigen, ohne technische Kenntnisse vorauszusetzen.
+- [ ] Aufgabenbezogene KI-Presets: fehlende Texte ergänzen, Varianten erzeugen, persönlicher/kürzer/abwechslungsreicher formulieren, Stil vereinheitlichen oder übersetzen.
+- [ ] Kontextbezogene Hilfestellung, geführte Arbeitsabläufe, konsistente Begriffe und Buttons; möglichst wenige Dialogverschachtelungen.
+- [ ] Sichtbare Zustände: WoW läuft/beendet, SavedVariables geändert, Entwurf vorhanden, noch ungespeicherte Änderungen, Sicherung.
+- [ ] RP-Simulator mit ausgewähltem Charakternamen, Fähigkeiten, Textvarianten, Ziel-/Begleiterplatzhaltern und Sprache; schrittweise auch Prioritäten und Cooldowns, soweit Runtime-Regeln bekannt sind. Simulation nicht als Garantie für reales Ingame-Verhalten ausgeben.
+
+### 6.3 Designsystem, Barrierearmut und technische Leitlinien
+
+- [ ] Python und PySide6/Qt Widgets als Grundlage beibehalten, bestehende Komponenten wiederverwenden.
+- [ ] Qt Quick/QML nur bei nachweislichem Nutzen anhand eines kleinen Prototyps evaluieren; kein weiterer GUI-Stack als Selbstzweck.
+- [ ] Gemeinsame Programmlogik/Domänen- und Serviceschicht für beide Ansichten; UI-Zustände sauber von Daten und Schreiboperationen trennen.
+- [ ] Einheitliche Typografie, Farben, Icons, Abstände, Dialoge, Benachrichtigungen, Karten, Status- und Fortschrittsanzeigen.
+- [ ] Gemeinsame Hauptfenster-Navigation (z. B. QStackedWidget), angepasst an bestehende Architektur.
+- [ ] Hell-/Dunkelmodus, skalierbare Schrift, ausreichend kontrastreiche Zustände, verständliche Tooltips, Tastaturbedienung, Screenreader-taugliche Beschriftungen; Fenstergrößen und Ansichten merken.
+- [ ] Benutzeraufgaben mit wenigen Schritten erledigen, ohne die sicherheitsrelevanten Prüfungen wegzulassen.
+
+## 7. Spätere kreative Erweiterungen
+
+- [ ] Charaktertagebuch: wichtige Erlebnisse, Abenteuer, Begegnungen, Begleiterwechsel und persönliche Erinnerungen festhalten.
+- [ ] Charakterentwicklung: ausgewählte Erlebnisse freiwillig in künftige Textgenerierung einfließen lassen; Lore nicht automatisch umschreiben.
+- [ ] Soziales RP-Netzwerk: dauerhaft verwaltete Kontakte, Familienbeziehungen, Freundschaften und Rivalitäten; optional Übersicht der Verbindungen.
+- [ ] Stilbibliothek und Charakterpakete weiterentwickeln, um kreativen Austausch zwischen Spielern zu erleichtern.
+- [ ] Ausbau sprach- und AddOn-übergreifender Generierung, insbesondere manuelle/Erweiterungsschlüssel, sofern technische Kontexte eindeutig belegt sind. Derzeitige Pool- und Sicherheitsgrenzen nicht ungeprüft aufheben.
+
+## 8. Qualitäts- und Sicherheitsanforderungen (für alle Phasen)
+
+- [ ] Regressionstests für bestehende Editorfunktionen und installierte AddOns; vollständiger Expertenmodus bleibt nutzbar.
+- [ ] Unabhängigkeit lokaler Charaktere über Installation, Account, Realm und Charakter; keine hart codierten RP-Namen.
+- [ ] Bestehende WoW-Prozessprüfung, SavedVariables-Snapshot-Prüfung, Sicherungen und atomare Schreibvorgänge erhalten.
+- [ ] Sprachunabhängigen Altbestand und nicht gewählte Textpools schützen; nur explizit bestätigte Änderungen übernehmen.
+- [ ] Credentials ausschließlich über den vorgesehenen sicheren Mechanismus; keine API-Keys in Exporten, Diagnose, Protokollen oder Issues.
+- [ ] Provider- und Modellwahl sowie Daten- und Kostentransparenz; KI bleibt optional. Keine wiederholten oder kostenpflichtigen Anfragen ohne ausdrückliche Freigabe.
+- [ ] Offline-/Fehlerzustände, Abbruch, Datenkonflikte, Neustart und Wiederherstellung testen.
+- [ ] Windows-Installer und Upgrade praktisch prüfen; echte Windows-/WoW-/KI-Tests klar von simulierten Tests unterscheiden.
+- [ ] Dokumentation, Changelog, Installer-Version, Tests und Release-Assets je Änderungspaket aktuell halten.
+
+## 9. Empfohlene Umsetzungsreihenfolge (noch nicht gestartet)
+
+1. **Ideen weiter sammeln** und Entscheidungen zu Prioritäten, Umfang und Unterstützungslinks später treffen.
+2. **P0: Basis und kurze Fehlerbehebung.** OpenAI-Modellwahl/Fehlerdiagnose, App-Updateprüfung und sicherer Installer-Start, Feedback und Unterstützung. Unabhängige kleinere PRs bzw. Releases bevorzugen.
+3. **P1: Arbeitsstandsicherheit und Beziehungen.** Wiederherstellbare KI-Entwürfe, Abgleich geänderter SavedVariables, dauerhafte Kontakte und begrenzte aktive Auswahl.
+4. **P2: Charakterzentrierte Verwaltung.** Gemeinsame Komponenten, integrierte persönliche Texte, Inventur, Vergleich, Übersetzungen und Im-/Export.
+5. **P3: UX/UI-Prototyp.** Hauptaufgaben und Navigationsentwurf mit realistischen Beispielen testen; Nutzerfeedback einholen. Die Prototyp- und Designarbeit kann bei Bedarf vor P2 beginnen, damit das Zielbild die Umsetzung lenkt.
+6. **P4: Schrittweise Oberflächenintegration.** Designsystem, Anwenderansicht, Expertenansicht und gemeinsam verwendete Backend-Funktionen; Bedienbarkeits- und Regressionstests.
+7. **P5: Kreative und analytische Erweiterungen.** Tagebuch, Stilbibliothek, Qualitätsprüfung, Kostenübersicht und weitere Ideen nach Priorität.
+
+Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und einen eigenständigen Pull Request, soweit sinnvoll. Erst nach geprüften Merges und erfolgreicher praktischer Abnahme erfolgt der jeweilige Release.
+
+## 10. Offene Entscheidungen
+
+- Konkreter Umfang von 2.6.2 gegenüber möglichen weiteren 2.6.x-Releases.
+- Welche UX-Prototypen zuerst getestet werden und ob Qt Quick/QML einen Mehrwert bietet.
+- Gewünschter Unterstützungsanbieter und tatsächliche URLs, einschließlich optionaler Amazon-Wunschliste.
+- Konkretes Verfahren für vertrauenswürdige Installer-Herkunft bzw. eine mögliche Codesignatur und Upgrade-Wiederherstellung.
+- Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
+
+**Derzeit keine Implementierung und keine neuen GitHub-Issues/PRs.** Dieser Fahrplan ist eine Planungsgrundlage, die bei weiteren Vorschlägen fortgeschrieben werden kann.
