@@ -7,6 +7,9 @@ if __name__ == "__main__" and not sys.flags.isolated:
     print("Abgebrochen: Das Signierwerkzeug mit Python-Option -I starten.", file=sys.stderr)
     raise SystemExit(1)
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 import argparse
 import getpass
 import os
@@ -31,26 +34,26 @@ def _arguments():
     return parser.parse_args()
 
 
-def _checkout_error(commit: str) -> str | None:
+def _checkout_error(commit: str | None) -> str | None:
     try:
         head = subprocess.run(["git", "-C", str(SOURCE_ROOT), "rev-parse", "HEAD"],
                               check=True, capture_output=True, text=True, timeout=15).stdout.strip()
-        status = subprocess.run(["git", "-C", str(SOURCE_ROOT), "status", "--porcelain", "--untracked-files=all"],
+        status = subprocess.run(["git", "-C", str(SOURCE_ROOT), "status", "--porcelain",
+                                 "--untracked-files=all", "--ignored=matching"],
                                 check=True, capture_output=True, text=True, timeout=15).stdout
-        if head != commit or status.strip():
-            return "Zum Signieren einen sauberen Checkout des genauen Release-Commits verwenden."
+        if (commit is not None and head != commit) or status.strip():
+            return "Einen sauberen Checkout verwenden; zum Signieren den genauen Release-Commit."
     except (OSError, subprocess.SubprocessError):
-        return "Git-Checkout des Release-Commits konnte nicht überprüft werden."
+        return "Git-Checkout konnte nicht überprüft werden."
     return None
 
 
 if __name__ == "__main__":
     _cli_args = _arguments()
-    if _cli_args.action == "sign":
-        _error = _checkout_error(_cli_args.commit)
-        if _error:
-            print(f"Abgebrochen: {_error}", file=sys.stderr)
-            raise SystemExit(1)
+    _error = _checkout_error(_cli_args.commit if _cli_args.action == "sign" else None)
+    if _error:
+        print(f"Abgebrochen: {_error}", file=sys.stderr)
+        raise SystemExit(1)
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey

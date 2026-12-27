@@ -105,32 +105,50 @@ class SigningTests(unittest.TestCase):
         fake = repo / "cryptography"
         fake.mkdir()
         (fake / "__init__.py").write_text(f"open({str(marker)!r}, 'w').close()\n")
-        command = [sys.executable, "-I", str(repo / "sign_update.py"), "sign",
-                   "--private-key", str(self.root / "key"), "--package", str(self.package),
-                   "--output", str(self.output), "--version", APP_VERSION, "--commit", commit]
+        commands = [
+            [sys.executable, "-I", str(repo / "sign_update.py"), "sign",
+             "--private-key", str(self.root / "key"), "--package", str(self.package),
+             "--output", str(self.output), "--version", APP_VERSION, "--commit", commit],
+            [sys.executable, "-I", str(repo / "sign_update.py"), "generate-key",
+             "--private-key", str(self.root / "key")],
+        ]
 
-        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("sauberen Checkout", result.stderr)
-        self.assertFalse(marker.exists())
+        def assert_blocked():
+            for command in commands:
+                with self.subTest(action=command[3]):
+                    result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("sauberen Checkout", result.stderr)
+                    self.assertFalse(marker.exists())
+                    self.assertFalse((self.root / "key").exists())
+
+        assert_blocked()
 
         shutil.rmtree(fake)
         with (repo / "release_package.py").open("a") as stream:
             stream.write(f"\nopen({str(marker)!r}, 'w').close()\n")
-        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("sauberen Checkout", result.stderr)
-        self.assertFalse(marker.exists())
+        assert_blocked()
         git("checkout", "--", "release_package.py")
 
         fake.mkdir()
         (fake / "__init__.py").write_text(f"open({str(marker)!r}, 'w').close()\n")
         (repo / ".git" / "info" / "exclude").write_text("cryptography/\n")
-        result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
-        self.assertEqual(result.returncode, 1)
-        self.assertNotIn("sauberen Checkout", result.stderr)
-        self.assertIn("Abgebrochen:", result.stderr)
-        self.assertFalse(marker.exists())
+        assert_blocked()
+
+        shutil.rmtree(fake)
+        cache = repo / "__pycache__"
+        cache.mkdir()
+        (cache / "release_package.cpython-312.pyc").write_bytes(b"unverified cache")
+        assert_blocked()
+        shutil.rmtree(cache)
+
+        for command in commands:
+            with self.subTest(action=command[3], clean=True):
+                result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("sauberen Checkout", result.stderr)
+                self.assertIn("Schlüssel-/Paketprüfung", result.stderr)
+                self.assertFalse(cache.exists())
 
         result = subprocess.run([sys.executable, str(repo / "sign_update.py"), "sign"],
                                 capture_output=True, text=True, cwd=repo)
