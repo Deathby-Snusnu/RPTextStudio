@@ -36,6 +36,20 @@ class AppUpdateTests(unittest.TestCase):
         self.assertEqual(result.installer_size, 50_000_000)
         self.assertEqual(result.notes, "<b>release notes</b>")
 
+    def test_signature_asset_presence_is_only_metadata(self):
+        data = release()
+        self.assertFalse(self.check(data).signed_assets_present)
+        for name, size in ((updates.MANIFEST_NAME, 500), (updates.SIGNATURE_NAME, updates.SIGNATURE_SIZE)):
+            data["assets"].append({"name": name, "size": size, "state": "uploaded",
+                "browser_download_url": f"{updates.RELEASES_URL}/download/v2.10.0/{name}"})
+        result = self.check(data)
+        self.assertTrue(result.signed_assets_present)
+        for bad in ({"size": 65}, {"state": "new"}, {"browser_download_url": "https://evil.invalid/sig"}):
+            with self.subTest(bad=bad), patch.dict(data["assets"][-1], bad):
+                self.assertFalse(self.check(data).signed_assets_present)
+        data["assets"].append(data["assets"][-1].copy())
+        self.assertFalse(self.check(data).signed_assets_present)
+
     def test_equal_or_older_is_not_an_update(self):
         for version in ("2.6.1", "2.5.99", "1.99.99"):
             with self.subTest(version=version):

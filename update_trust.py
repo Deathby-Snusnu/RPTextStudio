@@ -12,15 +12,11 @@ import stat
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from app_updates import UpdateCheckError, version_tuple
+from app_updates import (UpdateCheckError, version_tuple, MANIFEST_NAME, SIGNATURE_NAME,
+                         MAX_MANIFEST, SIGNATURE_SIZE, MAX_INSTALLER)
 from trusted_update_keys import TRUSTED_PUBLIC_KEYS_HEX
 
 REPOSITORY = "Deathby-Snusnu/RPTextStudio"
-MANIFEST_NAME = "update-manifest.json"
-SIGNATURE_NAME = "update-manifest.sig"
-MAX_MANIFEST = 16 * 1024
-SIGNATURE_SIZE = 64
-MAX_INSTALLER = 512 * 1024 * 1024
 HEX_64 = re.compile(r"[0-9a-f]{64}")
 COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
 

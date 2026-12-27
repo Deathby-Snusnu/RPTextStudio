@@ -35,6 +35,7 @@ Version oder erfolgreiche Windows-Abnahme wird dadurch nicht belegt.
 - Eine ausdrücklich gespeicherte OpenAI-Anmeldeinformation bleibt getrennt im Windows-Anmeldedatenspeicher erhalten; bei Bedarf vor Deinstallation über **KI-Einstellungen… → Key entfernen…** entfernen
 - WoW-Clients, AddOns, Projektordner und Backups bleiben grundsätzlich außerhalb des Setups und werden nicht verändert
 - Erneute Installation mit derselben `AppId` ist als Upgrade desselben Programms vorgesehen
+- Ab S02b keine automatische Schließung laufender Anwendungen; Setup fordert zum manuellen Beenden von geschützten RPTextStudio-Instanzen auf
 
 ## Manuelle Abnahme unter Windows
 
@@ -52,10 +53,14 @@ Version oder erfolgreiche Windows-Abnahme wird dadurch nicht belegt.
 Die Paketierung und alle Upgrade- und Uninstall-Szenarien müssen vor einem
 Release auf Windows getestet werden. Im unveröffentlichten Entwicklungsstand
 ist eine App-Updateprüfung mit Release-Anzeige und Browser-Verweis enthalten;
-ein programmgesteuerter Download oder Start des Installers ist noch nicht
-angeschlossen. Das Backend kann jetzt ein unabhängig Ed25519-signiertes
-Manifest sowie den Installer verifizieren. Der Produktions-Prüfschlüssel ist
-noch zu provisionieren; ohne ihn bleibt der Download gesperrt. Details zur
+der signierte Download und interaktive Installer-Start sind angebunden.
+Das Backend prüft ein unabhängig Ed25519-signiertes Manifest sowie den
+Installer. Der Produktions-Prüfschlüssel ist noch zu provisionieren; ohne
+ihn bleibt der Download gesperrt. Der Installer prüft per AppMutex, dass
+alle entsprechend gebauten RPTextStudio-Instanzen derselben Windows-Sitzung
+beendet sind. Andere Anwendungen werden nicht automatisch geschlossen;
+das Setup erhält keine Silent- oder Neustart-Freigabe. Praktische Windows-
+Abnahme inklusive Upgrade mit bestehenden Einstellungen bleibt erforderlich. Details zur
 lokalen Schlüsselerzeugung und zum Signieren der CI-Dateien:
 [UPDATE-SIGNING.md](UPDATE-SIGNING.md). Eine Windows-Authenticode-Signatur ist nicht enthalten;
 Windows SmartScreen kann bei nicht signierten Downloads warnen.

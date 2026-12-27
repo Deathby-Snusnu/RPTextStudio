@@ -5,13 +5,21 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S02b: expliziter Download mit Fortschritt und Abbruch, getrennte
+  Installationsfreigabe und Sperre bei ungespeicherten Änderungen oder
+  geöffneten Bearbeitungsdialogen. Erneute Signatur-/SHA-256-Prüfung unter
+  Windows-Dateisperren erst nach freigegebenem Ende der Qt-Oberfläche.
+  Interaktives Setup ohne erzwungenes Schließen anderer Apps, AppMutex,
+  bereinigte Umgebung und Rückkehr zum Editor bei Startfehler. Download
+  und Start bleiben ohne Produktions-Prüfschlüssel bewusst gesperrt;
+  native Windows-Prüfungen und praktische Upgrade-Abnahme offen.
+
 - S02a: unabhängig Ed25519-signierte Update-Manifeste, lokale verschlüsselte
   Schlüsselerzeugung und Offline-Signierung geprüfter CI-Pakete. Feste
   öffentliche Vertrauenswurzeln im Quellcode, frische anonyme Release-/Tag-Abfrage,
   begrenzte HTTPS-Downloads, Signatur- und SHA-256-Prüfung sowie Revalidierung.
-  Fehlender Produktionsschlüssel blockiert bereits den Download; keine GUI-
-  Downloadfunktion oder Installer-Ausführung, bis S02b und Provisionierung
-  abgeschlossen sind. Manipulations-, Netzwerk-, Abbruch- und Signaturtests.
+  Fehlender Produktionsschlüssel blockiert bereits den Download; Anbindung
+  an den Dialog und Installer-Start siehe S02b. Manipulations-, Netzwerk-, Abbruch- und Signaturtests.
 
 - App-Updateprüfung über Hilfe mit optionaler Startprüfung in der gebauten
   Windows-App, nicht blockierender Abfrage und anklickbarem Statushinweis.

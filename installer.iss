@@ -22,7 +22,10 @@ UninstallDisplayName=RP Text Studio
 WizardStyle=modern
 DisableProgramGroupPage=yes
 ChangesAssociations=no
-CloseApplications=yes
+; Never close another running editor; the user must close its instances first.
+AppMutex=Local\RPTextStudio-6BF877BA-7792-41B3-BB0B-B19CAB845B7D-Running
+SetupMutex=Local\RPTextStudio-6BF877BA-7792-41B3-BB0B-B19CAB845B7D-Setup
+CloseApplications=no
 RestartApplications=no
 
 [Files]

@@ -14,6 +14,11 @@ RELEASES_URL = "https://github.com/Deathby-Snusnu/RPTextStudio/releases"
 LATEST_RELEASE_PATH = "/repos/Deathby-Snusnu/RPTextStudio/releases/latest"
 _VERSION = re.compile(r"(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})")
 MAX_NOTES = 32_000
+MANIFEST_NAME = "update-manifest.json"
+SIGNATURE_NAME = "update-manifest.sig"
+MAX_MANIFEST = 16 * 1024
+SIGNATURE_SIZE = 64
+MAX_INSTALLER = 512 * 1024 * 1024
 
 
 class UpdateCheckError(RuntimeError):
@@ -38,6 +43,7 @@ class ReleaseCheck:
     latest_version: str
     notes: str
     installer_size: int | None
+    signed_assets_present: bool = False  # presence only, never a trust decision
 
     @property
     def newer(self) -> bool:
@@ -50,11 +56,10 @@ class ReleaseCheck:
         return f"{RELEASES_URL}/tag/v{self.latest_version}"
 
 
-def _installer_size(data: dict, version: str) -> int | None:
+def _asset_size(data: dict, version: str, name: str, maximum: int, *, exact: int | None = None) -> int | None:
     assets = data.get("assets")
     if not isinstance(assets, list):
         return None
-    name = f"RPTextStudio-Setup-{version}.exe"
     matches = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
     if len(matches) != 1:
         return None
@@ -62,9 +67,20 @@ def _installer_size(data: dict, version: str) -> int | None:
     size = asset.get("size")
     expected = f"{RELEASES_URL}/download/v{version}/{name}"
     if (asset.get("state") != "uploaded" or asset.get("browser_download_url") != expected
-            or type(size) is not int or not 0 < size <= 2**40):
+            or type(size) is not int or not 0 < size <= maximum
+            or (exact is not None and size != exact)):
         return None
     return size
+
+
+def _installer_size(data: dict, version: str) -> int | None:
+    return _asset_size(data, version, f"RPTextStudio-Setup-{version}.exe", MAX_INSTALLER)
+
+
+def _signed_assets_present(data: dict, version: str) -> bool:
+    return (_asset_size(data, version, MANIFEST_NAME, MAX_MANIFEST) is not None
+            and _asset_size(data, version, SIGNATURE_NAME, SIGNATURE_SIZE,
+                            exact=SIGNATURE_SIZE) is not None)
 
 
 def _check_error(exc: RequestGuardError) -> UpdateCheckError:
@@ -111,4 +127,6 @@ def check_for_update(installed_version: str = APP_VERSION,
     notes = notes.strip() if isinstance(notes, str) else ""
     if len(notes) > MAX_NOTES:
         notes = notes[:MAX_NOTES] + "\n\n[gekürzt – vollständige Hinweise im Browser]"
-    return ReleaseCheck(installed_version, version, notes, _installer_size(data, version))
+    size = _installer_size(data, version)
+    return ReleaseCheck(installed_version, version, notes, size,
+                        size is not None and _signed_assets_present(data, version))
