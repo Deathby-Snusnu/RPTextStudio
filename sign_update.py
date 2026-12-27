@@ -95,6 +95,8 @@ def sign_package(package: Path, output: Path, version: str, commit: str,
     verify_manifest(raw, signature, expected_version=version, expected_commit=commit,
                     installed_version="0.0.0", keys_hex=keys)
     # New directory only; the verified three-file CI package remains untouched.
+    if output.resolve().is_relative_to(package.resolve()):
+        raise UpdateTrustError("Signaturausgabe muss außerhalb des CI-Pakets liegen.")
     output.mkdir(parents=False, exist_ok=False)
     m, s = output / MANIFEST_NAME, output / SIGNATURE_NAME
     try:
