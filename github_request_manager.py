@@ -145,23 +145,33 @@ def status():
                 "path": str(_store_path())}
 
 
-def get_json(path):
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def get_json(path, *, fresh=False, anonymous=False):
     """Fetch an allowed owner-scoped GitHub REST path with bounded caching.
 
     Public requests need no credentials; GH_TOKEN or GITHUB_TOKEN is optional.
     The local API cache may be written. Raises RequestGuardError for guarded
     network, rate-limit, and response failures.
+
+    Fresh reads bypass positive/negative cache and conditional requests, but
+    still obey shared rate limiting. Anonymous reads send no token and refuse
+    redirects. These options are used for explicit executable-update checks;
+    ordinary AddOn callers keep their previous behavior.
     """
     global _NEXT_CALL, _BLOCK_UNTIL
     if not path.startswith("/repos/Deathby-Snusnu/") or "://" in path or "\n" in path:
         raise RequestGuardError("Unzulässige GitHub-Adresse.")
-    token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
+    token = "" if anonymous else (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
     key = _identity(token) + ":" + path
     with _LOCK:
         now = time.time()
         _load()
         cached = _MEMORY.get(key, {})
-        if cached.get("expires", 0) > now:
+        if not fresh and cached.get("expires", 0) > now:
             if cached.get("not_found"):
                 raise RequestGuardError("Repository oder Release nicht öffentlich verfügbar (Cache).")
             return cached["value"]
@@ -173,13 +183,17 @@ def get_json(path):
         _NEXT_CALL = time.monotonic() + MIN_GAP
         headers = {"Accept": "application/vnd.github+json",
                    "User-Agent": "RPTextStudio-GitHubGuard"}
+        if fresh:
+            headers["Cache-Control"] = "no-cache"
         if token:
             headers["Authorization"] = "Bearer " + token
-        if cached.get("etag"):
+        if not fresh and cached.get("etag"):
             headers["If-None-Match"] = cached["etag"]
         request = urllib.request.Request("https://api.github.com" + path, headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=12) as response:
+            open_request = (urllib.request.build_opener(_NoRedirect()).open
+                            if anonymous else urllib.request.urlopen)
+            with open_request(request, timeout=12) as response:
                 _headers(response)
                 data = response.read(MAX_BYTES + 1)
                 if len(data) > MAX_BYTES:
@@ -191,7 +205,7 @@ def get_json(path):
                 return value
         except urllib.error.HTTPError as exc:
             _headers(exc)
-            if exc.code == 304 and "value" in cached:
+            if not fresh and exc.code == 304 and "value" in cached:
                 cached["expires"] = now + CACHE_TTL
                 cached["stored"] = now
                 _save()

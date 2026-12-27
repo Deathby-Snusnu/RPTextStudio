@@ -6,3 +6,7 @@ __pycache__/
 .venv/
 build/
 dist/
+
+# Update signing: private keys belong outside all Git working copies.
+release-key*.pem
+RPTextStudioSigning/

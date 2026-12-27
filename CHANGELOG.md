@@ -5,6 +5,14 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S02a: unabhängig Ed25519-signierte Update-Manifeste, lokale verschlüsselte
+  Schlüsselerzeugung und Offline-Signierung geprüfter CI-Pakete. Feste
+  öffentliche Vertrauenswurzeln im Quellcode, frische anonyme Release-/Tag-Abfrage,
+  begrenzte HTTPS-Downloads, Signatur- und SHA-256-Prüfung sowie Revalidierung.
+  Fehlender Produktionsschlüssel blockiert bereits den Download; keine GUI-
+  Downloadfunktion oder Installer-Ausführung, bis S02b und Provisionierung
+  abgeschlossen sind. Manipulations-, Netzwerk-, Abbruch- und Signaturtests.
+
 - App-Updateprüfung über Hilfe mit optionaler Startprüfung in der gebauten
   Windows-App, nicht blockierender Abfrage und anklickbarem Statushinweis.
   Ausschließlich veröffentlichte stabile GitHub-Releases, numerischer

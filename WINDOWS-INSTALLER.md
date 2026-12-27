@@ -53,8 +53,11 @@ Die Paketierung und alle Upgrade- und Uninstall-Szenarien müssen vor einem
 Release auf Windows getestet werden. Im unveröffentlichten Entwicklungsstand
 ist eine App-Updateprüfung mit Release-Anzeige und Browser-Verweis enthalten;
 ein programmgesteuerter Download oder Start des Installers ist noch nicht
-implementiert. Dafür ist eine unabhängige Herkunftsprüfung erforderlich,
-nicht nur die Prüfsumme aus dem Release selbst. Eine Code-Signatur ist nicht enthalten;
+angeschlossen. Das Backend kann jetzt ein unabhängig Ed25519-signiertes
+Manifest sowie den Installer verifizieren. Der Produktions-Prüfschlüssel ist
+noch zu provisionieren; ohne ihn bleibt der Download gesperrt. Details zur
+lokalen Schlüsselerzeugung und zum Signieren der CI-Dateien:
+[UPDATE-SIGNING.md](UPDATE-SIGNING.md). Eine Windows-Authenticode-Signatur ist nicht enthalten;
 Windows SmartScreen kann bei nicht signierten Downloads warnen.
 
 ## Automatischer Windows-Build
