@@ -118,7 +118,7 @@ def _lock_path(path: Path, *, directory: bool = False):
     FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
     FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
     access = GENERIC_READ
-share = FILE_SHARE_READ
+    share = FILE_SHARE_READ
     flags = FILE_FLAG_OPEN_REPARSE_POINT | (FILE_FLAG_BACKUP_SEMANTICS if directory else 0)
     handle = kernel.CreateFileW(str(path), access, share, None, OPEN_EXISTING, flags, None)
     if handle is None or handle == _INVALID_HANDLE:
