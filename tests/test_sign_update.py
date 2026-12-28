@@ -7,11 +7,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app_build_info import APP_VERSION
-from sign_update import generate_key, load_private, public_hex, sign_package, SOURCE_ROOT, check_signing_checkout
+from sign_update import (generate_key, load_private, public_hex, sign_package, SOURCE_ROOT,
+                         check_signing_checkout, _password)
 from update_trust import MANIFEST_NAME, SIGNATURE_NAME, UpdateTrustError, verify_manifest, verify_installer
 
 COMMIT = "a" * 40
@@ -72,7 +74,6 @@ class SigningTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_checkout_must_match_and_be_clean(self):
-        from unittest.mock import patch
         from types import SimpleNamespace
         for head, dirty, ok in ((COMMIT, "", True), ("b" * 40, "", False),
                                 (COMMIT, " M main.py", False), (COMMIT, "?? cryptography/__init__.py", False)):
@@ -84,6 +85,20 @@ class SigningTests(unittest.TestCase):
                     with self.assertRaises(UpdateTrustError):
                         check_signing_checkout(COMMIT)
 
+    def test_password_never_reads_from_noninteractive_stdin(self):
+        for stdin in (None, Mock(isatty=Mock(return_value=False))):
+            with self.subTest(stdin=stdin), patch("sign_update.sys.stdin", stdin), \
+                    patch("sign_update.getpass.getpass") as read_password:
+                with self.assertRaisesRegex(UpdateTrustError, "interaktiven Terminal"):
+                    _password("Passphrase: ")
+                read_password.assert_not_called()
+
+    def test_password_reads_hidden_input_in_interactive_terminal(self):
+        with patch("sign_update.sys.stdin", Mock(isatty=Mock(return_value=True))), \
+                patch("sign_update.getpass.getpass", return_value="test-only-passphrase") as read_password:
+            self.assertEqual(_password("Passphrase: "), PASSWORD)
+            read_password.assert_called_once_with("Passphrase: ")
+
     @unittest.skipUnless(shutil.which("git"), "git is required")
     def test_cli_checks_checkout_before_importing_untracked_code(self):
         repo = self.root / "checkout"
@@ -94,7 +109,7 @@ class SigningTests(unittest.TestCase):
 
         def git(*args):
             return subprocess.run(["git", "-C", str(repo), *args], check=True,
-                                  capture_output=True, text=True).stdout.strip()
+                                  capture_output=True, text=True, timeout=30).stdout.strip()
 
         git("init")
         git("add", "*.py", ".gitignore")
@@ -116,7 +131,8 @@ class SigningTests(unittest.TestCase):
         def assert_blocked():
             for command in commands:
                 with self.subTest(action=command[3]):
-                    result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+                    result = subprocess.run(command, input="", capture_output=True, text=True,
+                                            cwd=repo, timeout=60)
                     self.assertEqual(result.returncode, 1)
                     self.assertIn("sauberen Checkout", result.stderr)
                     self.assertFalse(marker.exists())
@@ -144,14 +160,18 @@ class SigningTests(unittest.TestCase):
 
         for command in commands:
             with self.subTest(action=command[3], clean=True):
-                result = subprocess.run(command, input="", capture_output=True, text=True, cwd=repo)
+                result = subprocess.run(command, input="", capture_output=True, text=True,
+                                            cwd=repo, timeout=60)
                 self.assertEqual(result.returncode, 1)
                 self.assertNotIn("sauberen Checkout", result.stderr)
-                self.assertIn("Schlüssel-/Paketprüfung", result.stderr)
+                self.assertIn("interaktiven Terminal", result.stderr)
                 self.assertFalse(cache.exists())
+                self.assertFalse(marker.exists())
+                self.assertFalse((self.root / "key").exists())
+                self.assertFalse(self.output.exists())
 
         result = subprocess.run([sys.executable, str(repo / "sign_update.py"), "sign"],
-                                capture_output=True, text=True, cwd=repo)
+                                capture_output=True, text=True, cwd=repo, timeout=60)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Option -I", result.stderr)
         self.assertFalse(marker.exists())

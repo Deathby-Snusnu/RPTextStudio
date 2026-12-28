@@ -47,7 +47,9 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\RPTextStudioSigning"
 & "$env:LOCALAPPDATA\RPTextStudioSigningVenv\Scripts\python.exe" -I sign_update.py generate-key --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem"
 ```
 
-Die Passphrase wird verdeckt eingegeben und muss bestätigt werden. Der
+Die Passphrase wird verdeckt eingegeben und muss bestätigt werden.
+Die Befehle erfordern ein interaktives Terminal; bei umgeleiteter Eingabe
+oder in unbeaufsichtigten CI-Läufen wird die Passphrase nicht abgefragt. Der
 verschlüsselte private Schlüssel wird ausschließlich an diesem lokalen Pfad
 erstellt; eine bestehende Datei wird nicht überschrieben. Verwende eine starke,
 einzigartige Passphrase und bewahre eine geschützte Offline-Sicherung auf.

@@ -165,6 +165,10 @@ def check_signing_checkout(commit: str) -> None:
 
 
 def _password(prompt: str) -> bytes:
+    # Windows getpass uses the console even when stdin is redirected and can
+    # wait indefinitely in CI. Require an interactive terminal on all platforms.
+    if sys.stdin is None or not sys.stdin.isatty():
+        raise UpdateTrustError("Passphrase nur in einem interaktiven Terminal eingeben.")
     # Do not silently fall back to echoing a private-key passphrase.
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
