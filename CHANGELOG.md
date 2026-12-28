@@ -5,6 +5,14 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S06: automatisch lokal gesicherte KI-Sammlungsarbeitsstände je WoW-Client,
+  Account, Realm, Charakter und AddOn inklusive validierter Teilantworten,
+  Bearbeitungen, Freigaben und betroffenem Poolstand. Explizite Wiederherstellung
+  ohne KI-Aufruf, erneuter Konfliktabgleich und atomare, versionsgebundene
+  Speicherung; kein API-Key, keine vollständigen KI-Anfragen. Erfolgreiche
+  Übernahme oder bestätigtes Verwerfen entfernt den Arbeitsstand. Noch keine
+  Wiederaufnahme fehlender API-Anfragen (S07).
+
 - S05: SavedVariables im KI-Sammlungsdialog neu einlesen, bestehende
   Vorschläge und Bearbeitungen erhalten, Freigaben nur betroffener Ziel- bzw.
   Übersetzungsquellpools zurücksetzen. Konflikte beim Ergänzen/Ersetzen nach

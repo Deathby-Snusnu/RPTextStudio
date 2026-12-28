@@ -1,4 +1,5 @@
 """Offscreen collection selection, explicit consent, review and cancellation."""
+import os
 from pathlib import Path
 from threading import Event
 import time
@@ -14,7 +15,7 @@ except ImportError:
 if QApplication is not None:
     from character_collection_dialog import CollectionDialog, APPROVE, PROPOSAL
     from character_profiles import load_profile, save_profile
-    from character_text_transfer import read_bundle
+    from character_text_transfer import apply_transfer, read_bundle
     from character_texts import inventory_from_bytes
     from character_texts_dialog import CharacterTextsDialog
 from test_character_collection import Fixture, ADDON, SOURCE, fake_response
@@ -312,3 +313,173 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             dialog.return_value.reloaded = True
             parent.open_collection_workshop()
             reload_parent.assert_called_once()
+
+    def test_workspace_reopens_review_without_request_and_preserves_edits(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=10)
+        dlg.review.item(0, PROPOSAL).setText("Manuell verbessert.")
+        dlg.review.item(0, APPROVE).setCheckState(Qt.Checked)
+        dlg.review.item(1, PROPOSAL).setText("Noch unfreigegeben.")
+        dlg.reject()
+        reopened = self.dialog()
+        self.assertTrue(reopened.checkpoint_pending)
+        self.choose(reopened, 1)
+        self.assertFalse(reopened.start_button.isEnabled())
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            reopened.start()
+            reopened.restore_checkpoint()
+            provider.assert_not_called()
+        self.assertTrue(reopened.job.review_only)
+        self.assertEqual(len(reopened.drafts), 20)
+        self.assertEqual(reopened.progress.value(), 2)
+        self.assertEqual(reopened.review.item(0, PROPOSAL).text(), "Manuell verbessert.")
+        self.assertEqual(reopened.review.item(1, PROPOSAL).text(), "Noch unfreigegeben.")
+        self.assertEqual(len(reopened.approved()), 1)
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+        self.assertFalse(reopened.checkpoint_pending)
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.reset()
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.assertIsNone(reopened.job)
+
+    def test_workspace_restore_rechecks_conflicts_and_no_automatic_apply(self):
+        dlg = self.dialog()
+        dlg.mode.setCurrentIndex(dlg.mode.findData("append"))
+        for i, t in enumerate(dlg.choices):
+            if (t.locale, t.key, t.context) in (("deDE", "HELLO", "gruppe"), ("deDE", "BYE", "gruppe")):
+                dlg.pools.item(i, 0).setCheckState(Qt.Checked)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response):
+            dlg.start()
+            self.wait_worker(dlg)
+        dlg.mark_approvals(True)
+        dlg.reject()
+        changed = SOURCE.replace(b"Hallo euch.", b"Geaendert.")
+        self.path.write_bytes(changed)
+        reopened = self.dialog(snapshot=changed)
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            reopened.restore_checkpoint()
+            provider.assert_not_called()
+        self.assertEqual(reopened.job.conflicts, {("deDE", "HELLO", "gruppe")})
+        self.assertEqual(len(reopened.approved()), 2)
+        self.assertEqual(self.path.read_bytes(), changed)
+
+    def test_existing_checkpoint_blocks_new_run_until_explicit_discard(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=1)
+        dlg.reject()
+        reopened = self.dialog()
+        with patch.object(reopened, "_confirm", return_value=False):
+            reopened.discard_checkpoint()
+        self.assertTrue(reopened.checkpoint_pending)
+        self.assertTrue(reopened.checkpoint_path.exists())
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.discard_checkpoint()
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.choose(reopened, 1)
+        self.assertTrue(reopened.start_button.isEnabled())
+
+    def test_unreadable_checkpoint_can_be_discarded_but_not_restored(self):
+        dlg = self.dialog()
+        dlg.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        target = self.root / "linked-workspace"
+        target.write_bytes(b"untouched")
+        try:
+            os.link(target, dlg.checkpoint_path)
+        except OSError:
+            self.skipTest("hard links unavailable")
+        reopened = self.dialog()
+        self.assertTrue(reopened.checkpoint_pending)
+        self.assertFalse(reopened.restore_button.isEnabled())
+        self.assertFalse(reopened.discard_checkpoint_button.isHidden())
+        self.choose(reopened, 1)
+        self.assertFalse(reopened.start_button.isEnabled())
+        reopened.restore_checkpoint()
+        self.assertIsNone(reopened.job)
+        with patch.object(reopened, "_confirm", return_value=False):
+            reopened.discard_checkpoint()
+        self.assertTrue(reopened.checkpoint_path.exists())
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.discard_checkpoint()
+        self.assertEqual(target.read_bytes(), b"untouched")
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.assertTrue(reopened.start_button.isEnabled())
+
+    def test_changed_unreadable_checkpoint_is_not_discarded(self):
+        dlg = self.dialog()
+        dlg.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        dlg.checkpoint_path.write_bytes(b"too large")
+        with patch("character_workspace.MAX_WORKSPACE_BYTES", 1):
+            reopened = self.dialog()
+        reopened.checkpoint_path.write_bytes(b"new checkpoint")
+        with patch.object(reopened, "_confirm", return_value=True), \
+                patch.object(reopened, "_warn") as warn:
+            reopened.discard_checkpoint()
+        warn.assert_called_once()
+        self.assertEqual(reopened.checkpoint_path.read_bytes(), b"new checkpoint")
+        self.assertFalse(reopened.checkpoint_available)
+
+    def test_oversized_checkpoint_can_be_discarded(self):
+        dlg = self.dialog()
+        dlg.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        dlg.checkpoint_path.write_bytes(b"too large")
+        with patch("character_workspace.MAX_WORKSPACE_BYTES", 1):
+            reopened = self.dialog()
+        self.assertFalse(reopened.restore_button.isEnabled())
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.discard_checkpoint()
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.assertTrue(reopened.checkpoint_available)
+
+    def test_applied_transfer_waits_for_checkpoint_cleanup(self):
+        dlg = self.dialog(profile=False)
+        self.start_success(dlg, count=1)
+        dlg.mark_approvals(True)
+        dlg.show()
+        with patch.object(dlg, "_confirm", return_value=True), \
+                patch("character_collection_dialog.PoolReviewDialog") as review, \
+                patch("character_text_edit.assert_wow_closed"), \
+                patch("character_collection_dialog.write_checkpoint", side_effect=OSError("test")), \
+                patch.object(dlg, "_warn") as warn, \
+                patch("character_collection_dialog.apply_transfer", wraps=apply_transfer) as transfer:
+            review.return_value.exec.return_value = QDialog.Accepted
+            review.return_value.closed.isChecked.return_value = True
+            dlg.apply_approved()
+            self.assertIsNotNone(dlg.backup)
+            self.assertTrue(dlg.isVisible())
+            self.assertTrue(dlg.checkpoint_path.exists())
+            dlg.apply_approved()
+            dlg.close()
+            self.assertTrue(dlg.isVisible())
+            self.assertEqual(transfer.call_count, 1)
+            self.assertEqual(warn.call_count, 2)
+        dlg.checkpoint_path.unlink()
+        dlg.reject()
+        self.assertEqual(dlg.result(), QDialog.Accepted)
+        self.assertFalse(dlg.checkpoint_path.exists())
+
+    def test_checkpoint_failure_before_first_request_blocks_run(self):
+        dlg = self.dialog()
+        self.choose(dlg, 1)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.write_checkpoint", side_effect=OSError("test")), \
+                patch.object(dlg, "_warn") as warn, \
+                patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            warn.assert_called_once()
+            provider.assert_not_called()
+        self.assertIsNone(dlg.job)
+        self.assertIn("NICHT", dlg.checkpoint_label.text())
+
+    def test_failed_autosave_does_not_silently_discard(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=1)
+        with patch("character_collection_dialog.write_checkpoint", side_effect=OSError("test")), \
+                patch.object(dlg, "_confirm", return_value=False) as confirm:
+            dlg.review.item(0, PROPOSAL).setText("Noch nicht gespeichert.")
+            dlg.reject()
+            confirm.assert_called_once()
+        self.assertIn("NICHT", dlg.checkpoint_label.text())
+        self.assertEqual(dlg.review.item(0, PROPOSAL).text(), "Noch nicht gespeichert.")
+        self.assertTrue(dlg.persist_checkpoint())
+        self.assertNotIn("NICHT", dlg.checkpoint_label.text())

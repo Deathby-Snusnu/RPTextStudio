@@ -31,6 +31,10 @@ from character_revision import GOALS, MAX_NOTE
 from character_text_edit_dialog import PoolReviewDialog
 from character_text_transfer import apply_transfer, write_bundle
 from character_texts import LOCALES
+from character_workspace import (
+    ReviewRow, Workspace, checkpoint_entry, discard_unreadable_checkpoint, encode_workspace, read_checkpoint, restore_workspace,
+    workspace_path, write_checkpoint,
+)
 
 APPROVE, POOL, ORIGINAL, PROPOSAL = range(4)
 
@@ -111,6 +115,22 @@ class CollectionDialog(QDialog):
         self.drafts = []
         self.backup = None
         self.choices = ()
+        self.checkpoint_path = workspace_path(
+            character, addon, Path(profile_directory) / "workspaces" if profile_directory is not None else None)
+        self.checkpoint_raw = None
+        self.checkpoint_error = ""
+        self.checkpoint_pending = False
+        self.checkpoint_available = True
+        self.checkpoint_entry = None
+        self.restoring = False
+        try:
+            self.checkpoint_entry = checkpoint_entry(self.checkpoint_path)
+            self.checkpoint_raw = read_checkpoint(self.checkpoint_path)
+            self.checkpoint_pending = self.checkpoint_raw is not None
+        except (OSError, ValueError):
+            self.checkpoint_available = False
+            self.checkpoint_pending = True
+            self.checkpoint_error = "Lokaler KI-Arbeitsstand ist nicht sicher lesbar. Keine neuen Läufe möglich."
         self.setWindowTitle("Character Workshop · KI-Sammlung")
         self.resize(1080, 800)
         layout = QVBoxLayout(self)
@@ -118,6 +138,19 @@ class CollectionDialog(QDialog):
         header.setTextFormat(Qt.PlainText)
         header.setWordWrap(True)
         layout.addWidget(header)
+        checkpoint_row = QHBoxLayout()
+        self.checkpoint_label = QLabel()
+        self.checkpoint_label.setTextFormat(Qt.PlainText)
+        self.checkpoint_label.setWordWrap(True)
+        self.checkpoint_label.setToolTip(str(self.checkpoint_path))
+        checkpoint_row.addWidget(self.checkpoint_label, 1)
+        self.restore_button = QPushButton("Arbeitsstand wiederherstellen")
+        self.restore_button.clicked.connect(self.restore_checkpoint)
+        self.discard_checkpoint_button = QPushButton("Arbeitsstand verwerfen…")
+        self.discard_checkpoint_button.clicked.connect(self.discard_checkpoint)
+        checkpoint_row.addWidget(self.restore_button)
+        checkpoint_row.addWidget(self.discard_checkpoint_button)
+        layout.addLayout(checkpoint_row)
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs, 1)
 
@@ -312,6 +345,107 @@ class CollectionDialog(QDialog):
         self.review.currentCellChanged.connect(self.show_original_pool)
         self.rebuild_choices()
         self.refresh_review()
+        self.refresh_checkpoint()
+
+    def refresh_checkpoint(self):
+        if self.checkpoint_error:
+            message = self.checkpoint_error
+        elif self.checkpoint_pending:
+            message = "Lokaler Arbeitsstand vorhanden. Wiederherstellen oder ausdrücklich verwerfen."
+        elif self.job is not None:
+            message = "KI-Arbeitsstand lokal gespeichert. Beim Schließen bleiben Entwürfe und Freigaben erhalten."
+        else:
+            message = "KI-Arbeitsstände werden lokal automatisch gespeichert (keine Zugangsdaten oder KI-Anfragen)."
+        self.checkpoint_label.setText(message)
+        self.restore_button.setVisible(self.checkpoint_pending)
+        self.restore_button.setEnabled(self.checkpoint_available)
+        self.discard_checkpoint_button.setVisible(self.checkpoint_pending)
+
+    def persist_checkpoint(self):
+        if self.job is None or self.restoring:
+            return True
+        try:
+            rows = tuple(ReviewRow(draft, self.review.item(i, PROPOSAL).text(),
+                                  self.review.item(i, APPROVE).checkState() == Qt.Checked
+                                  and draft.identity not in self.job.conflicts)
+                         for i, draft in enumerate(self.drafts))
+            raw = encode_workspace(self.checkpoint_path, Workspace(
+                self.job, self.run_collection, self.progress.value(), rows))
+            write_checkpoint(self.checkpoint_path, raw, self.checkpoint_raw)
+            self.checkpoint_raw = raw
+            self.checkpoint_error = ""
+        except (OSError, ValueError) as exc:
+            self.checkpoint_error = "Arbeitsstand NICHT aktuell gespeichert: " + str(exc)
+            self.refresh_checkpoint()
+            return False
+        self.refresh_checkpoint()
+        return True
+
+    def clear_checkpoint(self):
+        try:
+            if not self.checkpoint_available:
+                discard_unreadable_checkpoint(self.checkpoint_path, self.checkpoint_entry)
+            else:
+                write_checkpoint(self.checkpoint_path, None, self.checkpoint_raw,
+                                 missing_ok=self.backup is not None)
+        except (OSError, ValueError) as exc:
+            prefix = "Änderungen wurden gespeichert. " if self.backup is not None else ""
+            self._warn(prefix + "Lokaler Arbeitsstand konnte nicht entfernt werden: " + str(exc))
+            return False
+        self.checkpoint_raw = None
+        self.checkpoint_pending = False
+        self.checkpoint_available = True
+        self.checkpoint_entry = None
+        self.checkpoint_error = ""
+        self.refresh_checkpoint()
+        return True
+
+    def discard_checkpoint(self):
+        if self.job is not None or not self.checkpoint_pending:
+            return
+        if self._confirm("Den gespeicherten KI-Arbeitsstand mit allen Entwürfen und Freigaben endgültig löschen?"):
+            if self.clear_checkpoint():
+                self.refresh_selection()
+
+    def restore_checkpoint(self):
+        if self.job is not None or not self.checkpoint_pending or not self.checkpoint_available:
+            return
+        try:
+            if read_checkpoint(self.checkpoint_path) != self.checkpoint_raw:
+                raise GenerationError("Arbeitsstand wurde inzwischen geändert. Dialog neu öffnen.")
+            saved = restore_workspace(self.checkpoint_path, self.checkpoint_raw, self.collection, self.catalog)
+        except (OSError, ValueError) as exc:
+            self._warn("Wiederherstellung fehlgeschlagen. Der Arbeitsstand bleibt auf der Festplatte: " + str(exc))
+            return
+        self.restoring = True
+        try:
+            self.job, self.run_collection = saved.job, saved.original
+            self.collection = self.job.collection
+            self.existing = {identity(p): p for p in self.collection.pools}
+            self.reloaded = True
+            self.checkpoint_pending = False
+            self.mode.setCurrentIndex(self.mode.findData(self.job.mode))
+            self.selection_page.setEnabled(False)
+            self.tabs.setTabEnabled(1, True)
+            self.tabs.setCurrentIndex(1)
+            self.progress.setRange(0, len(self.job.requests))
+            self.receive(saved.completed, tuple(row.draft for row in saved.rows))
+            self.review.blockSignals(True)
+            try:
+                for i, row in enumerate(saved.rows):
+                    self.review.item(i, PROPOSAL).setText(row.edited)
+                    self.review.item(i, APPROVE).setCheckState(Qt.Checked if row.approved else Qt.Unchecked)
+                    self.review.resizeRowToContents(i)
+            finally:
+                self.review.blockSignals(False)
+            self.update_conflict_rows()
+            self.refresh_review()
+            self.status.setText(f"Arbeitsstand wiederhergestellt: {saved.completed}/{len(self.job.requests)} "
+                                "Anfragen erfolgreich gespeichert. Keine neue KI-Anfrage. "
+                                "Geänderte Textpools müssen erneut geprüft werden.")
+        finally:
+            self.restoring = False
+        self.persist_checkpoint()
 
     @staticmethod
     def _check():
@@ -399,7 +533,8 @@ class CollectionDialog(QDialog):
         self.hint.setText(hint)
         self.hint.setToolTip("\n".join(self.catalog.warnings) if mode != "revise" else "")
         self.start_button.setEnabled(bool(choices) and fits and (mode in ("revise", "translate") or self.profile is not None)
-                                     and self.job is None)
+                                     and self.job is None and self.checkpoint_available
+                                     and not self.checkpoint_pending)
 
     def select_visible(self):
         self.pools.blockSignals(True)
@@ -424,7 +559,8 @@ class CollectionDialog(QDialog):
         return preview_job(self, job, provider)
 
     def start(self):
-        if self.job is not None or self.worker is not None:
+        if (self.job is not None or self.worker is not None or self.checkpoint_pending
+                or not self.checkpoint_available):
             return
         try:
             job = build_job(self.collection, self.catalog, self.mode.currentData(), self.selected(),
@@ -441,11 +577,16 @@ class CollectionDialog(QDialog):
             return
         self.job, self.cancelled = job, cancelled
         self.run_collection = job.collection
+        self.progress.setRange(0, len(job.requests))
+        self.progress.setValue(0)
+        if not self.persist_checkpoint():
+            self.job, self.run_collection, self.cancelled = None, None, None
+            self._warn("Lauf nicht gestartet: Arbeitsstand kann nicht sicher gespeichert werden.")
+            self.refresh_selection()
+            return
         self.selection_page.setEnabled(False)
         self.tabs.setTabEnabled(1, True)
         self.tabs.setCurrentIndex(1)
-        self.progress.setRange(0, len(job.requests))
-        self.progress.setValue(0)
         self.status.setText(f"{provider_name(provider)}-Lauf gestartet. Keine automatische Wiederholung.")
         self.worker = _BatchWorker(job, provider, cancelled, self)
         self.worker.step.connect(self.receive)
@@ -470,6 +611,7 @@ class CollectionDialog(QDialog):
             self.review.blockSignals(False)
         self.progress.setValue(completed)
         self.refresh_review()
+        self.persist_checkpoint()
 
     def finish_outcome(self, result):
         self.outcome = result
@@ -486,6 +628,7 @@ class CollectionDialog(QDialog):
         worker, self.worker = self.worker, None
         worker.deleteLater()
         self.refresh_review()
+        self.persist_checkpoint()
 
     def cancel_run(self):
         if self.worker is not None:
@@ -527,6 +670,7 @@ class CollectionDialog(QDialog):
         self.status.setText(f"SavedVariables neu eingelesen. {len(blocked)} Konfliktpools mit Vorschlägen. "
                             "Keine KI-Anfrage und keine Dateiänderung; bisherige Entwürfe bleiben erhalten.")
         self.refresh_review()
+        self.persist_checkpoint()
 
     def blocked_draft_pools(self):
         return {d.identity for d in self.drafts if self.job and d.identity in self.job.conflicts}
@@ -608,6 +752,7 @@ class CollectionDialog(QDialog):
         self.update_conflict_rows()
         self.show_original_pool(row)
         self.status.setText("Aktueller Poolstand bestätigt. Vorschläge dieses Pools bitte erneut einzeln freigeben.")
+        self.persist_checkpoint()
 
     def copy_conflicts(self):
         self._copy_draft_text(self.blocked_draft_pools(), "Konfliktentwürfe")
@@ -657,6 +802,7 @@ class CollectionDialog(QDialog):
             self.review.resizeRowToContents(row)
             self.review.blockSignals(False)
         self.refresh_review()
+        self.persist_checkpoint()
 
     def approved(self):
         return tuple(replace(draft, text=self.review.item(i, PROPOSAL).text())
@@ -676,6 +822,7 @@ class CollectionDialog(QDialog):
             self.review.item(i, APPROVE).setCheckState(Qt.Checked if checked else Qt.Unchecked)
         self.review.blockSignals(False)
         self.refresh_review()
+        self.persist_checkpoint()
 
     def mark_pool(self, selected):
         if self.worker is not None or not self.job or self.job.mode != "translate":
@@ -693,6 +840,7 @@ class CollectionDialog(QDialog):
                 self.review.item(i, APPROVE).setCheckState(Qt.Checked if selected else Qt.Unchecked)
         self.review.blockSignals(False)
         self.refresh_review()
+        self.persist_checkpoint()
 
     def refresh_review(self):
         idle = self.worker is None
@@ -765,7 +913,7 @@ class CollectionDialog(QDialog):
             self._warn(str(exc))
 
     def apply_approved(self):
-        if self.worker is not None or self.job is None:
+        if self.worker is not None or self.job is None or self.backup is not None:
             return
         try:
             approved = self.approved()
@@ -789,13 +937,25 @@ class CollectionDialog(QDialog):
         except (OSError, ValueError) as exc:
             self._warn(str(exc))
             return
-        self.accept()
+        # Only after successful SavedVariables transfer. A failed cleanup
+        # must not conceal the successful write or overwrite another instance.
+        if self.clear_checkpoint():
+            self.accept()
+        else:
+            self.tabs.setEnabled(False)
+            self.reload_button.setEnabled(False)
+            self.close_button.setText("Arbeitsstand entfernen und schließen")
+            self.status.setText("Änderungen gespeichert. Vor dem Schließen muss der lokale Arbeitsstand entfernt werden. "
+                                "Falls ein anderer Dialog ihn geändert hat, dort zuerst entfernen und erneut versuchen.")
 
     def reset(self):
         if self.worker is not None:
             return
-        if self.drafts and not self._confirm("Alle ungespeicherten Vorschläge dieses Laufs verwerfen?"):
-            return
+        if self.job is not None:
+            if not self._confirm("Alle Entwürfe und den lokalen Arbeitsstand dieses Laufs endgültig verwerfen?"):
+                return
+            if not self.clear_checkpoint():
+                return
         reloaded = self.job is not None and self.job.review_only
         self.job, self.outcome, self.cancelled = None, None, None
         self.run_collection = None
@@ -809,6 +969,7 @@ class CollectionDialog(QDialog):
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.status.setText("Neuen Lauf vorbereiten.")
+        self.refresh_checkpoint()
         if reloaded:
             self.rebuild_choices()
         else:
@@ -816,14 +977,28 @@ class CollectionDialog(QDialog):
         self.refresh_review()
 
     def reject(self):
+        if self.backup is not None:
+            if self.clear_checkpoint():
+                self.accept()
+            return
         if self.worker is not None:
             self.cancel_run()
             return
-        if self.drafts and not self._confirm("Ungespeicherte KI-Vorschläge verwerfen?"):
-            return
+        # Commit an open cell editor before taking the final checkpoint.
+        focus = QApplication.focusWidget()
+        if focus is not None and self.review.isAncestorOf(focus):
+            self.review.setFocus()
+        if self.job is not None and not self.persist_checkpoint():
+            if not self._confirm("Der aktuelle Arbeitsstand konnte nicht gespeichert werden. "
+                                 "Trotzdem schließen und die seit der letzten Sicherung geänderten Entwürfe verlieren?"):
+                return
         super().reject()
 
     def closeEvent(self, event):
+        if self.backup is not None:
+            event.ignore()
+            self.reject()
+            return
         if self.worker is not None:
             event.ignore()
             self.cancel_run()
