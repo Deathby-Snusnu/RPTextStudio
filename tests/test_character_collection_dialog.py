@@ -483,3 +483,133 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
         self.assertEqual(dlg.review.item(0, PROPOSAL).text(), "Noch nicht gespeichert.")
         self.assertTrue(dlg.persist_checkpoint())
         self.assertNotIn("NICHT", dlg.checkpoint_label.text())
+
+    def fail_after_one(self, dlg, count=17):
+        self.choose(dlg, count)
+        calls = []
+        def provider(req):
+            calls.append(req)
+            return fake_response(req) if len(calls) == 1 else "{}"
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=provider):
+            dlg.start()
+            self.wait_worker(dlg)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(dlg.progress.value(), 1)
+        self.assertEqual(len(dlg.drafts), 16)
+
+    def test_resume_reopened_workspace_only_sends_missing_requests(self):
+        dlg = self.dialog()
+        self.fail_after_one(dlg)
+        dlg.review.item(0, PROPOSAL).setText("Manuell verbessert.")
+        dlg.review.item(0, APPROVE).setCheckState(Qt.Checked)
+        dlg.reject()
+        reopened = self.dialog()
+        with patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response) as provider:
+            reopened.restore_checkpoint()
+            reopened.prepare_resume()
+            provider.assert_not_called()
+            self.assertTrue(reopened.resume_preparing)
+            with patch.object(reopened, "_preview", return_value=False) as preview:
+                reopened.start()
+                self.assertEqual(len(preview.call_args.args[0].requests), 2)
+                provider.assert_not_called()
+            with patch.object(reopened, "_preview", return_value=True) as preview:
+                reopened.start()
+                self.wait_worker(reopened)
+                sent = [call.args[0] for call in provider.call_args_list]
+                self.assertEqual(sent, list(preview.call_args.args[0].requests))
+                self.assertEqual([r.targets for r in sent], [r.targets for r in dlg.job.requests[1:]])
+        self.assertEqual(reopened.progress.value(), 3)
+        self.assertEqual(reopened.outcome.completed, 3)
+        self.assertEqual(reopened.outcome.total, 3)
+        self.assertEqual(len(reopened.drafts), 34)
+        self.assertEqual(len(reopened.approved()), 1)
+        self.assertEqual(reopened.review.item(0, PROPOSAL).text(), "Manuell verbessert.")
+        self.assertFalse(reopened.resume_button.isEnabled())
+        self.assertFalse(reopened.resume_preparing)
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+        self.assertIsNone(reopened.run_guard)
+
+    def test_resume_conflicting_pending_pool_is_blocked(self):
+        dlg = self.dialog()
+        self.choose(dlg, 1)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", return_value="{}"):
+            dlg.start()
+            self.wait_worker(dlg)
+        t = dlg.job.requests[0].targets[0]
+        from character_text_transfer import Bundle, prepare_import, apply_transfer
+        from character_texts import PersonalPool
+        pool = PersonalPool(*t.identity, ("Nun vorhanden.",))
+        with patch("character_text_edit.assert_wow_closed"):
+            apply_transfer(prepare_import(self.character, ADDON, SOURCE, Bundle(ADDON, (pool,)), mode="missing"),
+                           confirmed_closed=True)
+        dlg.prepare_resume()
+        with patch.object(dlg, "_warn") as warn, patch.object(dlg, "_preview") as preview, \
+                patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            warn.assert_called_once()
+            preview.assert_not_called()
+            provider.assert_not_called()
+        self.assertIn(t.identity, dlg.job.conflicts)
+        self.assertEqual(dlg.progress.value(), 0)
+        self.assertIsNone(dlg.worker)
+
+    def test_resume_after_consent_snapshot_change_never_sends(self):
+        dlg = self.dialog()
+        self.fail_after_one(dlg)
+        dlg.prepare_resume()
+        def changed(*args):
+            self.path.write_bytes(SOURCE + b"\n")
+            return True
+        with patch.object(dlg, "_preview", side_effect=changed), patch.object(dlg, "_warn") as warn, \
+                patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            warn.assert_called_once()
+            provider.assert_not_called()
+        self.assertEqual(dlg.progress.value(), 1)
+        self.assertEqual(len(dlg.drafts), 16)
+        self.assertIsNone(dlg.run_guard)
+
+    def test_checkpoint_error_stops_before_next_request(self):
+        dlg = self.dialog()
+        self.choose(dlg, 17)
+        from character_workspace import write_checkpoint
+        calls = []
+        def save(path, raw, expected, **kwargs):
+            if dlg.drafts:
+                raise OSError("test storage error")
+            return write_checkpoint(path, raw, expected, **kwargs)
+        def provider(request):
+            calls.append(request)
+            return fake_response(request)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.write_checkpoint", side_effect=save), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=provider):
+            dlg.start()
+            self.wait_worker(dlg)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(dlg.outcome.status, "cancelled")
+        self.assertEqual(len(dlg.drafts), 16)
+        self.assertIn("NICHT", dlg.checkpoint_label.text())
+        self.assertIsNone(dlg.run_guard)
+        self.assertTrue(dlg.persist_checkpoint())
+        dlg.prepare_resume()
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response) as provider:
+            dlg.start()
+            self.wait_worker(dlg)
+            self.assertEqual(provider.call_count, 2)
+        self.assertEqual(dlg.progress.value(), 3)
+
+    def test_apply_partial_warns_about_remaining_requests(self):
+        dlg = self.dialog()
+        self.fail_after_one(dlg)
+        dlg.mark_approvals(True)
+        with patch.object(dlg, "_confirm", return_value=False) as confirm, \
+                patch("character_collection_dialog.PoolReviewDialog") as review:
+            dlg.apply_approved()
+            self.assertIn("2 offene Anfragen", confirm.call_args.args[0])
+            review.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), SOURCE)

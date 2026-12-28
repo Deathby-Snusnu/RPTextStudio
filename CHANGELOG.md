@@ -5,13 +5,23 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S07: unterbrochene KI-Sammlungen nach erneuter ausdrücklicher Freigabe
+  fortsetzen. Nur der nicht erfolgreich gespeicherte Anfrageteil wird anhand
+  des unveränderten Pool-/Zeilenplans und der aktuell ausgewählten KI- und
+  Profildaten neu erstellt. Entwürfe, Bearbeitungen und Freigaben bleiben
+  erhalten. Geänderte offene Ziel-/Quellpools sperren die Fortsetzung; neue
+  Quellenprüfung und Vorschau vor Versand. Fortschritt über mehrere Versuche,
+  exklusive lokale Laufsperre und Sicherung nach jeder validierten Antwort vor
+  der nächsten Anfrage; bei Speicherausfall keine weiteren Anfragen.
+  Frühere abgebrochene/ungültige Antworten können bereits Kosten verursacht
+  haben. Bestehende S06-Arbeitsstände bleiben kompatibel.
+
 - S06: automatisch lokal gesicherte KI-Sammlungsarbeitsstände je WoW-Client,
   Account, Realm, Charakter und AddOn inklusive validierter Teilantworten,
   Bearbeitungen, Freigaben und betroffenem Poolstand. Explizite Wiederherstellung
   ohne KI-Aufruf, erneuter Konfliktabgleich und atomare, versionsgebundene
   Speicherung; kein API-Key, keine vollständigen KI-Anfragen. Erfolgreiche
-  Übernahme oder bestätigtes Verwerfen entfernt den Arbeitsstand. Noch keine
-  Wiederaufnahme fehlender API-Anfragen (S07).
+  Übernahme oder bestätigtes Verwerfen entfernt den Arbeitsstand.
 
 - S05: SavedVariables im KI-Sammlungsdialog neu einlesen, bestehende
   Vorschläge und Bearbeitungen erhalten, Freigaben nur betroffener Ziel- bzw.

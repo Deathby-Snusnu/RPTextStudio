@@ -15,15 +15,16 @@ import tempfile
 
 from character_collection import (
     Collection, Draft, Job, MODES, MAX_REQUESTS, MAX_DRAFT_LINES, identity,
-    reconcile_job,
+    assert_current, reconcile_job,
 )
 from character_generation import (
     GenerationError, MAX_POOLS, MAX_VARIANTS, Request, Target, _validate_target,
-    unique_pairs, validate_result,
+    build_request, unique_pairs, validate_result,
 )
 from character_profiles import profile_path, _check_directory, _profile_lock
-from character_revision import RevisionRequest, RevisionRow, validate_revision
-from character_translation import TranslationRequest, compatible, validate_translation
+from character_revision import RevisionRequest, RevisionRow, build_revision_request, validate_revision
+from character_translation import (TranslationChoice, TranslationRequest, build_translation_request,
+                                   compatible, validate_translation)
 from character_text_edit import CONTEXTS, MAX_LINES, validate_entries, validate_key
 from character_texts import ADDONS, LOCALES, PersonalPool, _safe_path
 from wow_installations import settings_path
@@ -122,6 +123,47 @@ def write_checkpoint(path, raw, expected, *, missing_ok=False):
         finally:
             if tmp is not None:
                 tmp.unlink(missing_ok=True)
+
+
+def acquire_run_guard(path):
+    """Nonblocking per-workspace OS lease; released on close or process exit.
+
+    A second Studio instance may not start the same outstanding requests.
+    The separate persistent lock entry must not be deleted on release.
+    Checkpoint CAS still guards updates and deletion.
+    """
+    _check_directory(path.parent, create=True)
+    guard = path.with_suffix(".run")
+    try:
+        info = guard.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        if not _safe_path(guard, directory=False) or info.st_nlink != 1:
+            raise GenerationError("KI-Laufsperre ist keine lokale, unverlinkte Datei.")
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(guard, flags, 0o600)
+    stream = os.fdopen(fd, "r+b")
+    try:
+        info = os.fstat(stream.fileno())
+        path_info = guard.lstat()
+        if (not _safe_path(guard, directory=False) or info.st_nlink != 1
+                or path_info.st_nlink != 1
+                or (info.st_dev, info.st_ino) != (path_info.st_dev, path_info.st_ino)):
+            raise GenerationError("KI-Laufsperre ist keine lokale, unverlinkte Datei.")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise GenerationError("Ein KI-Lauf für diesen Arbeitsstand ist bereits aktiv oder nicht sicher sperrbar.") from None
+        return stream
+    except BaseException:
+        stream.close()
+        raise
 
 
 def _require(condition):
@@ -281,6 +323,82 @@ def _validate_drafts(requests, completed, rows):
                 pos += len(block)
             validate_result(request, json.dumps({"pools": pools}, ensure_ascii=False))
     _require(pos == len(rows))
+
+
+def pending_requests(job, completed):
+    if type(completed) is not int or not 0 <= completed <= len(job.requests):
+        raise GenerationError("Ungültiger Fortschritt des KI-Arbeitsstands.")
+    return job.requests[completed:]
+
+
+def prepare_remaining(workspace, catalog, profile, fields=(), *, goal="voice", note="", related=()):
+    """Rebuild exactly the uncompleted request suffix, without old prompts.
+
+    The caller must reload the collection, show the new payloads and ask for
+    consent before sending. Saved drafts (including edits/approvals) and the
+    original full job remain unchanged. Never silently omit a conflicting
+    request or widen the plan.
+    """
+    job = workspace.job
+    collection = job.collection
+    mode, addon = job.mode, collection.addon
+    if (catalog.addon != addon or workspace.original.character != collection.character
+            or workspace.original.addon != addon or mode not in MODES
+            or not 1 <= len(job.requests) <= MAX_REQUESTS
+            or not 0 < job.line_count <= MAX_DRAFT_LINES):
+        raise GenerationError("KI-Arbeitsstand gehört nicht zum gewählten Charakter/AddOn oder ist ungültig.")
+    pending = pending_requests(job, workspace.completed)
+    if not pending:
+        raise GenerationError("Alle Anfragen sind bereits erfolgreich abgeschlossen.")
+    if not job.review_only:
+        raise GenerationError("Vor dem Fortsetzen SavedVariables erneut einlesen.")
+    assert_current(collection)
+    _validate_drafts(job.requests, workspace.completed, workspace.rows)
+    before = {identity(p): p for p in workspace.original.pools}
+    current = {identity(p): p for p in collection.pools}
+    _validate_originals(mode, job.requests, before)
+    fields, related = tuple(fields), tuple(related)
+    remaining = []
+    for request in pending:
+        if isinstance(request, RevisionRequest):
+            coord = (request.locale, request.key, request.context)
+            destinations = (coord,)
+        else:
+            destinations = tuple(t.identity for t in request.targets)
+        if (job.conflicts.intersection(destinations)
+                or any(before.get(dep) != current.get(dep) for dep in _dependencies((request,)))):
+            raise GenerationError("Offener Ziel- oder Quellpool wurde geändert. "
+                                  "Fortsetzen gesperrt; vorhandene Entwürfe bleiben erhalten.")
+        if isinstance(request, TranslationRequest):
+            source = current.get((request.source_locale, *coord[1:]))
+            if mode != "translate" or source is None or coord in current or request.target not in catalog.targets:
+                raise GenerationError("Offene Übersetzung ist nicht mehr sicher planbar.")
+            rebuilt = build_translation_request(addon, TranslationChoice(source, request.target),
+                                                (row.index for row in request.rows), profile, fields,
+                                                related=related, subject_name=collection.character.name)
+        elif isinstance(request, RevisionRequest):
+            if mode != "revise" or coord not in current:
+                raise GenerationError("Offene Überarbeitung ist nicht mehr sicher planbar.")
+            rebuilt = build_revision_request(addon, current[coord], (row.index for row in request.rows),
+                                             profile, fields, goal=goal, note=note, related=related,
+                                             subject_name=collection.character.name)
+        else:
+            if mode not in ("missing", "append", "replace") or profile is None:
+                raise GenerationError("Für offene Generierungsanfragen ist ein Charakterprofil erforderlich.")
+            for target in request.targets:
+                pool = current.get(target.identity)
+                if mode == "missing" and pool is not None:
+                    raise GenerationError("Ein ursprünglich fehlender Zielpool ist nun vorhanden.")
+                if mode == "append" and pool and len(pool.entries) + request.variants > MAX_LINES:
+                    raise GenerationError("Offener Zielpool überschreitet das Variantenlimit.")
+            rebuilt = build_request(catalog, request.targets, profile, fields, request.variants,
+                                    related=related)
+        if _request_data(rebuilt) != _request_data(request):
+            raise GenerationError("Offene Anfrage passt nicht mehr zum ursprünglichen Plan.")
+        remaining.append(rebuilt)
+    # This separate executable job contains ONLY the freshly rebuilt suffix.
+    # The full review job remains review_only, including after a restart.
+    return Job(collection, mode, tuple(remaining))
 
 
 def encode_workspace(path, workspace):

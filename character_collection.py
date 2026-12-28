@@ -270,7 +270,7 @@ def run_job(job: Job, provider, *, cancelled: Callable[[], bool] = lambda: False
     total = len(job.requests)
     if job.review_only:
         return JobResult(0, total, (), "error", "Neu eingelesener Stand gilt nur für die Vorschlagsprüfung. "
-                         "Für neue Anfragen einen neuen Lauf vorbereiten.")
+                         "Offene Anfragen separat neu vorbereiten und ausdrücklich freigeben.")
     for request in job.requests:
         if cancelled():
             return JobResult(completed, total, tuple(drafts), "cancelled")

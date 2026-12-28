@@ -165,8 +165,24 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   prüft Format, Zielpoolbelege und erneut die aktuellen SavedVariables. Sind
   lokale Quellen nicht mehr kompatibel, bleibt die Sicherung erhalten, bis eine
   Wiederherstellung möglich ist oder sie ausdrücklich verworfen wird. Keine
-  automatische Übernahme, keine API-Anfrage; Fortsetzen fehlender Anfragen
-  folgt in S07. Einzelpool-Dialoge sind nicht umfasst.
+  automatische Übernahme, keine API-Anfrage beim Wiederherstellen.
+  Einzelpool-Dialoge sind nicht umfasst.
+- [x] S07: In „Vorschläge prüfen“ auf „N fehlende Anfragen fortsetzen…“
+  klicken. Der ursprüngliche Pool-/Zeilenplan bleibt unverändert; aktuelle
+  KI-Anbietereinstellungen, Profilfelder, Überarbeitungsziel und Bezugspersonen
+  prüfen oder neu auswählen (die frühere vollständige Anfrage wurde nicht
+  gespeichert). „Fehlende Anfragen prüfen…“ zeigt ausschließlich den noch
+  offenen Anfrageteil. Erst nach erneuter Zustimmung senden. Alle erfolgreich
+  gesicherten Anfrageergebnisse, manuelle Änderungen und Freigaben bleiben
+  erhalten. Vor Fortsetzung SavedVariables und lokale Zielpoolbelege prüfen;
+  bei Konflikten in offenen Anfragen bleibt der Restlauf gesperrt, bestehende
+  Entwürfe können weiter geprüft/exportiert werden. Unbekannte bzw. nicht
+  erfolgreich gespeicherte Antworten können serverseitig bereits berechnet
+  worden sein. Pro Arbeitsstand kann nur ein lokaler KI-Lauf gleichzeitig
+  aktiv sein. Vor jeder Folgeanfrage wird die validierte Antwort gespeichert;
+  bei Sicherungsfehler keine weiteren Anfragen. Ein erfolgreicher Teilimport
+  beendet den Lauf nach Warnung. Keine automatische Wiederholung; auch S06-
+  Arbeitsstände sind kompatibel.
 - [ ] Optionaler späterer Ausbau: AddOn-übergreifende Planung. Derzeit bewusst
   ein AddOn je Lauf, damit die Übernahme eine atomare Einzeldateioperation
   bleibt; separate Läufe für Klassen-AddOn und RPChatMod sind möglich.
