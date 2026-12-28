@@ -55,8 +55,8 @@ Release auf Windows getestet werden. Im unveröffentlichten Entwicklungsstand
 ist eine App-Updateprüfung mit Release-Anzeige und Browser-Verweis enthalten;
 der signierte Download und interaktive Installer-Start sind angebunden.
 Das Backend prüft ein unabhängig Ed25519-signiertes Manifest sowie den
-Installer. Der Produktions-Prüfschlüssel ist noch zu provisionieren; ohne
-ihn bleibt der Download gesperrt. Der Installer prüft per AppMutex, dass
+Installer. Der öffentliche Produktions-Prüfschlüssel ist im Quellcode
+hinterlegt; ohne gültigen eingebetteten Prüfschlüssel bleibt der Download gesperrt. Der Installer prüft per AppMutex, dass
 alle entsprechend gebauten RPTextStudio-Instanzen derselben Windows-Sitzung
 beendet sind. Andere Anwendungen werden nicht automatisch geschlossen;
 das Setup erhält keine Silent- oder Neustart-Freigabe. Praktische Windows-

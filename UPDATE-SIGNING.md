@@ -1,9 +1,10 @@
 # App-Updates: unabhängige Release-Signatur (S02a/S02b)
 
 **Status:** Signatur- und Downloadprüfung sowie kontrollierter interaktiver
-Installer-Start implementiert (unveröffentlicht). Noch kein öffentlicher
-Produktions-Prüfschlüssel; Download und Start bleiben gesperrt. Native
-Windows-Prüfungen im CI und praktische Upgrade-Abnahme erforderlich.
+Installer-Start implementiert (unveröffentlicht). Der öffentliche
+Produktions-Prüfschlüssel ist im Quellcode hinterlegt; der private Schlüssel
+bleibt beim Maintainer. Ein erster signierter Release, native Windows-Prüfungen
+im CI und die praktische Upgrade-Abnahme stehen noch aus.
 
 ## Warum zwei zusätzliche Dateien?
 
@@ -46,7 +47,9 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\RPTextStudioSigning"
 & "$env:LOCALAPPDATA\RPTextStudioSigningVenv\Scripts\python.exe" -I sign_update.py generate-key --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem"
 ```
 
-Die Passphrase wird verdeckt eingegeben und muss bestätigt werden. Der
+Die Passphrase wird verdeckt eingegeben und muss bestätigt werden.
+Die Befehle erfordern ein interaktives Terminal; bei umgeleiteter Eingabe
+oder in unbeaufsichtigten CI-Läufen wird die Passphrase nicht abgefragt. Der
 verschlüsselte private Schlüssel wird ausschließlich an diesem lokalen Pfad
 erstellt; eine bestehende Datei wird nicht überschrieben. Verwende eine starke,
 einzigartige Passphrase und bewahre eine geschützte Offline-Sicherung auf.
@@ -62,9 +65,9 @@ Kleinbuchstaben-Hexzeichen aus. Nur diesen öffentlichen Wert in
 TRUSTED_PUBLIC_KEYS_HEX: tuple[str, ...] = ("HIER_DEN_64_STELLIGEN_OEFFENTLICHEN_HEXWERT_EINTRAGEN",)
 ```
 
-Der Platzhalter ist absichtlich kein gültiger Schlüssel. Es wird kein
-Produktionsschlüssel im Repository mitgeliefert und keiner automatisch
-generiert. Der Schlüssel in einer veröffentlichten App ist eine
+Der Platzhalter ist absichtlich kein gültiger Schlüssel. Der öffentliche Produktions-Prüfschlüssel ist in `trusted_update_keys.py`
+hinterlegt. Ein privater Produktionsschlüssel wird niemals im Repository
+mitgeliefert oder automatisch erzeugt. Der Schlüssel in einer veröffentlichten App ist eine
 Vertrauenswurzel; Änderungen müssen genauso sorgfältig geprüft werden wie
 ausführbarer Code.
 

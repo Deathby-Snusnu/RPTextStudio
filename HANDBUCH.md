@@ -31,8 +31,9 @@ Windows-Installers. Dies ist unabhängig von den AddOn-Updates.
 - Das Setup schließt keine anderen Programme oder laufenden RPTextStudio-
   Instanzen automatisch. Es führt keine stille Installation oder einen
   erzwungenen Windows-Neustart aus. Bei Startfehler kehrt RPTextStudio zurück.
-- Ohne echten öffentlichen Prüfschlüssel (im derzeitigen Quellstand noch
-  nicht provisioniert) bleibt der Download gesperrt. Die Release-Seite lässt
+- Ohne gültigen eingebetteten öffentlichen Prüfschlüssel bleibt der Download
+  gesperrt. Im Quellcode ist der Produktions-Prüfschlüssel bereits hinterlegt.
+  Die Release-Seite lässt
   sich jederzeit im Browser öffnen. Die erste App-Version mit eingebettetem
   Schlüssel muss noch manuell installiert werden.
 

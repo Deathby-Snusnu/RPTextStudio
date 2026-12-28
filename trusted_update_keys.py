@@ -7,4 +7,6 @@ Never put a private key, passphrase or downloaded key here.
 See UPDATE-SIGNING.md.
 """
 
-TRUSTED_PUBLIC_KEYS_HEX: tuple[str, ...] = ()
+TRUSTED_PUBLIC_KEYS_HEX: tuple[str, ...] = (
+    "4b24ecd79602e87379811ee37100ae651f6c7b7cdfec50d1270183a46cb14edb",
+)

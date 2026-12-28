@@ -5,13 +5,17 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- Öffentlichen Produktions-Prüfschlüssel des Maintainers eingebettet; der
+  verschlüsselte private Schlüssel bleibt ausschließlich lokal. Erster
+  signierter Release und praktische Upgrade-Abnahme stehen noch aus.
+
 - S02b: expliziter Download mit Fortschritt und Abbruch, getrennte
   Installationsfreigabe und Sperre bei ungespeicherten Änderungen oder
   geöffneten Bearbeitungsdialogen. Erneute Signatur-/SHA-256-Prüfung unter
   Windows-Dateisperren erst nach freigegebenem Ende der Qt-Oberfläche.
   Interaktives Setup ohne erzwungenes Schließen anderer Apps, AppMutex,
   bereinigte Umgebung und Rückkehr zum Editor bei Startfehler. Download
-  und Start bleiben ohne Produktions-Prüfschlüssel bewusst gesperrt;
+  und Start sind ohne gültigen Produktions-Prüfschlüssel grundsätzlich gesperrt;
   native Windows-Prüfungen und praktische Upgrade-Abnahme offen.
 
 - S02a: unabhängig Ed25519-signierte Update-Manifeste, lokale verschlüsselte
