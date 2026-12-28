@@ -127,8 +127,9 @@ jobs:
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_revision_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character revision dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_collection.py -v
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_workspace.py -v
-         if ($LASTEXITCODE -ne 0) { throw "Character workspace test failed" }
+          if ($LASTEXITCODE -ne 0) { throw "Character collection test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_workspace.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character workspace test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_collection_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character collection dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_translation.py -v
