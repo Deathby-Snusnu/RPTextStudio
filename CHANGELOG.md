@@ -5,6 +5,13 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S05: SavedVariables im KI-Sammlungsdialog neu einlesen, bestehende
+  Vorschläge und Bearbeitungen erhalten, Freigaben nur betroffener Ziel- bzw.
+  Übersetzungsquellpools zurücksetzen. Konflikte beim Ergänzen/Ersetzen nach
+  bestätigtem Vergleich erneut freigeben; andere Konflikte bleiben gesperrt.
+  Klartext-Kopie der Entwürfe; kein importierbarer Export aus veraltetem
+  Snapshot, keine KI-Anfrage oder Dateiänderung beim Neueinlesen.
+
 - S04: sichere, konkrete API-Fehlerdiagnose für OpenAI und Ollama; Authentifizierung,
   Berechtigungen, Modellzugriff, Guthaben/Quota, Rate-Limits, Netzwerk/TLS,
   Überlastung, Antwortformat und unvollständige Antworten getrennt behandeln.

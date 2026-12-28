@@ -143,6 +143,14 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   Ohne bestehende SavedVariables-Datei nur Export.
 - [x] Lokale Backend-/Qt-Tests mit Testprovider, einschließlich Abbruch.
   Windows-/WoW-Abnahme und echter Provider stehen aus.
+- [x] S05: SavedVariables im Sammlungsdialog neu einlesen, strikt auf
+  denselben Charakter und dasselbe AddOn begrenzt. Unveränderte Vorschläge und
+  Freigaben erhalten, Konflikte auf Ziel- bzw. Übersetzungsquellpool-Ebene
+  sperren. Ergänzen/Ersetzen nach bestätigtem Vergleich erneut freigeben;
+  andere Konflikte bleiben gesperrt. Entwürfe (inklusive manueller Änderungen)
+  als Klartext kopieren; keine importierbare Sammlung aus veraltetem Snapshot,
+  keine neuen KI-Anfragen durch den Abgleich. Normale Transfer-/Backup- und
+  WoW-Prozessprüfung unverändert.
 - [ ] Optionaler späterer Ausbau: AddOn-übergreifende Planung. Derzeit bewusst
   ein AddOn je Lauf, damit die Übernahme eine atomare Einzeldateioperation
   bleibt; separate Läufe für Klassen-AddOn und RPChatMod sind möglich.

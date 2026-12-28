@@ -112,6 +112,95 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
         self.assertEqual(read_bundle(out).pools[0].entries, ("Manuell verbessert.",))
         self.assertEqual(self.path.read_bytes(), SOURCE)
 
+    def test_reload_keeps_edited_drafts_and_unaffected_approvals(self):
+        dlg = self.dialog()
+        dlg.mode.setCurrentIndex(dlg.mode.findData("append"))
+        coords = {("deDE", "HELLO", "gruppe"), ("deDE", "BYE", "gruppe")}
+        for i, choice in enumerate(dlg.choices):
+            if (choice.locale, choice.key, choice.context) in coords:
+                dlg.pools.item(i, 0).setCheckState(Qt.Checked)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response):
+            dlg.start()
+            self.wait_worker(dlg)
+        key = ("deDE", "HELLO", "gruppe")
+        row = next(i for i, d in enumerate(dlg.drafts) if d.identity == key)
+        dlg.review.item(row, PROPOSAL).setText("Manuell verbessert.")
+        dlg.mark_approvals(True)
+        self.assertEqual(len(dlg.approved()), 4)
+        dlg.review.setCurrentCell(row, PROPOSAL)
+        changed = SOURCE.replace(b"Hallo euch.", b"Neue lokale Zeile.")
+        self.path.write_bytes(changed)
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.reload_saved_variables()
+            provider.assert_not_called()
+        self.assertEqual(len(dlg.drafts), 4)
+        self.assertEqual(dlg.review.item(row, PROPOSAL).text(), "Manuell verbessert.")
+        self.assertEqual(dlg.job.conflicts, {key})
+        self.assertEqual(len(dlg.approved()), 2)
+        self.assertTrue(all(d.identity != key for d in dlg.approved()))
+        dlg.mark_approvals(True)
+        self.assertEqual(len(dlg.approved()), 2)
+        dlg.review.item(row, APPROVE).setCheckState(Qt.Checked)
+        self.assertEqual(len(dlg.approved()), 2)
+        self.assertTrue(dlg.review_conflict_button.isEnabled())
+        dlg.copy_conflicts()
+        self.assertIn("Manuell verbessert.", QApplication.clipboard().text())
+        with patch.object(dlg, "_review_changed_target", return_value=False):
+            dlg.review_conflict()
+        self.assertEqual(dlg.job.conflicts, {key})
+        with patch.object(dlg, "_review_changed_target", return_value=True):
+            dlg.review_conflict()
+        self.assertFalse(dlg.job.conflicts)
+        self.assertEqual(len(dlg.approved()), 2)
+        dlg.review.item(row, APPROVE).setCheckState(Qt.Checked)
+        self.assertEqual(len(dlg.approved()), 3)
+        self.assertEqual(self.path.read_bytes(), changed)
+
+    def test_reload_before_run_preserves_only_unchanged_review_targets(self):
+        dlg = self.dialog()
+        dlg.mode.setCurrentIndex(dlg.mode.findData("revise"))
+        self.choose(dlg, len(dlg.choices))
+        self.assertEqual(len(dlg.selected()), 4)
+        self.path.write_bytes(SOURCE.replace(b"Hallo euch.", b"Neue lokale Zeile."))
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.reload_saved_variables()
+            provider.assert_not_called()
+        self.assertEqual(len(dlg.selected()), 3)
+        self.assertIsNone(dlg.job)
+        self.assertNotIn(("deDE", "HELLO", "gruppe"),
+                         {(p.locale,p.key,p.context) for p in dlg.selected()})
+
+    def test_stale_export_requires_reload_and_failed_reload_preserves_drafts(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=2)
+        dlg.mark_approvals(True)
+        self.path.write_bytes(b"not valid Lua")
+        with patch.object(dlg, "_warn") as warn, \
+                patch("character_collection_dialog.QFileDialog.getSaveFileName") as choose:
+            dlg.export_approved()
+            choose.assert_not_called()
+            dlg.reload_saved_variables()
+            self.assertEqual(warn.call_count, 2)
+        self.assertEqual(len(dlg.approved()), 4)
+        self.assertEqual(dlg.collection.snapshot, SOURCE)
+        dlg.copy_drafts()
+        self.assertIn(dlg.review.item(0, PROPOSAL).text(), QApplication.clipboard().text())
+        self.path.write_bytes(SOURCE + b"\n")
+        dlg.reload_saved_variables()
+        self.assertEqual(dlg.collection.snapshot, SOURCE + b"\n")
+        self.assertEqual(len(dlg.approved()), 4)
+        out = self.root / "stale.json"
+        def change_during_save(*args, **kwargs):
+            self.path.write_bytes(SOURCE + b"\n\n")
+            return str(out), ""
+        with patch("character_collection_dialog.QFileDialog.getSaveFileName", side_effect=change_during_save), \
+                patch.object(dlg, "_warn") as warn:
+            dlg.export_approved()
+            warn.assert_called_once()
+        self.assertFalse(out.exists())
+        self.assertEqual(len(dlg.approved()), 4)
+
     def test_failure_retains_only_completed_requests_and_review_enabled(self):
         dlg = self.dialog()
         self.choose(dlg, 17)
@@ -142,6 +231,10 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             return fake_response(req)
         def cancel_when_running():
             if entered.is_set():
+                self.assertFalse(dlg.reload_button.isEnabled())
+                original = dlg.collection
+                dlg.reload_saved_variables()
+                self.assertIs(dlg.collection, original)
                 dlg.cancel_run()
             elif dlg.worker is not None:
                 QTimer.singleShot(10, cancel_when_running)
@@ -213,3 +306,9 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             dialog.return_value.exec.return_value = QDialog.Rejected
             parent.open_collection_workshop()
             dialog.assert_called_once_with(self.character, ADDON, SOURCE, parent)
+        with patch("character_texts_dialog.CollectionDialog") as dialog, \
+                patch.object(parent, "load_inventory") as reload_parent:
+            dialog.return_value.exec.return_value = QDialog.Rejected
+            dialog.return_value.reloaded = True
+            parent.open_collection_workshop()
+            reload_parent.assert_called_once()

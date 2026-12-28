@@ -49,7 +49,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
 | S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste gemergt (PR #86); Standardmodell-Entscheidung/Abnahme offen |
-| S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch – implementiert, Windows-/Live-Abnahme offen |
+| S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch – PR #87 gemergt, Windows-PR-CI bestanden; Live-Abnahme offen |
 
 ### S01/S02 – App-Updater
 
@@ -84,13 +84,13 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
-| S05 | SavedVariables direkt in der KI-Werkstatt neu einlesen und Entwürfe sicher abgleichen | Hoch |
+| S05 | SavedVariables direkt in der KI-Sammlungswerkstatt neu einlesen und Entwürfe sicher abgleichen | Hoch – implementiert, Windows-/WoW-Abnahme offen |
 | S06 | Lokale, wiederherstellbare KI-Arbeitsstände inkl. Freigaben | Hoch |
 | S07 | Unterbrochene Sammlungen fortsetzen und nur fehlende Anfragen erneut ausführen | Hoch |
 
 - [ ] Generierte Texte, manuelle Bearbeitungen, Freigaben, Auswahl und ursprünglichen Datenstand lokal sichern; Wiederherstellung beim Neustart anbieten.
-- [ ] Bei veränderten SavedVariables den aktuellen Stand einlesen, Konflikte pro Pool erkennen und eine geprüfte Übernahme anbieten; keine Freigabe für inzwischen konfliktbehaftete Änderungen unterstellen.
-- [ ] Keine unbemerkte Überschreibung neuer persönlicher Texte. WoW-Prozessprüfung, Sicherung, Snapshot-Prüfung und atomarer Austausch bleiben Pflicht.
+- [x] S05: Im Sammlungsdialog aktuellen Stand einlesen, Zielpool- und Übersetzungsquellpool-Konflikte erkennen; betroffene Freigaben zurücksetzen. Ergänzen/Ersetzen nach bestätigtem Vergleich erneut freigeben; übrige Konflikte gesperrt. Alle Entwürfe bleiben im Dialog und können als Klartext kopiert werden. Windows-/WoW-Abnahme offen.
+- [x] S05: Keine unbemerkte Überschreibung neuer persönlicher Texte. WoW-Prozessprüfung, Sicherung, Snapshot-Prüfung und atomarer Austausch bleiben Pflicht. Kein importierbarer Export aus veraltetem Snapshot.
 - [ ] Fortsetzen ohne unnötige neue KI-Anfragen; abgebrochene/fehlgeschlagene Anfragen nur nach ausdrücklicher Freigabe erneut ausführen. Ungewisse Anfragekosten deutlich machen.
 - [ ] Gespeicherte Arbeitsstände bei Wechsel von Charakter, AddOn, Sprache oder Datenstand nicht verwechseln.
 
