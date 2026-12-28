@@ -151,6 +151,22 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   als Klartext kopieren; keine importierbare Sammlung aus veraltetem Snapshot,
   keine neuen KI-Anfragen durch den Abgleich. Normale Transfer-/Backup- und
   WoW-Prozessprüfung unverändert.
+- [x] S06: Nach ausdrücklicher Anfragefreigabe wird ein lokaler Arbeitsstand
+  automatisch gesichert; nach jeder erfolgreichen Teilantwort, Textbearbeitung,
+  Freigabe und jedem Konfliktabgleich aktualisiert. Beim erneuten Öffnen der
+  KI-Sammlung desselben Charakters/AddOns Wiederherstellen oder Verwerfen wählen.
+  Es gibt einen Arbeitsstand je WoW-Installation, Account, Realm, Charakter und
+  AddOn. Schließen und JSON-Export behalten ihn; erfolgreicher Transfer oder
+  bestätigtes Verwerfen entfernt ihn. Bei fehlgeschlagener Sicherung Hinweis,
+  bei konkurrierender Änderung kein Überschreiben.
+  Die lokale Datei (Standard: App-Einstellungsordner/character_workspaces) ist
+  unverschlüsseltes RP-Textmaterial, aber enthält keine API-Zugangsdaten,
+  vollständigen Prompts oder vollständigen SavedVariables. Wiederherstellung
+  prüft Format, Zielpoolbelege und erneut die aktuellen SavedVariables. Sind
+  lokale Quellen nicht mehr kompatibel, bleibt die Sicherung erhalten, bis eine
+  Wiederherstellung möglich ist oder sie ausdrücklich verworfen wird. Keine
+  automatische Übernahme, keine API-Anfrage; Fortsetzen fehlender Anfragen
+  folgt in S07. Einzelpool-Dialoge sind nicht umfasst.
 - [ ] Optionaler späterer Ausbau: AddOn-übergreifende Planung. Derzeit bewusst
   ein AddOn je Lauf, damit die Übernahme eine atomare Einzeldateioperation
   bleibt; separate Läufe für Klassen-AddOn und RPChatMod sind möglich.

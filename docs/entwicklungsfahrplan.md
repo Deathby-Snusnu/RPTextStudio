@@ -85,14 +85,14 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S05 | SavedVariables direkt in der KI-Sammlungswerkstatt neu einlesen und Entwürfe sicher abgleichen | Hoch – implementiert, Windows-/WoW-Abnahme offen |
-| S06 | Lokale, wiederherstellbare KI-Arbeitsstände inkl. Freigaben | Hoch |
+| S06 | Lokale, wiederherstellbare KI-Arbeitsstände inkl. Freigaben | Hoch – implementiert für KI-Sammlung, Windows-/WoW-Abnahme offen |
 | S07 | Unterbrochene Sammlungen fortsetzen und nur fehlende Anfragen erneut ausführen | Hoch |
 
-- [ ] Generierte Texte, manuelle Bearbeitungen, Freigaben, Auswahl und ursprünglichen Datenstand lokal sichern; Wiederherstellung beim Neustart anbieten.
+- [x] S06: Bestätigten Sammlungsplan (nur lokale Pool-/Zeilenidentitäten, keine KI-Payload), validierte Teilantworten, manuelle Bearbeitungen, Freigaben und betroffenen ursprünglichen sowie letzten geprüften Poolstand automatisch lokal sichern. Wiederherstellung beim erneuten Öffnen der KI-Sammlung anbieten; kein neuer KI-Aufruf. Windows-/WoW-Abnahme offen.
 - [x] S05: Im Sammlungsdialog aktuellen Stand einlesen, Zielpool- und Übersetzungsquellpool-Konflikte erkennen; betroffene Freigaben zurücksetzen. Ergänzen/Ersetzen nach bestätigtem Vergleich erneut freigeben; übrige Konflikte gesperrt. Alle Entwürfe bleiben im Dialog und können als Klartext kopiert werden. Windows-/WoW-Abnahme offen.
 - [x] S05: Keine unbemerkte Überschreibung neuer persönlicher Texte. WoW-Prozessprüfung, Sicherung, Snapshot-Prüfung und atomarer Austausch bleiben Pflicht. Kein importierbarer Export aus veraltetem Snapshot.
 - [ ] Fortsetzen ohne unnötige neue KI-Anfragen; abgebrochene/fehlgeschlagene Anfragen nur nach ausdrücklicher Freigabe erneut ausführen. Ungewisse Anfragekosten deutlich machen.
-- [ ] Gespeicherte Arbeitsstände bei Wechsel von Charakter, AddOn, Sprache oder Datenstand nicht verwechseln.
+- [x] S06: Genau ein lokaler Arbeitsstand je WoW-Installation/Account/Realm/Charakter/AddOn; Sprachen und Kontext in jeder Poolidentität. Strikte Prüfung, atomare Speicherung und Schutz vor parallelem Überschreiben; bei geänderten SavedVariables Freigaben betroffener Pools zurücksetzen.
 
 ### 4.3 Dauerhafte Bezugspersonenverwaltung
 

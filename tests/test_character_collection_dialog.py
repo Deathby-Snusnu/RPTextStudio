@@ -312,3 +312,94 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             dialog.return_value.reloaded = True
             parent.open_collection_workshop()
             reload_parent.assert_called_once()
+
+    def test_workspace_reopens_review_without_request_and_preserves_edits(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=10)
+        dlg.review.item(0, PROPOSAL).setText("Manuell verbessert.")
+        dlg.review.item(0, APPROVE).setCheckState(Qt.Checked)
+        dlg.review.item(1, PROPOSAL).setText("Noch unfreigegeben.")
+        dlg.reject()
+        reopened = self.dialog()
+        self.assertTrue(reopened.checkpoint_pending)
+        self.choose(reopened, 1)
+        self.assertFalse(reopened.start_button.isEnabled())
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            reopened.start()
+            reopened.restore_checkpoint()
+            provider.assert_not_called()
+        self.assertTrue(reopened.job.review_only)
+        self.assertEqual(len(reopened.drafts), 20)
+        self.assertEqual(reopened.progress.value(), 2)
+        self.assertEqual(reopened.review.item(0, PROPOSAL).text(), "Manuell verbessert.")
+        self.assertEqual(reopened.review.item(1, PROPOSAL).text(), "Noch unfreigegeben.")
+        self.assertEqual(len(reopened.approved()), 1)
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+        self.assertFalse(reopened.checkpoint_pending)
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.reset()
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.assertIsNone(reopened.job)
+
+    def test_workspace_restore_rechecks_conflicts_and_no_automatic_apply(self):
+        dlg = self.dialog()
+        dlg.mode.setCurrentIndex(dlg.mode.findData("append"))
+        for i, t in enumerate(dlg.choices):
+            if (t.locale, t.key, t.context) in (("deDE", "HELLO", "gruppe"), ("deDE", "BYE", "gruppe")):
+                dlg.pools.item(i, 0).setCheckState(Qt.Checked)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.OpenAIProvider.__call__", side_effect=fake_response):
+            dlg.start()
+            self.wait_worker(dlg)
+        dlg.mark_approvals(True)
+        dlg.reject()
+        changed = SOURCE.replace(b"Hallo euch.", b"Geaendert.")
+        self.path.write_bytes(changed)
+        reopened = self.dialog(snapshot=changed)
+        with patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            reopened.restore_checkpoint()
+            provider.assert_not_called()
+        self.assertEqual(reopened.job.conflicts, {("deDE", "HELLO", "gruppe")})
+        self.assertEqual(len(reopened.approved()), 2)
+        self.assertEqual(self.path.read_bytes(), changed)
+
+    def test_existing_checkpoint_blocks_new_run_until_explicit_discard(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=1)
+        dlg.reject()
+        reopened = self.dialog()
+        with patch.object(reopened, "_confirm", return_value=False):
+            reopened.discard_checkpoint()
+        self.assertTrue(reopened.checkpoint_pending)
+        self.assertTrue(reopened.checkpoint_path.exists())
+        with patch.object(reopened, "_confirm", return_value=True):
+            reopened.discard_checkpoint()
+        self.assertFalse(reopened.checkpoint_path.exists())
+        self.choose(reopened, 1)
+        self.assertTrue(reopened.start_button.isEnabled())
+
+    def test_checkpoint_failure_before_first_request_blocks_run(self):
+        dlg = self.dialog()
+        self.choose(dlg, 1)
+        with patch.object(dlg, "_preview", return_value=True), \
+                patch("character_collection_dialog.write_checkpoint", side_effect=OSError("test")), \
+                patch.object(dlg, "_warn") as warn, \
+                patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            warn.assert_called_once()
+            provider.assert_not_called()
+        self.assertIsNone(dlg.job)
+        self.assertIn("NICHT", dlg.checkpoint_label.text())
+
+    def test_failed_autosave_does_not_silently_discard(self):
+        dlg = self.dialog()
+        self.start_success(dlg, count=1)
+        with patch("character_collection_dialog.write_checkpoint", side_effect=OSError("test")), \
+                patch.object(dlg, "_confirm", return_value=False) as confirm:
+            dlg.review.item(0, PROPOSAL).setText("Noch nicht gespeichert.")
+            dlg.reject()
+            confirm.assert_called_once()
+        self.assertIn("NICHT", dlg.checkpoint_label.text())
+        self.assertEqual(dlg.review.item(0, PROPOSAL).text(), "Noch nicht gespeichert.")
+        self.assertTrue(dlg.persist_checkpoint())
+        self.assertNotIn("NICHT", dlg.checkpoint_label.text())
