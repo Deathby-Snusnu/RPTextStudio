@@ -5,6 +5,14 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S04: sichere, konkrete API-Fehlerdiagnose für OpenAI und Ollama; Authentifizierung,
+  Berechtigungen, Modellzugriff, Guthaben/Quota, Rate-Limits, Netzwerk/TLS,
+  Überlastung, Antwortformat und unvollständige Antworten getrennt behandeln.
+  Nur bekannte Fehlerkennungen aus größenbegrenzten Antwortkörpern auswerten;
+  keine Rohfehler oder Zugangsdaten anzeigen, keine automatische Wiederholung.
+  Separate bestätigte synthetische Responses-/JSON-Schema-Testanfrage ohne RP-Daten;
+  Übersetzungen akzeptieren nur vollständig abgeschlossene Antworten.
+
 - S03a: explizite OpenAI-Modellliste mit dem eingegebenen Key; geeignete
   Textmodell-Kandidaten, Hinweis auf fehlende bisherige Kennung und manuelle
   Wahl. Keine Textgenerierung, automatische Modelländerung oder Speicherung

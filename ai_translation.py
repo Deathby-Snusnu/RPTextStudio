@@ -5,8 +5,8 @@ import json
 import re
 import urllib.request
 
-from character_generation import GenerationError, unique_pairs
-from character_generation_openai import OpenAIProvider, MAX_RESPONSE_BYTES, _fetch_with_deadline
+from character_generation import GenerationError
+from character_generation_openai import OpenAIProvider, _fetch_with_deadline, extract_openai_text
 
 LANGUAGES = {"enUS": "English", "frFR": "French"}
 TOKENS = re.compile(r"%(?:%|s|p)")
@@ -63,21 +63,6 @@ def translate(source: str, language: str, *, api_key: str, model: str,
         method="POST")
     try:
         raw = _fetch_with_deadline(req, provider.timeout)
+        return extract_openai_text(raw).strip()
     except GenerationError as exc:
         raise RuntimeError(str(exc)) from None
-    try:
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise ValueError()
-        response = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
-        if not isinstance(response, dict):
-            raise ValueError()
-        result = response.get("output_text")
-        if not isinstance(result, str):
-            result = "".join(part.get("text", "")
-                             for item in response.get("output", [])
-                             for part in item.get("content", []) if part.get("type") == "output_text")
-    except (ValueError, UnicodeError, RecursionError, AttributeError, TypeError):
-        raise RuntimeError("OpenAI-Antwort ist nicht lesbar.") from None
-    if not result or not result.strip():
-        raise RuntimeError("Die OpenAI API hat keinen Übersetzungstext geliefert.")
-    return result.strip()

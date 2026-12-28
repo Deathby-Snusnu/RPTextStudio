@@ -48,8 +48,8 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | --- | --- | --- |
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
 | S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
-| S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste implementiert; Standardmodell-Entscheidung/Abnahme offen |
-| S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
+| S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste gemergt (PR #86); Standardmodell-Entscheidung/Abnahme offen |
+| S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch – implementiert, Windows-/Live-Abnahme offen |
 
 ### S01/S02 – App-Updater
 
@@ -73,11 +73,12 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [x] S03a: Mit dem verwendeten Key verfügbare Modellkennungen explizit abrufen; bekannte allgemeine Textmodell-Kandidaten anbieten. Metadaten garantieren keine Responses-/Schema-Unterstützung.
 - [ ] Aktuelle Modellvorgabe nach Nutzerentscheidung übernehmen; bisherige Einstellungen nicht automatisch ändern.
 - [x] S03a: Manuelle Modellkennung erhalten; fehlende Kennung in der vollständigen Liste anzeigen.
-- [ ] Abgeschaltete Modellvorgaben und modellbezogene Generierungsfehler differenziert behandeln (S04).
-- [ ] Modelle nur nach Nutzerentscheidung wechseln; keine automatische Änderung von Preis, Anbieter oder Datenübermittlung.
-- [ ] Fehler nach Ursache differenzieren (Authentifizierung, Modellzugriff, Guthaben/Quota, Netzwerk, Rate-Limit, ungültige Antwort).
-- [ ] Relevante Fehlerdetails bereinigen; niemals API-Key, vertrauliche Anfragedaten oder private Pfade anzeigen.
-- [ ] Modellzugriff und tatsächliche Textgenerierung getrennt prüfen.
+- [x] S04: Fehlende oder nicht freigegebene Modelle sowie nicht unterstützte Modellparameter differenziert behandeln; keine stillen Modellwechsel.
+- [x] Modelle nur nach Nutzerentscheidung wechseln; keine automatische Änderung von Preis, Anbieter oder Datenübermittlung.
+- [x] S04: Fehler nach Ursache differenzieren (Authentifizierung, Modellzugriff, Guthaben/Quota, Netzwerk, Rate-Limit, ungültige Antwort).
+- [x] S04: Nur bekannte Fehlercodes aus größenbegrenzten Antworten auswerten; keinerlei Rohfehlermeldungen, API-Key, vertrauliche Anfragedaten oder private Pfade anzeigen.
+- [x] S04: Modellzugriff (Metadaten) und tatsächliche Textgenerierung (separate bestätigte synthetische Testanfrage) getrennt prüfen.
+- [ ] Windows-/GUI- und praktische Live-Abnahme des Generierungstests mit eigenem Key.
 
 ### 4.2 Sichere KI-Arbeitsstände und SavedVariables
 
