@@ -5,6 +5,11 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S03a: explizite OpenAI-Modellliste mit dem eingegebenen Key; geeignete
+  Textmodell-Kandidaten, Hinweis auf fehlende bisherige Kennung und manuelle
+  Wahl. Keine Textgenerierung, automatische Modelländerung oder Speicherung
+  durch den Abruf. Empfehlung GPT-6 Luna nur bei Verfügbarkeit.
+
 - Öffentlichen Produktions-Prüfschlüssel des Maintainers eingebettet; der
   verschlüsselte private Schlüssel bleibt ausschließlich lokal. Erster
   signierter Release und praktische Upgrade-Abnahme stehen noch aus.

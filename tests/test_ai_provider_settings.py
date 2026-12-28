@@ -11,7 +11,7 @@ from uuid import uuid4
 from ai_credentials import (CredentialError, CredentialService, WindowsCredentialStore,
                             GENERIC, LOCAL_MACHINE, NOT_FOUND, _CREDENTIAL, _PCREDENTIAL)
 from ai_provider_settings import (ProviderPreferences, SettingsError, preferences, read_preferences,
-                                  save_preferences, test_openai_access)
+                                  save_preferences, test_openai_access, list_openai_models)
 from character_generation import GenerationError
 
 KEY = "sk-test-credentials-NOT-REAL"
@@ -234,6 +234,42 @@ class PreferencesTests(unittest.TestCase):
             for model in (KEY, "../example", "..", "https://invalid"):
                 with self.assertRaises((SettingsError, CredentialError)):
                     test_openai_access(KEY, model)
+            fetch.assert_not_called()
+
+    def test_catalog_metadata_only_filters_candidates_and_sorts(self):
+        names = ["gpt-6.1-terra", "gpt-6-luna", "gpt-4o-mini", "gpt-5-codex",
+                 "text-embedding-3-small", "gpt-4o-realtime-preview", KEY,
+                 "invalid\nidentifier", "gpt-6-luna"]
+        data = {"object": "list", "data": [{"object": "model", "id": n} for n in names]}
+        with patch("ai_provider_settings._fetch_with_deadline",
+                   return_value=json.dumps(data).encode()) as fetch:
+            result = list_openai_models(KEY)
+            req, timeout = fetch.call_args.args
+            self.assertEqual(req.full_url, "https://api.openai.com/v1/models")
+            self.assertEqual(req.get_method(), "GET")
+            self.assertIsNone(req.data)
+            self.assertEqual(req.get_header("Authorization"), "Bearer " + KEY)
+            self.assertEqual(timeout, 15)
+            self.assertTrue(result.complete)
+            self.assertEqual(result.suggested, ("gpt-6-luna", "gpt-4o-mini", "gpt-6.1-terra"))
+            self.assertIn("gpt-5-codex", result.ids)
+            self.assertNotIn(KEY, repr(result))
+            self.assertFalse(self.file.exists())
+
+    def test_catalog_invalid_partial_and_missing_key(self):
+        for body in (b'{}', b'{"object":"list","data":[{"id":4}]}',
+                     b'{"object":"list","data":[],"has_more":"false"}'):
+            with patch("ai_provider_settings._fetch_with_deadline", return_value=body):
+                with self.assertRaises(SettingsError):
+                    list_openai_models(KEY)
+        with patch("ai_provider_settings._fetch_with_deadline",
+                   return_value=b'{"object":"list","data":[],"has_more":true}') as fetch:
+            result = list_openai_models(KEY)
+            self.assertFalse(result.complete)
+            self.assertEqual(result.ids, ())
+            fetch.reset_mock()
+            with self.assertRaises(CredentialError):
+                list_openai_models("")
             fetch.assert_not_called()
 
     def test_model_test_malformed_or_denied(self):

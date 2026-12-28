@@ -47,8 +47,8 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
-| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
-| S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt, Windows-PR-CI bestanden (Release/Abnahme offen) |
+| S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste implementiert; Standardmodell-Entscheidung/Abnahme offen |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
 ### S01/S02 – App-Updater
@@ -62,15 +62,18 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [ ] Künftige CI-Release-Pakete separat mit dem lokal verwahrten privaten Schlüssel signieren. Siehe [UPDATE-SIGNING.md](../UPDATE-SIGNING.md).
 - [x] S02b: Download in der App anbieten; Herkunftsprüfung, erneute Hash-/Signaturprüfung unter Windows-Dateisperren unmittelbar vor dem interaktiven Installer-Start (unveröffentlicht). Ein Hash aus derselben Release-Quelle genügt nicht.
 - [x] Vor Installer-Start ausdrückliche Zustimmung, Sperre bei ungespeicherten Arbeitsständen und offenen Bearbeitungsdialogen, kontrolliertes UI-Ende; keine erzwungene Schließung anderer Programme (S02b).
-- [ ] Native Windows-CI, tatsächlicher signierter Release und praktische Abnahme des vollständigen S02b-Updatewegs.
+- [x] Native Windows-PR-CI (PR #85).
+- [ ] Tatsächlicher signierter Release und praktische Abnahme des vollständigen S02b-Updatewegs.
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
 - [x] Fehler der Updateprüfung, kein Netz und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen (S01).
 - [x] Unvollständigen oder manipulierten Download im Backend ablehnen; Abbruch-/Bereinigungs- und Revalidierungstests (S02a).
 
 ### S03/S04 – KI-Modellverwaltung
 
-- [ ] Mit dem verwendeten Key verfügbare Modellkennungen abrufen; Auswahl auf geeignete Modelle für den jeweiligen KI-Arbeitsablauf ausrichten.
-- [ ] Manuelle Modellkennung weiterhin zulassen; nicht verfügbare bzw. abgeschaltete Modellvorgaben verständlich erkennen.
+- [x] S03a: Mit dem verwendeten Key verfügbare Modellkennungen explizit abrufen; bekannte allgemeine Textmodell-Kandidaten anbieten. Metadaten garantieren keine Responses-/Schema-Unterstützung.
+- [ ] Aktuelle Modellvorgabe nach Nutzerentscheidung übernehmen; bisherige Einstellungen nicht automatisch ändern.
+- [x] S03a: Manuelle Modellkennung erhalten; fehlende Kennung in der vollständigen Liste anzeigen.
+- [ ] Abgeschaltete Modellvorgaben und modellbezogene Generierungsfehler differenziert behandeln (S04).
 - [ ] Modelle nur nach Nutzerentscheidung wechseln; keine automatische Änderung von Preis, Anbieter oder Datenübermittlung.
 - [ ] Fehler nach Ursache differenzieren (Authentifizierung, Modellzugriff, Guthaben/Quota, Netzwerk, Rate-Limit, ungültige Antwort).
 - [ ] Relevante Fehlerdetails bereinigen; niemals API-Key, vertrauliche Anfragedaten oder private Pfade anzeigen.
@@ -260,4 +263,4 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 - Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Öffentlicher Produktions-Prüfschlüssel hinterlegt; praktische S02b-Abnahme, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
-**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt, signierter Download und kontrollierter Installer-Start noch unveröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. Windows-CI, erster signierter Release und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
+**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt, signierter Download und kontrollierter Installer-Start noch unveröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
