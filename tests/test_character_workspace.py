@@ -9,7 +9,7 @@ from character_collection import compose_bundle, run_job, reconcile_job, acknowl
 from character_generation import GenerationError
 from character_texts import Character
 from character_workspace import (
-    ReviewRow, Workspace, encode_workspace, read_checkpoint, restore_workspace,
+    ReviewRow, Workspace, checkpoint_entry, discard_unreadable_checkpoint, encode_workspace, read_checkpoint, restore_workspace,
     workspace_path, write_checkpoint,
 )
 from test_character_collection import Fixture, ADDON, SOURCE, fake_response
@@ -153,6 +153,17 @@ class WorkspaceTests(Fixture, unittest.TestCase):
         self.assertFalse(list(self.workspace_dir.glob("*.tmp")))
         write_checkpoint(self.checkpoint, None, second)
         self.assertIsNone(read_checkpoint(self.checkpoint))
+        with self.assertRaises(GenerationError):
+            write_checkpoint(self.checkpoint, None, second)
+        write_checkpoint(self.checkpoint, None, second, missing_ok=True)
+
+    def test_missing_ok_does_not_remove_changed_checkpoint(self):
+        first = encode_workspace(self.checkpoint, self.state(count=1))
+        second = encode_workspace(self.checkpoint, self.state(count=2))
+        write_checkpoint(self.checkpoint, second, None)
+        with self.assertRaises(GenerationError):
+            write_checkpoint(self.checkpoint, None, first, missing_ok=True)
+        self.assertEqual(read_checkpoint(self.checkpoint), second)
 
     def test_hardlink_rejected_and_not_modified(self):
         raw = encode_workspace(self.checkpoint, self.state(count=1))
@@ -168,6 +179,19 @@ class WorkspaceTests(Fixture, unittest.TestCase):
         with self.assertRaises(GenerationError):
             write_checkpoint(self.checkpoint, None, raw)
         self.assertEqual(target.read_bytes(), raw)
+
+    def test_discard_unreadable_symlink_only_unlinks_entry(self):
+        self.checkpoint.parent.mkdir()
+        target = self.root / "unrelated.json"
+        target.write_bytes(b"keep")
+        try:
+            self.checkpoint.symlink_to(target)
+        except OSError:
+            self.skipTest("symbolic links unavailable")
+        entry = checkpoint_entry(self.checkpoint)
+        discard_unreadable_checkpoint(self.checkpoint, entry)
+        self.assertFalse(self.checkpoint.is_symlink())
+        self.assertEqual(target.read_bytes(), b"keep")
 
     def test_corrupt_savedvariables_does_not_change_checkpoint(self):
         raw = encode_workspace(self.checkpoint, self.state(count=1))

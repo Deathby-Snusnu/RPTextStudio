@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 
 from character_collection import (
@@ -70,12 +71,37 @@ def read_checkpoint(path):
     return raw
 
 
-def write_checkpoint(path, raw, expected):
+def checkpoint_entry(path):
+    if not _check_directory(path.parent):
+        return None
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns, getattr(info, "st_file_attributes", 0))
+
+
+def discard_unreadable_checkpoint(path, expected):
+    if expected is None:
+        raise GenerationError("Arbeitsstand konnte nicht sicher identifiziert werden. Dialog neu öffnen.")
+    with _profile_lock(path):
+        if checkpoint_entry(path) != expected:
+            raise GenerationError("KI-Arbeitsstand wurde inzwischen geändert. Dialog neu öffnen.")
+        if not (stat.S_ISREG(expected[2]) or stat.S_ISLNK(expected[2])):
+            raise GenerationError("KI-Arbeitsstand ist keine Datei.")
+        path.unlink()
+
+
+def write_checkpoint(path, raw, expected, *, missing_ok=False):
     """Compare-and-swap; another Studio instance must not lose its checkpoint."""
     if raw is not None and (type(raw) is not bytes or len(raw) > MAX_WORKSPACE_BYTES):
         raise GenerationError("KI-Arbeitsstand überschreitet das Größenlimit.")
     with _profile_lock(path):
-        if read_checkpoint(path) != expected:
+        current = read_checkpoint(path)
+        if missing_ok and raw is None and current is None:
+            return
+        if current != expected:
             raise GenerationError("KI-Arbeitsstand wurde inzwischen geändert. Dialog neu öffnen.")
         if raw == expected:
             return

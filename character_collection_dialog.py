@@ -32,7 +32,7 @@ from character_text_edit_dialog import PoolReviewDialog
 from character_text_transfer import apply_transfer, write_bundle
 from character_texts import LOCALES
 from character_workspace import (
-    ReviewRow, Workspace, encode_workspace, read_checkpoint, restore_workspace,
+    ReviewRow, Workspace, checkpoint_entry, discard_unreadable_checkpoint, encode_workspace, read_checkpoint, restore_workspace,
     workspace_path, write_checkpoint,
 )
 
@@ -121,12 +121,15 @@ class CollectionDialog(QDialog):
         self.checkpoint_error = ""
         self.checkpoint_pending = False
         self.checkpoint_available = True
+        self.checkpoint_entry = None
         self.restoring = False
         try:
+            self.checkpoint_entry = checkpoint_entry(self.checkpoint_path)
             self.checkpoint_raw = read_checkpoint(self.checkpoint_path)
             self.checkpoint_pending = self.checkpoint_raw is not None
         except (OSError, ValueError):
             self.checkpoint_available = False
+            self.checkpoint_pending = True
             self.checkpoint_error = "Lokaler KI-Arbeitsstand ist nicht sicher lesbar. Keine neuen Läufe möglich."
         self.setWindowTitle("Character Workshop · KI-Sammlung")
         self.resize(1080, 800)
@@ -355,6 +358,7 @@ class CollectionDialog(QDialog):
             message = "KI-Arbeitsstände werden lokal automatisch gespeichert (keine Zugangsdaten oder KI-Anfragen)."
         self.checkpoint_label.setText(message)
         self.restore_button.setVisible(self.checkpoint_pending)
+        self.restore_button.setEnabled(self.checkpoint_available)
         self.discard_checkpoint_button.setVisible(self.checkpoint_pending)
 
     def persist_checkpoint(self):
@@ -379,12 +383,19 @@ class CollectionDialog(QDialog):
 
     def clear_checkpoint(self):
         try:
-            write_checkpoint(self.checkpoint_path, None, self.checkpoint_raw)
+            if not self.checkpoint_available:
+                discard_unreadable_checkpoint(self.checkpoint_path, self.checkpoint_entry)
+            else:
+                write_checkpoint(self.checkpoint_path, None, self.checkpoint_raw,
+                                 missing_ok=self.backup is not None)
         except (OSError, ValueError) as exc:
-            self._warn("Lokaler Arbeitsstand konnte nicht entfernt werden: " + str(exc))
+            prefix = "Änderungen wurden gespeichert. " if self.backup is not None else ""
+            self._warn(prefix + "Lokaler Arbeitsstand konnte nicht entfernt werden: " + str(exc))
             return False
         self.checkpoint_raw = None
         self.checkpoint_pending = False
+        self.checkpoint_available = True
+        self.checkpoint_entry = None
         self.checkpoint_error = ""
         self.refresh_checkpoint()
         return True
@@ -397,7 +408,7 @@ class CollectionDialog(QDialog):
                 self.refresh_selection()
 
     def restore_checkpoint(self):
-        if self.job is not None or not self.checkpoint_pending:
+        if self.job is not None or not self.checkpoint_pending or not self.checkpoint_available:
             return
         try:
             if read_checkpoint(self.checkpoint_path) != self.checkpoint_raw:
@@ -902,7 +913,7 @@ class CollectionDialog(QDialog):
             self._warn(str(exc))
 
     def apply_approved(self):
-        if self.worker is not None or self.job is None:
+        if self.worker is not None or self.job is None or self.backup is not None:
             return
         try:
             approved = self.approved()
@@ -928,8 +939,14 @@ class CollectionDialog(QDialog):
             return
         # Only after successful SavedVariables transfer. A failed cleanup
         # must not conceal the successful write or overwrite another instance.
-        self.clear_checkpoint()
-        self.accept()
+        if self.clear_checkpoint():
+            self.accept()
+        else:
+            self.tabs.setEnabled(False)
+            self.reload_button.setEnabled(False)
+            self.close_button.setText("Arbeitsstand entfernen und schließen")
+            self.status.setText("Änderungen gespeichert. Vor dem Schließen muss der lokale Arbeitsstand entfernt werden. "
+                                "Falls ein anderer Dialog ihn geändert hat, dort zuerst entfernen und erneut versuchen.")
 
     def reset(self):
         if self.worker is not None:
@@ -960,6 +977,10 @@ class CollectionDialog(QDialog):
         self.refresh_review()
 
     def reject(self):
+        if self.backup is not None:
+            if self.clear_checkpoint():
+                self.accept()
+            return
         if self.worker is not None:
             self.cancel_run()
             return
@@ -974,6 +995,10 @@ class CollectionDialog(QDialog):
         super().reject()
 
     def closeEvent(self, event):
+        if self.backup is not None:
+            event.ignore()
+            self.reject()
+            return
         if self.worker is not None:
             event.ignore()
             self.cancel_run()
