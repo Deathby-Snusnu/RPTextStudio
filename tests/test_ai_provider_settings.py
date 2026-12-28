@@ -11,7 +11,7 @@ from uuid import uuid4
 from ai_credentials import (CredentialError, CredentialService, WindowsCredentialStore,
                             GENERIC, LOCAL_MACHINE, NOT_FOUND, _CREDENTIAL, _PCREDENTIAL)
 from ai_provider_settings import (ProviderPreferences, SettingsError, preferences, read_preferences,
-                                  save_preferences, test_openai_access, list_openai_models)
+                                  save_preferences, test_openai_access, list_openai_models, test_openai_generation)
 from character_generation import GenerationError
 
 KEY = "sk-test-credentials-NOT-REAL"
@@ -270,6 +270,37 @@ class PreferencesTests(unittest.TestCase):
             fetch.reset_mock()
             with self.assertRaises(CredentialError):
                 list_openai_models("")
+            fetch.assert_not_called()
+
+    def test_generation_probe_is_explicit_bounded_and_no_profile_data(self):
+        raw = json.dumps({"status":"completed","output":[{"type":"message","role":"assistant",
+            "status":"completed","content":[{"type":"output_text","text":'{"ok":true}'}]}]}).encode()
+        with patch("ai_provider_settings._fetch_with_deadline", return_value=raw) as fetch:
+            test_openai_generation(KEY, "gpt-example")
+            fetch.assert_called_once()
+            req, timeout = fetch.call_args.args
+            self.assertEqual(req.full_url, "https://api.openai.com/v1/responses")
+            self.assertEqual(req.get_method(), "POST")
+            self.assertEqual(req.get_header("Authorization"), "Bearer " + KEY)
+            body = json.loads(req.data)
+            self.assertEqual(body["model"], "gpt-example")
+            self.assertIs(body["store"], False)
+            self.assertEqual(body["max_output_tokens"], 1024)
+            self.assertIs(body["text"]["format"]["strict"], True)
+            self.assertNotIn(KEY.encode(), req.data)
+            self.assertEqual(body["input"], "Synthetic RPTextStudio connection test; no user data.")
+            self.assertLessEqual(timeout, 60)
+            self.assertFalse(self.file.exists())
+        for result in ('{"ok":false}', '{"ok":1}', '{"ok":true,"private":true}', 'private-invalid'):
+            data = {"status":"completed","output":[{"type":"message","role":"assistant",
+                "status":"completed","content":[{"type":"output_text","text":result}]}]}
+            with patch("ai_provider_settings._fetch_with_deadline", return_value=json.dumps(data).encode()):
+                with self.assertRaises(SettingsError) as exc:
+                    test_openai_generation(KEY, "gpt-example")
+                self.assertNotIn("private", str(exc.exception))
+        with patch("ai_provider_settings._fetch_with_deadline") as fetch:
+            with self.assertRaises(CredentialError):
+                test_openai_generation("", "gpt-example")
             fetch.assert_not_called()
 
     def test_model_test_malformed_or_denied(self):

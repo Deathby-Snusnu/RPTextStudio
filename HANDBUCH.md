@@ -76,16 +76,30 @@ das Startmenü neu öffnen. Gespeicherte Zugangsdaten bleiben unverändert.
    Ein erfolgreicher Test belegt nicht automatisch Responses-API-Berechtigung,
    Guthaben oder Modellqualität. Ein eingeschränkter Key kann diesen
    Metadatenabruf verweigern.
-6. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
+6. **Testtext generieren…** ist ein separater, bewusst bestätigter Test der
+   tatsächlichen Responses-API-Textgenerierung mit einem festen synthetischen
+   Prompt und kleinem JSON-Schema (maximal 1024 Ausgabetokens, `store: false`).
+   Diese eine Anfrage kann Kosten verursachen; sie enthält keine RP-Texte,
+   Profile oder Charakterdaten und ändert weder Vorgaben noch Zugangsdaten.
+   Ein Erfolg belegt die getestete Funktion zum Zeitpunkt der Anfrage, nicht
+   die Qualität oder Verfügbarkeit späterer großer Sammlungsanfragen.
+7. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
    **Key entfernen…** löscht den RPTextStudio-Eintrag und die Sitzungsvorgabe.
    `OPENAI_API_KEY` bleibt unverändert und kann als Fallback wieder erscheinen.
    Das Löschen ist keine Sperrung des Keys bei OpenAI; für einen kompromittierten
    Key den Anbieterzugang separat widerrufen.
-7. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
+8. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
    der Windows-Eintrag, danach `OPENAI_API_KEY`. Änderungen im einzelnen
    Dialog sind nur vorübergehende Overrides, bis sie ausdrücklich zentral
    übernommen werden. Ein Sitzungsschlüssel löscht keinen vorher gespeicherten
    Windows-Eintrag.
+
+Bei API-Fehlern nennt RPTextStudio die wahrscheinliche Ursache und mögliche
+Abhilfe: beispielsweise Modellkennung bei HTTP 404, API-Guthaben oder
+Projektlimits bei einem bekannten Quota-Fehler sowie weniger Anfragen bei einem
+bestätigten Rate-Limit. Ohne eindeutigen Fehlercode bleibt die Diagnose bewusst
+allgemeiner. Rohtexte von Fehlermeldungen, API-Keys und vertrauliche Anfragedaten
+werden nicht angezeigt. Fehlgeschlagene Anfragen werden nicht automatisch wiederholt.
 
 Kein Klartext-Fallback, wenn Windows den Anmeldedatenspeicher verweigert oder
 nicht verfügbar ist: dann nur Sitzungs-/Umgebungsvariablen-Nutzung. Der

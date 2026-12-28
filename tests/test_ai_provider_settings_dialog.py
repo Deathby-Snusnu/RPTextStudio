@@ -143,6 +143,30 @@ class SettingsDialogTests(Fixture, unittest.TestCase):
         self.assertIn("gpt-6-luna", self.pref_file.read_text())
         self.assertNotIn(KEY, self.pref_file.read_text())
 
+    def test_generation_probe_requires_separate_consent_and_no_saving(self):
+        dlg = self.dialog()
+        dlg.key.setText(KEY)
+        with patch("ai_provider_settings_dialog.test_openai_generation") as generate, \
+                patch.object(QMessageBox,"question",return_value=QMessageBox.No):
+            dlg.test_generation_clicked()
+            generate.assert_not_called()
+        with patch("ai_provider_settings_dialog.test_openai_generation") as generate, \
+                patch("ai_provider_settings_dialog.test_openai_access") as metadata, \
+                patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
+            dlg.test_generation_clicked()
+            if dlg.worker is not None:
+                loop = QEventLoop()
+                dlg.worker.finished.connect(loop.quit)
+                QTimer.singleShot(5000, loop.quit)
+                loop.exec()
+            self.assertIsNone(dlg.worker)
+            generate.assert_called_once_with(KEY, dlg.model.text())
+            metadata.assert_not_called()
+        self.assertIn("Generierungstest bestanden", dlg.status.text())
+        self.assertFalse(self.pref_file.exists())
+        self.assertFalse(self.api.items)
+        self.assertNotIn(KEY, dlg.status.text())
+
     def test_access_test_obeys_consent_without_saving(self):
         dlg = self.dialog()
         dlg.key.setText(KEY)

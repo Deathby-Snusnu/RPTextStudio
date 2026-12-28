@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 from ai_credentials import CredentialError, credentials
 from ai_provider_settings import (
     ProviderPreferences, SettingsError, preferences, read_preferences, save_preferences,
-    test_openai_access, validate_preferences, list_openai_models, RECOMMENDED_TEXT_MODEL,
+    test_openai_access, test_openai_generation, validate_preferences, list_openai_models, RECOMMENDED_TEXT_MODEL,
 )
 from character_generation import GenerationError
 
@@ -20,15 +20,21 @@ KEY_TOOLTIP = "Dialogwert; zentral verwalteter Schlüssel oder OPENAI_API_KEY al
 class _AccessWorker(QThread):
     result = Signal(bool, str)
 
-    def __init__(self, key, model):
+    def __init__(self, key, model, *, generate=False):
         super().__init__()
         self._key = key
         self._model = model
+        self._generate = generate
 
     def run(self):
         try:
-            test_openai_access(self._key, self._model)
-            self.result.emit(True, "Modell-Metadaten erfolgreich abgerufen. Keine Textgenerierung geprüft.")
+            if self._generate:
+                test_openai_generation(self._key, self._model)
+                self.result.emit(True, "Generierungstest bestanden: strukturierte Testantwort empfangen. "
+                                       "Keine RP-Daten übermittelt.")
+            else:
+                test_openai_access(self._key, self._model)
+                self.result.emit(True, "Modell-Metadaten erfolgreich abgerufen. Keine Textgenerierung geprüft.")
         except (CredentialError, SettingsError, GenerationError) as exc:
             self.result.emit(False, str(exc))
         except Exception:
@@ -123,6 +129,10 @@ class ProviderSettingsDialog(QDialog):
         model_actions.addWidget(self.load_models)
         model_actions.addWidget(self.test)
         key_form.addRow(model_actions)
+        self.test_generation = QPushButton("Testtext generieren…")
+        self.test_generation.setToolTip("Separate kostenpflichtige Responses-API-Testanfrage möglich; keine RP-Daten.")
+        self.test_generation.clicked.connect(self.test_generation_clicked)
+        key_form.addRow("", self.test_generation)
         hint = QLabel("Dauerhaft: nur Windows-Anmeldeinformationsverwaltung, aktueller Benutzer und "
                       "Rechner. Andere Prozesse desselben Windows-Kontos können darauf zugreifen. "
                       "Kein API-Key in Einstellungen oder Profil-/Sammlungsexporten. "
@@ -232,6 +242,20 @@ class ProviderSettingsDialog(QDialog):
         self.worker.finished.connect(self.test_finished)
         self.start_worker("OpenAI-Modellzugriff wird geprüft …")
 
+    def test_generation_clicked(self):
+        if self.worker is not None:
+            return
+        if QMessageBox.question(self, "OpenAI-Textgenerierung testen",
+                                "Einmalig eine kurze synthetische JSON-Testanfrage an api.openai.com "
+                                "mit dem eingegebenen Key und Modell senden (maximal 1024 Ausgabetokens)? "
+                                "Die Anfrage kann Kosten verursachen. Keine RP-Texte oder Profile werden übertragen. "
+                                "Keine automatische Wiederholung.") != QMessageBox.Yes:
+            return
+        self.worker = _AccessWorker(self.key.text(), self.model.text(), generate=True)
+        self.worker.result.connect(self.test_result)
+        self.worker.finished.connect(self.test_finished)
+        self.start_worker("OpenAI-Textgenerierung wird geprüft …")
+
     def load_models_clicked(self):
         if self.worker is not None:
             return
@@ -245,7 +269,7 @@ class ProviderSettingsDialog(QDialog):
         self.start_worker("OpenAI-Modellliste wird abgerufen …")
 
     def start_worker(self, status):
-        for widget in (self.key, self.model, self.load_models, self.test, self.session,
+        for widget in (self.key, self.model, self.load_models, self.test, self.test_generation, self.session,
                        self.persist, self.forget, self.save_defaults):
             widget.setEnabled(False)
         self.status.setText(status)
@@ -275,12 +299,13 @@ class ProviderSettingsDialog(QDialog):
 
 
     def test_result(self, ok, result):
-        self.status.setText(result if ok else "Zugriff nicht bestätigt: " + result)
+        self.status.setText(result if ok else "Prüfung nicht bestanden: " + result)
 
     def test_finished(self):
         worker, self.worker = self.worker, None
         worker.deleteLater()
-        for widget in (self.key, self.model, self.load_models, self.test, self.session, self.forget, self.save_defaults):
+        for widget in (self.key, self.model, self.load_models, self.test, self.test_generation,
+                       self.session, self.forget, self.save_defaults):
             widget.setEnabled(True)
         self.persist.setEnabled(self.service.store.available)
 

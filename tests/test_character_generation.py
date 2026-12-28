@@ -3,7 +3,9 @@ from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import io
 import json
+import ssl
 import multiprocessing
 import threading
 import time
@@ -304,6 +306,76 @@ class OpenAIAdapterTests(Fixture, unittest.TestCase):
         opener.open.assert_called_once()
         self.assertNotIn("private response", str(error.exception))
 
+    def test_http_diagnostics_are_specific_bounded_and_sanitized(self):
+        cases = (
+            (401, {}, "Authentifizierung"),
+            (403, {}, "Zugriff verweigert"),
+            (404, {"code":"model_not_found"}, "Modell"),
+            (400, {"code":"unsupported_parameter"}, "Antwortformat"),
+            (400, {"code":"context_length_exceeded"}, "Kontextlimit"),
+            (429, {"code":"insufficient_quota"}, "Guthaben"),
+            (429, {"code":"credit_balance_exhausted"}, "Guthaben"),
+            (429, {"code":"project_spend_limit_exceeded"}, "Ausgabenlimit des API-Projekts"),
+            (429, {"code":"api_key_spend_limit_exceeded"}, "Ausgabenlimit des API-Keys"),
+            (429, {"code":"organization_usage_limit_exceeded"}, "Nutzungskontingent der Organisation"),
+            (429, {"code":"rate_limit_exceeded"}, "Rate-Limit"),
+            (429, {"type":"rate_limit_error"}, "Rate-Limit"),
+            (429, {"code":"private-unknown-code"}, "Kontingent"),
+            (503, {}, "ausgelastet"),
+            (302, {}, "Weiterleitung blockiert"),
+        )
+        for status, error, hint in cases:
+            with self.subTest(status=status, hint=hint):
+                error["message"] = "private-response sk-test-key C:/private/file"
+                raw = io.BytesIO(json.dumps({"error":error}).encode())
+                opener = MagicMock()
+                opener.open.side_effect = urllib.error.HTTPError(
+                    "https://api.openai.com/private", status, "private reason",
+                    {"X-Request-ID":"private-header"}, raw)
+                with patch("character_generation_openai.urllib.request.build_opener", return_value=opener):
+                    with self.assertRaisesRegex(GenerationError, hint) as exc:
+                        _fetch(urllib.request.Request("https://api.openai.com"), 1)
+                self.assertIn(f"HTTP {status}", str(exc.exception))
+                self.assertNotIn("private", str(exc.exception))
+                self.assertNotIn("sk-test-key", str(exc.exception))
+                opener.open.assert_called_once()
+                self.assertTrue(raw.closed)
+        for payload in (b"not-json-private", b"x" * (32 * 1024),
+                        b'{"error":{"code":{"message":"private"}}}',
+                        b'{"error":{"code":"insufficient_quota","code":"rate_limit_exceeded"}}'):
+            opener = MagicMock()
+            raw = io.BytesIO(payload)
+            opener.open.side_effect = urllib.error.HTTPError(
+                "https://api.openai.com", 429, "private", {}, raw)
+            with patch("character_generation_openai.urllib.request.build_opener", return_value=opener):
+                with self.assertRaisesRegex(GenerationError, "Anfragelimit oder Kontingent") as exc:
+                    _fetch(urllib.request.Request("https://api.openai.com"), 1)
+            self.assertNotIn("private", str(exc.exception))
+            self.assertTrue(raw.closed)
+
+    def test_network_diagnostics_do_not_expose_exception_details(self):
+        for error, hint in ((TimeoutError("private"), "Zeitlimit"),
+                            (urllib.error.URLError(TimeoutError("private")), "Zeitlimit"),
+                            (urllib.error.URLError(ssl.SSLError("private")), "TLS"),
+                            (urllib.error.URLError("private"), "nicht erreichbar")):
+            opener = MagicMock()
+            opener.open.side_effect = error
+            with patch("character_generation_openai.urllib.request.build_opener", return_value=opener):
+                with self.assertRaisesRegex(GenerationError, hint) as exc:
+                    _fetch(urllib.request.Request("https://api.openai.com"), 1)
+            self.assertNotIn("private", str(exc.exception))
+
+    def test_response_failure_diagnostics_are_specific_and_sanitized(self):
+        for data, hint in (
+                ({"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"}}, "Ausgabelimit"),
+                ({"status":"incomplete","incomplete_details":{"reason":"content_filter"}}, "Inhaltsfilter"),
+                ({"status":"failed","error":{"code":"model_not_found","message":"private"}}, "Modell"),
+                ({"status":"failed","error":{"code":"insufficient_quota","message":"private"}}, "Guthaben"),
+                ({"status":"failed","error":{"code":"private","message":"private"}}, "Modellverarbeitung")):
+            with self.subTest(hint=hint), self.assertRaisesRegex(GenerationError, hint) as exc:
+                self.call_with(data, self.request())
+            self.assertNotIn("private", str(exc.exception))
+
     def test_total_deadline_stops_trickling_response_and_reaps_process(self):
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
@@ -342,6 +414,10 @@ class OpenAIAdapterTests(Fixture, unittest.TestCase):
             def do_POST(self):
                 if self.path == "/error":
                     self.send_error(429, "private response")
+                elif self.path == "/quota":
+                    self.send_response(429)
+                    self.end_headers()
+                    self.wfile.write(b'{"error":{"code":"credit_balance_exhausted","message":"private response"}}')
                 else:
                     self.send_response(200)
                     self.end_headers()
@@ -359,6 +435,10 @@ class OpenAIAdapterTests(Fixture, unittest.TestCase):
             self.assertEqual(len(validate_result(req, OpenAIProvider("test-not-real")(req))), 1)
         with patch("character_generation_openai.ENDPOINT", endpoint + "/error"):
             with self.assertRaisesRegex(GenerationError, "HTTP 429") as error:
+                OpenAIProvider("test-not-real")(req)
+            self.assertNotIn("private response", str(error.exception))
+        with patch("character_generation_openai.ENDPOINT", endpoint + "/quota"):
+            with self.assertRaisesRegex(GenerationError, "Guthaben erschöpft") as error:
                 OpenAIProvider("test-not-real")(req)
             self.assertNotIn("private response", str(error.exception))
 
