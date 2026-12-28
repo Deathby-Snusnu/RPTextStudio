@@ -76,12 +76,12 @@ das Startmenü neu öffnen. Gespeicherte Zugangsdaten bleiben unverändert.
    Ein erfolgreicher Test belegt nicht automatisch Responses-API-Berechtigung,
    Guthaben oder Modellqualität. Ein eingeschränkter Key kann diesen
    Metadatenabruf verweigern.
-5. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
+6. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
    **Key entfernen…** löscht den RPTextStudio-Eintrag und die Sitzungsvorgabe.
    `OPENAI_API_KEY` bleibt unverändert und kann als Fallback wieder erscheinen.
    Das Löschen ist keine Sperrung des Keys bei OpenAI; für einen kompromittierten
    Key den Anbieterzugang separat widerrufen.
-6. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
+7. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
    der Windows-Eintrag, danach `OPENAI_API_KEY`. Änderungen im einzelnen
    Dialog sind nur vorübergehende Overrides, bis sie ausdrücklich zentral
    übernommen werden. Ein Sitzungsschlüssel löscht keinen vorher gespeicherten
