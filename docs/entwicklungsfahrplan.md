@@ -47,7 +47,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
-| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt, Windows-PR-CI bestanden (Release/Abnahme offen) |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste implementiert; Standardmodell-Entscheidung/Abnahme offen |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch |
 
