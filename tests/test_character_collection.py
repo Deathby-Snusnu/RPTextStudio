@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from character_collection import (
     Draft, MAX_DRAFT_LINES, build_job, bundle_bytes, capacity_warning, compose_bundle,
     discover_collection_catalog, estimate, identity, prepare_collection_import,
-    read_collection, run_job, selectable,
+    read_collection, reconcile_job, acknowledge_generation_conflict, run_job, selectable,
 )
 from character_generation import Catalog, GenerationError, Request, Target
 from character_generation_openai import OpenAIProvider
@@ -196,6 +196,121 @@ class CollectionTests(Fixture, unittest.TestCase):
         fake.assert_called_once()
         with self.assertRaises(GenerationError):
             prepare_collection_import(job, result.drafts[:1])
+
+    def test_reconcile_unrelated_change_preserves_snapshot_and_new_data(self):
+        job = self.job(count=2)
+        drafts = run_job(job, fake_response).drafts
+        newer = SOURCE.replace(b"personalTextPriority = 67", b"personalTextPriority = 42").replace(
+            b"Individueller Text.", b"Aktuell geaendert.")
+        self.path.write_bytes(newer)
+        refreshed = reconcile_job(job)
+        self.assertEqual(refreshed.collection.snapshot, newer)
+        self.assertEqual(refreshed.requests, job.requests)
+        self.assertEqual(refreshed.conflicts, frozenset())
+        provider = Mock()
+        result = run_job(refreshed, provider)
+        self.assertEqual(result.status, "error")
+        provider.assert_not_called()
+        plan = prepare_collection_import(refreshed, [replace(drafts[0], text="Manuell angepasst.")])
+        with patch("character_text_edit.assert_wow_closed"):
+            backup = apply_transfer(plan, confirmed_closed=True)
+        self.assertEqual(backup.read_bytes(), newer)
+        self.assertIn(b"personalTextPriority = 42", self.path.read_bytes())
+        self.assertIn(b"Aktuell geaendert.", self.path.read_bytes())
+        self.assertIn(b"Manuell angepasst.", self.path.read_bytes())
+
+    def test_reconcile_new_missing_target_blocks_only_affected_pool(self):
+        coords = (("deDE", "BYE", "gruppe"), ("deDE", "ACTION_0", "gruppe"))
+        targets = [t for t in self.catalog.targets if t.identity in coords]
+        job = build_job(self.collection, self.catalog, "missing", targets, self.profile, ("race",), 1)
+        drafts = run_job(job, fake_response).drafts
+        changed = SOURCE.replace(b'MY_ACTION = {"Individueller Text."},',
+                                 b'MY_ACTION = {"Individueller Text."}, BYE = {gruppe={"Neue lokale Zeile."}},')
+        self.path.write_bytes(changed)
+        fresh = reconcile_job(job)
+        self.assertEqual(fresh.conflicts, {coords[0]})
+        self.assertEqual(reconcile_job(fresh).conflicts, {coords[0]})
+        bad = next(d for d in drafts if d.identity == coords[0])
+        good = next(d for d in drafts if d.identity == coords[1])
+        with self.assertRaisesRegex(GenerationError, "Konfliktpool"):
+            compose_bundle(fresh, [bad])
+        with self.assertRaises(GenerationError):
+            acknowledge_generation_conflict(fresh, coords[0], confirmed=True)
+        self.assertEqual(compose_bundle(fresh, [good]).pools[0].key, "ACTION_0")
+        self.assertEqual(self.path.read_bytes(), changed)
+
+    def test_reconcile_append_replace_requires_fresh_explicit_review(self):
+        coord = ("deDE", "HELLO", "gruppe")
+        target = next(t for t in self.catalog.targets if t.identity == coord)
+        changed = SOURCE.replace(b"Hallo euch.", b"Neue lokale Zeile.")
+        again = changed.replace(b"Neue lokale Zeile.", b"Noch neuer.")
+        for mode, expected in (("append", ("Neue lokale Zeile.", "Neue Variante 1 HELLO.")),
+                               ("replace", ("Neue Variante 1 HELLO.",))):
+            self.path.write_bytes(SOURCE)
+            job = build_job(self.collection, self.catalog, mode, [target], self.profile, ("race",), 1)
+            drafts = run_job(job, fake_response).drafts
+            self.path.write_bytes(changed)
+            refreshed = reconcile_job(job)
+            self.assertEqual(refreshed.conflicts, {coord})
+            with self.assertRaises(GenerationError):
+                compose_bundle(refreshed, drafts)
+            with self.assertRaises(GenerationError):
+                acknowledge_generation_conflict(refreshed, coord)
+            reviewed = acknowledge_generation_conflict(refreshed, coord, confirmed=True)
+            self.assertEqual(reviewed.conflicts, frozenset())
+            self.assertEqual(compose_bundle(reviewed, drafts).pools[0].entries, expected)
+            self.assertEqual(self.path.read_bytes(), changed)
+            self.path.write_bytes(again)
+            with self.assertRaises(GenerationError):
+                prepare_collection_import(reviewed, drafts)
+            with self.assertRaises(GenerationError):
+                acknowledge_generation_conflict(refreshed, coord, confirmed=True)
+            self.assertEqual(reconcile_job(reviewed).conflicts, {coord})
+        self.path.write_bytes(SOURCE)
+
+    def test_reconcile_revision_blocks_entire_pool_when_one_original_changes(self):
+        job = self.job("revise", 4)
+        drafts = run_job(job, fake_response).drafts
+        coord = ("deDE", "HELLO", "ziel")
+        self.path.write_bytes(SOURCE.replace(b"Noch ein Gruss, %s.", b"Neu lokal, %s."))
+        fresh = reconcile_job(job)
+        self.assertEqual(fresh.conflicts, {coord})
+        row = next(d for d in drafts if d.identity == coord and d.index == 0)
+        with self.assertRaises(GenerationError):
+            compose_bundle(fresh, [row])
+        good = next(d for d in drafts if d.identity == ("deDE", "HELLO", "gruppe"))
+        self.assertEqual(compose_bundle(fresh, [good]).pools[0].entries, ("Neu: Hallo euch.",))
+        self.path.write_bytes(SOURCE)
+        self.assertEqual(reconcile_job(fresh).conflicts, {coord})
+
+    def test_reconcile_translation_checks_source_and_destination(self):
+        choices = selectable(self.collection, self.catalog, "translate", source_locale="deDE")
+        job = build_job(self.collection, self.catalog, "translate", choices, None, ())
+        drafts = run_job(job, fake_response).drafts
+        self.assertEqual(len(drafts), 5)
+        changed = SOURCE.replace(b"Noch ein Gruss, %s.", b"Neu lokal, %s.").replace(
+            b'enUS = { HELLO = { gruppe = {"Hello."} } },',
+            b'enUS = { HELLO = { gruppe = {"Hello."} } }, frFR = {HELLO = {gruppe={"Bonjour."}}},')
+        self.path.write_bytes(changed)
+        fresh = reconcile_job(job)
+        self.assertEqual(fresh.conflicts, {("enUS", "HELLO", "ziel"), ("frFR", "HELLO", "ziel"),
+                                           ("frFR", "HELLO", "gruppe")})
+        with self.assertRaises(GenerationError):
+            compose_bundle(fresh, drafts)
+        self.assertEqual(self.path.read_bytes(), changed)
+
+    def test_reconcile_invalid_file_keeps_original_and_missing_file_never_writes(self):
+        job = self.job("revise", 4)
+        self.path.write_bytes(b"not valid Lua")
+        with self.assertRaises(ValueError):
+            reconcile_job(job)
+        self.assertEqual(job.collection.snapshot, SOURCE)
+        self.assertEqual(job.conflicts, frozenset())
+        self.path.unlink()
+        fresh = reconcile_job(job)
+        self.assertIsNone(fresh.collection.snapshot)
+        self.assertEqual(fresh.conflicts, {identity(p) for p in job.collection.pools})
+        self.assertFalse(self.path.exists())
 
     def test_missing_mode_only_approved_pools_and_variants(self):
         job = self.job()

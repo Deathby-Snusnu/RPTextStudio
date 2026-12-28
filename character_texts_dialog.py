@@ -422,6 +422,8 @@ class CharacterTextsDialog(QDialog):
             if dialog.exec() == QDialog.Accepted:
                 self.load_inventory()
                 QMessageBox.information(self, "KI-Sammlung", f"Sammlung gespeichert. Sicherung: {dialog.backup}")
+            elif dialog.reloaded is True:
+                self.load_inventory()
         except (OSError, ValueError) as exc:
             warning = QMessageBox(QMessageBox.Warning, "KI-Sammlung", str(exc), QMessageBox.Ok, self)
             warning.setTextFormat(Qt.PlainText)

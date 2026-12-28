@@ -7,7 +7,7 @@ from threading import Event
 
 from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
+    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
     QHeaderView, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
     QProgressBar, QPushButton, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
@@ -16,7 +16,8 @@ from PySide6.QtWidgets import (
 from character_collection import (
     MODES, MAX_DRAFT_LINES, MAX_REQUESTS, assert_current, build_job, bundle_bytes,
     capacity_warning, complete_translation_pools, compose_bundle, discover_collection_catalog, estimate, identity,
-    prepare_collection_import, read_collection, run_job, selectable, within_limits,
+    prepare_collection_import, read_collection, reconcile_job, reload_collection,
+    acknowledge_generation_conflict, run_job, selectable, within_limits,
 )
 from character_generation import GenerationError, LANGUAGES, MAX_VARIANTS, PROFILE_FIELDS
 from character_translation import TranslationRequest
@@ -102,6 +103,8 @@ class CollectionDialog(QDialog):
         self.catalog = discover_collection_catalog(character.client_root, addon)
         self.existing = {identity(p): p for p in self.collection.pools}
         self.job = None
+        self.run_collection = None
+        self.reloaded = False
         self.worker = None
         self.cancelled = None
         self.outcome = None
@@ -246,10 +249,21 @@ class CollectionDialog(QDialog):
         self.unapprove_pool_button.clicked.connect(lambda: self.mark_pool(False))
         row.addWidget(self.approve_pool_button)
         row.addWidget(self.unapprove_pool_button)
+        self.review_conflict_button = QPushButton("Konfliktpool prüfen…")
+        self.review_conflict_button.clicked.connect(self.review_conflict)
+        self.copy_conflicts_button = QPushButton("Konfliktentwürfe kopieren")
+        self.copy_conflicts_button.clicked.connect(self.copy_conflicts)
+        self.copy_drafts_button = QPushButton("Alle Entwürfe als Text kopieren")
+        self.copy_drafts_button.clicked.connect(self.copy_drafts)
         row.addStretch()
         self.approval_count = QLabel()
         row.addWidget(self.approval_count)
         review_layout.addLayout(row)
+        conflict_row = QHBoxLayout()
+        for button in (self.review_conflict_button, self.copy_conflicts_button, self.copy_drafts_button):
+            conflict_row.addWidget(button)
+        conflict_row.addStretch()
+        review_layout.addLayout(conflict_row)
         self.save_hint = QLabel()
         self.save_hint.setWordWrap(True)
         review_layout.addWidget(self.save_hint)
@@ -279,6 +293,9 @@ class CollectionDialog(QDialog):
         self.cancel_button.clicked.connect(self.cancel_run)
         self.close_button = QPushButton("Schließen")
         self.close_button.clicked.connect(self.reject)
+        self.reload_button = QPushButton("SavedVariables neu einlesen")
+        self.reload_button.clicked.connect(self.reload_saved_variables)
+        row.addWidget(self.reload_button)
         row.addStretch()
         row.addWidget(self.cancel_button)
         row.addWidget(self.close_button)
@@ -423,6 +440,7 @@ class CollectionDialog(QDialog):
             self._warn(str(exc))
             return
         self.job, self.cancelled = job, cancelled
+        self.run_collection = job.collection
         self.selection_page.setEnabled(False)
         self.tabs.setTabEnabled(1, True)
         self.tabs.setCurrentIndex(1)
@@ -475,23 +493,165 @@ class CollectionDialog(QDialog):
             self.cancel_button.setEnabled(False)
             self.status.setText("Abbruch angefordert. Es werden keine weiteren Anfragen gestartet.")
 
+    def reload_saved_variables(self):
+        if self.worker is not None:
+            return
+        try:
+            if self.job is not None:
+                job = reconcile_job(self.job)
+                collection = job.collection
+            else:
+                job = None
+                collection = reload_collection(self.collection)
+        except (OSError, ValueError) as exc:
+            self._warn("Neu einlesen fehlgeschlagen. Bisherige Vorschläge und Freigaben bleiben erhalten. " + str(exc))
+            return
+        selected = self.selected() if job is None else ()
+        old = self.existing
+        self.collection, self.job = collection, job
+        self.reloaded = True
+        self.existing = {identity(p): p for p in collection.pools}
+        if job is None:
+            self.rebuild_choices()
+            self.pools.blockSignals(True)
+            for i, choice in enumerate(self.choices):
+                coord = identity(choice)
+                if choice in selected and old.get(coord) == self.existing.get(coord):
+                    self.pools.item(i, 0).setCheckState(Qt.Checked)
+            self.pools.blockSignals(False)
+            self.refresh_selection()
+        else:
+            self.update_conflict_rows()
+            self.show_original_pool(self.review.currentRow())
+        blocked = self.blocked_draft_pools()
+        self.status.setText(f"SavedVariables neu eingelesen. {len(blocked)} Konfliktpools mit Vorschlägen. "
+                            "Keine KI-Anfrage und keine Dateiänderung; bisherige Entwürfe bleiben erhalten.")
+        self.refresh_review()
+
+    def blocked_draft_pools(self):
+        return {d.identity for d in self.drafts if self.job and d.identity in self.job.conflicts}
+
+    def update_conflict_rows(self):
+        self.review.blockSignals(True)
+        try:
+            for i, draft in enumerate(self.drafts):
+                blocked = draft.identity in self.job.conflicts
+                approve = self.review.item(i, APPROVE)
+                if blocked:
+                    approve.setCheckState(Qt.Unchecked)
+                    approve.setFlags(approve.flags() & ~Qt.ItemIsUserCheckable)
+                    approve.setToolTip("Seit dem Einlesen veränderter Pool; Freigabe zurückgesetzt.")
+                else:
+                    approve.setFlags(approve.flags() | Qt.ItemIsUserCheckable)
+                    approve.setToolTip("")
+                self.review.item(i, POOL).setText(
+                    ("KONFLIKT · " if blocked else "") + " · ".join(draft.identity) + f" · {draft.index + 1}")
+        finally:
+            self.review.blockSignals(False)
+
+    @staticmethod
+    def _pool_text(pool):
+        return "\n".join(pool.entries) if pool else "Kein vorhandener persönlicher Pool."
+
+    def _review_changed_target(self, coord):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Konfliktpool · neue Freigabe")
+        dialog.resize(780, 520)
+        layout = QVBoxLayout(dialog)
+        title = QLabel(" · ".join(coord))
+        title.setTextFormat(Qt.PlainText)
+        layout.addWidget(title)
+        layout.addWidget(QLabel("Stand beim Erzeugen der Vorschläge"))
+        before = QPlainTextEdit()
+        before.setReadOnly(True)
+        original = {identity(p): p for p in self.run_collection.pools}
+        before.setPlainText(self._pool_text(original.get(coord)))
+        layout.addWidget(before, 1)
+        layout.addWidget(QLabel("Aktuell eingelesener Stand"))
+        after = QPlainTextEdit()
+        after.setReadOnly(True)
+        after.setPlainText(self._pool_text(self.existing.get(coord)))
+        layout.addWidget(after, 1)
+        meaning = ("Freigegebene Vorschläge werden an die aktuellen Texte angehängt."
+                   if self.job.mode == "append" else
+                   "Achtung: Freigegebene Vorschläge ersetzen sämtliche aktuellen Zeilen dieses Pools.")
+        note = QLabel(meaning + " Die Vorschläge werden noch nicht übernommen; alle Freigaben dieses Pools müssen neu gesetzt werden.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        row = QHBoxLayout()
+        accept = QPushButton("Aktuellen Stand für neue Freigabe verwenden")
+        accept.setAutoDefault(False)
+        accept.clicked.connect(dialog.accept)
+        cancel = QPushButton("Abbrechen")
+        cancel.setDefault(True)
+        cancel.clicked.connect(dialog.reject)
+        row.addWidget(accept)
+        row.addWidget(cancel)
+        layout.addLayout(row)
+        return dialog.exec() == QDialog.Accepted
+
+    def review_conflict(self):
+        row = self.review.currentRow()
+        if self.worker is not None or not self.job or not 0 <= row < len(self.drafts):
+            return
+        coord = self.drafts[row].identity
+        if coord not in self.job.conflicts or self.job.mode not in ("append", "replace"):
+            return
+        try:
+            assert_current(self.collection)
+            if not self._review_changed_target(coord):
+                return
+            self.job = acknowledge_generation_conflict(self.job, coord, confirmed=True)
+        except (OSError, ValueError) as exc:
+            self._warn(str(exc))
+            return
+        self.update_conflict_rows()
+        self.show_original_pool(row)
+        self.status.setText("Aktueller Poolstand bestätigt. Vorschläge dieses Pools bitte erneut einzeln freigeben.")
+
+    def copy_conflicts(self):
+        self._copy_draft_text(self.blocked_draft_pools(), "Konfliktentwürfe")
+
+    def copy_drafts(self):
+        self._copy_draft_text({d.identity for d in self.drafts}, "Alle Entwürfe")
+
+    def _copy_draft_text(self, coords, label):
+        if self.worker is not None or not self.job or not coords:
+            return
+        # Plain text, deliberately not an importable collection. Keep manually
+        # edited proposals available for a new review, even when import is blocked.
+        groups = {}
+        for i, draft in enumerate(self.drafts):
+            if draft.identity in coords:
+                groups.setdefault(draft.identity, []).append(self.review.item(i, PROPOSAL).text())
+        text = "\n\n".join(" · ".join(coord) + "\n" + "\n".join(lines)
+                            for coord, lines in sorted(groups.items()))
+        QApplication.clipboard().setText(text)
+        self.status.setText(label + " als Klartext kopiert (keine importierbare Sammlung).")
+
     def show_original_pool(self, row, *_):
         if not 0 <= row < len(self.drafts):
             self.originals_view.clear()
             return
-        prior = self.existing.get(self.drafts[row].identity)
+        coord = self.drafts[row].identity
+        prior = self.existing.get(coord)
+        blocked = self.job is not None and coord in self.job.conflicts
         if self.job and self.job.mode == "translate":
-            coord = self.drafts[row].identity
             request = next(r for r in self.job.requests if (r.locale, r.key, r.context) == coord)
-            prior = self.existing.get((request.source_locale, coord[1], coord[2]))
-            self.originals_view.setPlainText(f"Quellpool: {request.source_locale} → {coord[0]}\n" +
-                                             "\n".join(prior.entries))
+            source = self.existing.get((request.source_locale, coord[1], coord[2]))
+            details = f"Quellpool: {request.source_locale} → {coord[0]}\n" + self._pool_text(source)
+            if blocked:
+                details += "\nAktueller Zielpool:\n" + self._pool_text(prior)
         else:
-            self.originals_view.setPlainText("\n".join(prior.entries) if prior else "Kein vorhandener persönlicher Pool.")
+            details = self._pool_text(prior)
+        if blocked:
+            details = "KONFLIKT: aktueller Stand (Vorschläge basieren auf dem früheren Lauf).\n" + details
+        self.originals_view.setPlainText(details)
         self.refresh_review()
 
     def review_changed(self, row, column):
-        if column == PROPOSAL and 0 <= row < len(self.drafts):
+        if (column == PROPOSAL or (column == APPROVE and self.job and 0 <= row < len(self.drafts)
+                                   and self.drafts[row].identity in self.job.conflicts)) and 0 <= row < len(self.drafts):
             self.review.blockSignals(True)
             self.review.item(row, APPROVE).setCheckState(Qt.Unchecked)
             self.review.resizeRowToContents(row)
@@ -501,7 +661,8 @@ class CollectionDialog(QDialog):
     def approved(self):
         return tuple(replace(draft, text=self.review.item(i, PROPOSAL).text())
                      for i, draft in enumerate(self.drafts)
-                     if self.review.item(i, APPROVE).checkState() == Qt.Checked)
+                     if self.review.item(i, APPROVE).checkState() == Qt.Checked
+                     and (not self.job or draft.identity not in self.job.conflicts))
 
     def mark_approvals(self, selected):
         if self.worker is not None:
@@ -510,7 +671,8 @@ class CollectionDialog(QDialog):
                     if self.job and self.job.mode == "translate" else None)
         self.review.blockSignals(True)
         for i, draft in enumerate(self.drafts):
-            checked = selected and (complete is None or draft.identity in complete)
+            checked = (selected and (complete is None or draft.identity in complete)
+                       and (not self.job or draft.identity not in self.job.conflicts))
             self.review.item(i, APPROVE).setCheckState(Qt.Checked if checked else Qt.Unchecked)
         self.review.blockSignals(False)
         self.refresh_review()
@@ -522,7 +684,8 @@ class CollectionDialog(QDialog):
         if not 0 <= row < len(self.drafts):
             return
         coord = self.drafts[row].identity
-        if selected and coord not in complete_translation_pools(self.job, self.drafts):
+        if selected and (coord in self.job.conflicts or
+                         coord not in complete_translation_pools(self.job, self.drafts)):
             return
         self.review.blockSignals(True)
         for i, draft in enumerate(self.drafts):
@@ -543,11 +706,19 @@ class CollectionDialog(QDialog):
         active = self.drafts[row].identity if 0 <= row < len(self.drafts) else None
         self.approve_pool_button.setVisible(translating)
         self.unapprove_pool_button.setVisible(translating)
-        self.approve_pool_button.setEnabled(idle and active in complete)
+        blocked = self.blocked_draft_pools()
+        eligible = {d.identity for d in self.drafts} - blocked
+        self.approve_pool_button.setEnabled(idle and active in complete and active not in blocked)
+        self.review_conflict_button.setVisible(bool(self.job and self.job.mode in ("append", "replace") and blocked))
+        self.review_conflict_button.setEnabled(idle and active in blocked)
+        self.copy_conflicts_button.setVisible(bool(blocked))
+        self.copy_conflicts_button.setEnabled(idle and bool(blocked))
+        self.copy_drafts_button.setEnabled(idle and bool(self.drafts))
+        self.reload_button.setEnabled(idle)
         self.unapprove_pool_button.setEnabled(idle and active is not None)
         self.approval_count.setText(f"{count}/{len(self.drafts)} freigegeben")
         self.review.setEnabled(idle)
-        self.approve_all_button.setEnabled(idle and bool(complete if translating else self.drafts))
+        self.approve_all_button.setEnabled(idle and bool((complete & eligible) if translating else eligible))
         self.approve_none_button.setEnabled(idle and bool(self.drafts))
         self.export_button.setEnabled(idle and count > 0 and valid_selection)
         self.apply_button.setEnabled(idle and count > 0 and valid_selection and self.collection.snapshot is not None)
@@ -561,6 +732,12 @@ class CollectionDialog(QDialog):
             hint += "Nur vollständige Pools können gespeichert werden; Quelltexte und vorhandene Übersetzungen bleiben unverändert."
             if not valid_selection:
                 hint += " Teilfreigabe vervollständigen oder zurücknehmen."
+        if blocked:
+            hint += f" {len(blocked)} Konfliktpools gesperrt; ihre Entwürfe bleiben sichtbar und kopierbar."
+            if self.job.mode in ("append", "replace"):
+                hint += " Konfliktpool auswählen und aktuellen Stand prüfen, dann erneut freigeben."
+            else:
+                hint += " Für geänderte Originale oder neu vorhandene Ziele ist ein neuer Lauf erforderlich."
         if self.collection.snapshot is None:
             hint += " Keine SavedVariables-Datei: Nur Export möglich."
         self.save_hint.setText(hint)
@@ -569,13 +746,7 @@ class CollectionDialog(QDialog):
         if self.worker is not None or self.job is None:
             return
         try:
-            try:
-                assert_current(self.collection)
-            except (OSError, ValueError):
-                if not self._confirm(
-                        "SavedVariables sind geändert oder nicht mehr lesbar. Der Export basiert auf dem "
-                        "Snapshot dieses Laufs; enthaltene Originalzeilen können veraltet sein. Trotzdem exportieren?"):
-                    return
+            assert_current(self.collection)
             bundle = compose_bundle(self.job, self.approved())
             path, _ = QFileDialog.getSaveFileName(
                 self, "Freigegebene persönliche Sammlung exportieren",
@@ -583,6 +754,8 @@ class CollectionDialog(QDialog):
                 options=QFileDialog.Option.DontConfirmOverwrite)
             if not path:
                 return
+            # The save-file dialog may have been open while WoW rewrote data.
+            assert_current(self.collection)
             write_bundle(Path(path), bundle_bytes(bundle))
             self.status.setText("Übersetzungen exportiert. Beim Import „Nur fehlende Pools hinzufügen“ wählen."
                                 if self.job.mode == "translate" else
@@ -603,9 +776,12 @@ class CollectionDialog(QDialog):
             if self.job.mode == "replace" and not self._confirm(
                     "Bei den freigegebenen Pools alle vorhandenen Zeilen durch die neuen Varianten ersetzen?"):
                 return
-            if len(approved) < len(self.drafts) and not self._confirm(
-                    "Beim Speichern wird der Dialog geschlossen; nicht freigegebene Vorschläge werden verworfen. Fortfahren?"):
-                return
+            if len(approved) < len(self.drafts):
+                warning = "Beim Speichern wird der Dialog geschlossen; nicht freigegebene Vorschläge werden verworfen."
+                if self.blocked_draft_pools():
+                    warning += " Auch gesperrte Konfliktentwürfe gehen verloren. Diese vorher kopieren."
+                if not self._confirm(warning + " Fortfahren?"):
+                    return
             review = PoolReviewDialog(plan, self)
             if review.exec() != QDialog.Accepted:
                 return
@@ -620,7 +796,9 @@ class CollectionDialog(QDialog):
             return
         if self.drafts and not self._confirm("Alle ungespeicherten Vorschläge dieses Laufs verwerfen?"):
             return
+        reloaded = self.job is not None and self.job.review_only
         self.job, self.outcome, self.cancelled = None, None, None
+        self.run_collection = None
         self.drafts.clear()
         self.relationships.clear()
         self.review.setRowCount(0)
@@ -631,7 +809,10 @@ class CollectionDialog(QDialog):
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.status.setText("Neuen Lauf vorbereiten.")
-        self.refresh_selection()
+        if reloaded:
+            self.rebuild_choices()
+        else:
+            self.refresh_selection()
         self.refresh_review()
 
     def reject(self):

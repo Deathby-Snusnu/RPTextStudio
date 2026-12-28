@@ -292,6 +292,39 @@ Pools müssen vor der Sammlungsbearbeitung korrigiert werden.
    und weitere Einstellungen bleiben unverändert. Existiert noch keine
    SavedVariables-Datei, steht nur der Export zur Verfügung.
 
+### SavedVariables neu einlesen (S05)
+
+Wenn WoW die Datei während der Vorschlagsprüfung geändert hat, wähle in
+der KI-Sammlung **SavedVariables neu einlesen** (nur bei beendetem KI-Lauf).
+Es werden ausschließlich die SavedVariables des aktuellen Charakters und
+AddOns gelesen; keine neuen KI-Anfragen gestartet und keine Dateien geschrieben.
+
+- Unveränderte Zielpools behalten ihre Vorschläge, manuellen Bearbeitungen
+  und Freigaben. Änderungen an anderen Pools, Priorität oder sonstigen
+  Einstellungen führen nicht unnötig zum Verlust der Freigaben.
+- Geänderte Zielpools und bei Übersetzung auch geänderte Quellpools sind
+  als **KONFLIKT** markiert; sämtliche Freigaben dieses Pools werden
+  zurückgesetzt. Gesperrte Vorschläge bleiben sichtbar und bearbeitbar.
+- Bei **Ergänzen** oder **Ersetzen** den betroffenen Pool markieren und
+  **Konfliktpool prüfen…** wählen. Vergleiche den ursprünglichen und
+  aktuell eingelesenen Poolstand. Erst nach ausdrücklicher Bestätigung
+  darfst du neue Freigaben setzen; der spätere normale Änderungsvorschau-
+  und Sicherungsablauf bleibt verpflichtend.
+- Geänderte Originalpools beim Überarbeiten, neue vorhandene Zielpools
+  im Modus „nur fehlende“ und geänderte Übersetzungsquellen oder -ziele
+  bleiben gesperrt. **Konfliktentwürfe kopieren** bzw. **Alle Entwürfe
+  als Text kopieren** sichert die sichtbaren (auch manuell bearbeiteten)
+  Vorschläge in die Zwischenablage als Klartext, nicht als importierbare
+  Sammlung. Bei Bedarf separat ablegen; die automatische Wiederherstellung
+  von Arbeitsständen ist noch nicht implementiert.
+- Importierbarer Export und tatsächliche Übernahme setzen einen aktuellen
+  Snapshot voraus. Wenn die Datei erneut geändert wurde, erneut einlesen.
+  Bei Lesefehlern bleiben der bisherige Stand und die Entwürfe erhalten.
+  WoW muss vor dem tatsächlichen Speichern geschlossen sein.
+- Speichern schließt weiterhin den Dialog; das Verwerfen nicht
+  freigegebener Vorschläge muss ausdrücklich bestätigt werden. Konflikt-
+  entwürfe daher vor dem Schließen kopieren, wenn sie noch benötigt werden.
+
 Die Sammlungswerkstatt verwendet den ausgewählten OpenAI- oder Ollama-Adapter
 und das lokale Charakterprofil. Der optionale zentrale API-Key wird nur über
 die Windows-Anmeldeinformationsverwaltung dauerhaft gespeichert.
@@ -338,9 +371,10 @@ für jede Sprache neu zu erfinden.
    **Freigegebene Änderungen prüfen…** nutzt denselben sicheren
    Sammlungstransfer wie zuvor, im Modus „nur fehlende“. Quelltexte,
    vorhandene Zielpools, übrige Pools, Altbestand und Einstellungen bleiben
-   unverändert. Bei geänderten SavedVariables ist keine direkte Übernahme
-   möglich; neu einlesen. Export eines veralteten Snapshots ist nur nach
-   Warnung und ausdrücklicher Bestätigung möglich.
+   unverändert. Bei geänderten SavedVariables ist weder ein importierbarer
+   Export noch eine direkte Übernahme aus dem veralteten Stand möglich.
+   **SavedVariables neu einlesen** erkennt geänderte Quell- und Zielpools;
+   deren Freigaben werden zurückgesetzt und Konfliktentwürfe bleiben sichtbar.
 
 Die bisherigen Erstellungs- und Überarbeitungsmodi bleiben unabhängig
 verfügbar. Die Grenzen von 24 Anfragen und 512 Vorschlägen je Lauf sowie

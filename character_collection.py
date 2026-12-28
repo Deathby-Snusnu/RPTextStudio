@@ -6,7 +6,7 @@ independently validated; no retry or SavedVariables write occurs here.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 from typing import Callable
@@ -51,6 +51,8 @@ class Job:
     collection: Collection
     mode: str
     requests: tuple[Request | RevisionRequest, ...]
+    conflicts: frozenset[Identity] = frozenset()
+    review_only: bool = False
 
     @property
     def line_count(self):
@@ -101,6 +103,52 @@ def read_collection(character: Character, addon: str, snapshot: bytes | None) ->
 def assert_current(collection):
     if read_personal_bytes(collection.character, collection.addon) != collection.snapshot:
         raise GenerationError("SavedVariables wurden inzwischen geändert. Bitte neu einlesen.")
+
+
+def reload_collection(collection: Collection) -> Collection:
+    """Read and validate the same character/AddOn, with the ordinary path/snapshot guards."""
+    snapshot = read_personal_bytes(collection.character, collection.addon)
+    return read_collection(collection.character, collection.addon, snapshot)
+
+
+def reconcile_job(job: Job) -> Job:
+    """Rebase the review snapshot, never the requests or generated row identities.
+
+    Compare complete localized pools, including translation source pools. A
+    previously detected conflict remains blocked across further reloads. Only
+    explicit review of append/replace can clear one; revision/translation
+    originals and missing-only semantics must never be silently changed.
+    """
+    fresh = reload_collection(job.collection)
+    before = {identity(p): p for p in job.collection.pools}
+    after = {identity(p): p for p in fresh.pools}
+    conflicts = set(job.conflicts)
+    for request in job.requests:
+        if isinstance(request, RevisionRequest):
+            coord = (request.locale, request.key, request.context)
+            dependencies = (coord,)
+            if isinstance(request, TranslationRequest):
+                dependencies += ((request.source_locale, request.key, request.context),)
+            if any(before.get(dep) != after.get(dep) for dep in dependencies):
+                conflicts.add(coord)
+        else:
+            for target in request.targets:
+                coord = target.identity
+                if before.get(coord) != after.get(coord):
+                    conflicts.add(coord)
+    return replace(job, collection=fresh, conflicts=frozenset(conflicts), review_only=True)
+
+
+def acknowledge_generation_conflict(job: Job, coord: Identity, *, confirmed=False) -> Job:
+    """Allow a new explicit review of append/replace against the latest pool.
+
+    No draft approval, package write or generation request occurs here.
+    Caller must display the current state and obtain a new user decision.
+    """
+    if confirmed is not True or job.mode not in ("append", "replace") or coord not in job.conflicts:
+        raise GenerationError("Konflikt kann in diesem Modus nicht freigegeben werden.")
+    assert_current(job.collection)
+    return replace(job, conflicts=job.conflicts - {coord}, review_only=True)
 
 
 def discover_collection_catalog(client_root: Path, addon: str) -> Catalog:
@@ -220,6 +268,9 @@ def run_job(job: Job, provider, *, cancelled: Callable[[], bool] = lambda: False
     drafts = []
     completed = 0
     total = len(job.requests)
+    if job.review_only:
+        return JobResult(0, total, (), "error", "Neu eingelesener Stand gilt nur für die Vorschlagsprüfung. "
+                         "Für neue Anfragen einen neuen Lauf vorbereiten.")
     for request in job.requests:
         if cancelled():
             return JobResult(completed, total, tuple(drafts), "cancelled")
@@ -295,6 +346,8 @@ def compose_bundle(job: Job, approved) -> Bundle:
     for draft in approved:
         if type(draft) is not Draft or type(draft.index) is not int or type(draft.identity) is not tuple:
             raise GenerationError("Ungültiger Vorschlag.")
+        if draft.identity in job.conflicts:
+            raise GenerationError("Konfliktpool darf ohne erneute Prüfung nicht übernommen werden.")
         coord = (*draft.identity, draft.index)
         if coord in seen:
             raise GenerationError("Doppelte Freigabe.")
