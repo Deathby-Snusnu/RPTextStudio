@@ -64,18 +64,24 @@ das Startmenü neu öffnen. Gespeicherte Zugangsdaten bleiben unverändert.
    für die Charakterwerkstatt aktiviert keine Cloud-Anfrage und bestätigt
    niemals Ollamas deaktivierte Cloud. Sprachvergleich und Arbeitsassistent
    bleiben OpenAI-Übersetzungen; sie nutzen denselben OpenAI-Key und Modellwert.
-4. **OpenAI-Zugriff testen…** fragt nach Bestätigung einmalig Modell-Metadaten
+4. **Verfügbare OpenAI-Modelle anzeigen…** lädt nach Bestätigung ausschließlich
+   Modell-Metadaten mit dem aktuellen Key. Die Auswahl zeigt bekannte
+   Textmodell-Kandidaten; sofern enthalten, wird `gpt-6-luna` für kostenbewusste
+   Serien empfohlen. Die Liste garantiert weder Textgenerierung noch Guthaben
+   oder JSON-Schema-Unterstützung mit diesem Key. Manuelle Kennungen bleiben
+   möglich; Auswahl und „Vorgaben speichern“ sind getrennte Schritte.
+5. **OpenAI-Zugriff testen…** fragt nach Bestätigung einmalig Modell-Metadaten
    über `GET https://api.openai.com/v1/models/{model}` ab. Kein RP-Text,
    Profil oder Prompt wird gesendet und keine Textgenerierung ausgelöst.
    Ein erfolgreicher Test belegt nicht automatisch Responses-API-Berechtigung,
    Guthaben oder Modellqualität. Ein eingeschränkter Key kann diesen
    Metadatenabruf verweigern.
-5. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
+6. Schlüssel ändern: neuen Key eingeben und erneut ausdrücklich speichern.
    **Key entfernen…** löscht den RPTextStudio-Eintrag und die Sitzungsvorgabe.
    `OPENAI_API_KEY` bleibt unverändert und kann als Fallback wieder erscheinen.
    Das Löschen ist keine Sperrung des Keys bei OpenAI; für einen kompromittierten
    Key den Anbieterzugang separat widerrufen.
-6. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
+7. Vorrang für neue Dialoge: ausdrücklich gewählte Sitzungsvorgabe, danach
    der Windows-Eintrag, danach `OPENAI_API_KEY`. Änderungen im einzelnen
    Dialog sind nur vorübergehende Overrides, bis sie ausdrücklich zentral
    übernommen werden. Ein Sitzungsschlüssel löscht keinen vorher gespeicherten

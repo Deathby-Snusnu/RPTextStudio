@@ -4,13 +4,13 @@ from __future__ import annotations
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
-    QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout,
+    QInputDialog, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout,
 )
 
 from ai_credentials import CredentialError, credentials
 from ai_provider_settings import (
     ProviderPreferences, SettingsError, preferences, read_preferences, save_preferences,
-    test_openai_access, validate_preferences,
+    test_openai_access, validate_preferences, list_openai_models, RECOMMENDED_TEXT_MODEL,
 )
 from character_generation import GenerationError
 
@@ -36,6 +36,24 @@ class _AccessWorker(QThread):
         finally:
             self._key = ""
             self._model = ""
+
+
+class _CatalogWorker(QThread):
+    result = Signal(object, str)
+
+    def __init__(self, key):
+        super().__init__()
+        self._key = key
+
+    def run(self):
+        try:
+            self.result.emit(list_openai_models(self._key), "")
+        except (CredentialError, SettingsError, GenerationError) as exc:
+            self.result.emit(None, str(exc))
+        except Exception:
+            self.result.emit(None, "OpenAI-Modellliste konnte nicht geladen werden.")
+        finally:
+            self._key = ""
 
 
 class ProviderSettingsDialog(QDialog):
@@ -99,7 +117,12 @@ class ProviderSettingsDialog(QDialog):
         key_form.addRow(credentials_row)
         self.test = QPushButton("OpenAI-Zugriff testen…")
         self.test.clicked.connect(self.test_clicked)
-        key_form.addRow("", self.test)
+        self.load_models = QPushButton("Verfügbare OpenAI-Modelle anzeigen…")
+        self.load_models.clicked.connect(self.load_models_clicked)
+        model_actions = QHBoxLayout()
+        model_actions.addWidget(self.load_models)
+        model_actions.addWidget(self.test)
+        key_form.addRow(model_actions)
         hint = QLabel("Dauerhaft: nur Windows-Anmeldeinformationsverwaltung, aktueller Benutzer und "
                       "Rechner. Andere Prozesse desselben Windows-Kontos können darauf zugreifen. "
                       "Kein API-Key in Einstellungen oder Profil-/Sammlungsexporten. "
@@ -207,10 +230,49 @@ class ProviderSettingsDialog(QDialog):
         self.worker = _AccessWorker(self.key.text(), self.model.text())
         self.worker.result.connect(self.test_result)
         self.worker.finished.connect(self.test_finished)
-        for widget in (self.key, self.model, self.test, self.session, self.persist, self.forget, self.save_defaults):
+        self.start_worker("OpenAI-Modellzugriff wird geprüft …")
+
+    def load_models_clicked(self):
+        if self.worker is not None:
+            return
+        if QMessageBox.question(self, "OpenAI-Modelle abrufen",
+                                "Einmalig die Modellliste bei api.openai.com mit dem eingegebenen Key "
+                                "abrufen? Keine RP-Texte, Profile oder Textgenerierung.") != QMessageBox.Yes:
+            return
+        self.worker = _CatalogWorker(self.key.text())
+        self.worker.result.connect(self.catalog_result)
+        self.worker.finished.connect(self.test_finished)
+        self.start_worker("OpenAI-Modellliste wird abgerufen …")
+
+    def start_worker(self, status):
+        for widget in (self.key, self.model, self.load_models, self.test, self.session,
+                       self.persist, self.forget, self.save_defaults):
             widget.setEnabled(False)
-        self.status.setText("OpenAI-Modellzugriff wird geprüft …")
+        self.status.setText(status)
         self.worker.start()
+
+    def catalog_result(self, catalog, error):
+        if catalog is None:
+            self.status.setText("Modellliste nicht verfügbar: " + error)
+            return
+        current = self.model.text().strip()
+        availability = ("Bisherige Kennung in der Modellliste." if current in catalog.ids else
+                        "Bisherige Kennung nicht in der Liste." if catalog.complete else
+                        "Ergebnis unvollständig; bisherige Kennung nicht geprüft.")
+        self.status.setText(availability + " Metadaten bestätigen keine Textgenerierung.")
+        if not catalog.suggested:
+            self.status.setText(self.status.text() + " Keine bekannten Textmodell-Kandidaten; manuelle Eingabe bleibt möglich.")
+            return
+        models = list(catalog.suggested)
+        hint = "Textmodell-Kandidaten (Metadaten, keine Funktions- oder Kostengarantie). " + availability
+        if RECOMMENDED_TEXT_MODEL in models:
+            hint += "\nFür kostenbewusste Serien: " + RECOMMENDED_TEXT_MODEL
+        choice, accepted = QInputDialog.getItem(self, "OpenAI-Modell auswählen", hint,
+                                                models, models.index(current) if current in models else 0, False)
+        if accepted and choice in models:
+            self.model.setText(choice)
+            self.status.setText("Modell ausgewählt. Erst „Vorgaben speichern“ übernimmt es in die neuen KI-Dialoge.")
+
 
     def test_result(self, ok, result):
         self.status.setText(result if ok else "Zugriff nicht bestätigt: " + result)
@@ -218,7 +280,7 @@ class ProviderSettingsDialog(QDialog):
     def test_finished(self):
         worker, self.worker = self.worker, None
         worker.deleteLater()
-        for widget in (self.key, self.model, self.test, self.session, self.forget, self.save_defaults):
+        for widget in (self.key, self.model, self.load_models, self.test, self.session, self.forget, self.save_defaults):
             widget.setEnabled(True)
         self.persist.setEnabled(self.service.store.available)
 
@@ -226,12 +288,12 @@ class ProviderSettingsDialog(QDialog):
         if self.worker is None:
             super().reject()
         else:
-            self.status.setText("Bitte die laufende Zugriffsprüfung abwarten.")
+            self.status.setText("Bitte die laufende OpenAI-Abfrage abwarten.")
 
     def closeEvent(self, event):
         if self.worker is not None:
             event.ignore()
-            self.status.setText("Bitte die laufende Zugriffsprüfung abwarten.")
+            self.status.setText("Bitte die laufende OpenAI-Abfrage abwarten.")
         else:
             super().closeEvent(event)
 

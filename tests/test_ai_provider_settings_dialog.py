@@ -4,13 +4,13 @@ from unittest.mock import patch
 
 try:
     from PySide6.QtCore import QEventLoop, QTimer
-    from PySide6.QtWidgets import QApplication, QMessageBox, QLineEdit
+    from PySide6.QtWidgets import QApplication, QMessageBox, QLineEdit, QInputDialog
 except ImportError:
     QApplication = None
 
 if QApplication is not None:
     from ai_credentials import CredentialService
-    from ai_provider_settings import ProviderPreferences, save_preferences
+    from ai_provider_settings import ProviderPreferences, save_preferences, ModelCatalog
     from ai_provider_settings_dialog import ProviderSettingsDialog
     from ai_translation_dialog import TranslationDialog
     from character_provider_dialog import ProviderControl
@@ -114,6 +114,34 @@ class SettingsDialogTests(Fixture, unittest.TestCase):
         self.assertEqual(self.service.state().source, "session")
         self.assertEqual(self.dialog().key.text(), KEY)
         self.assertFalse(self.api.items)
+
+    def test_catalog_selection_requires_confirmation_and_explicit_save(self):
+        dlg = self.dialog()
+        dlg.key.setText(KEY)
+        previous = dlg.model.text()
+        catalog = ModelCatalog(("gpt-6-luna",), ("gpt-6-luna",), True)
+        with patch("ai_provider_settings_dialog.list_openai_models") as query, \
+                patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+            dlg.load_models_clicked()
+            query.assert_not_called()
+        for accepted in (False, True):
+            with patch("ai_provider_settings_dialog.list_openai_models", return_value=catalog) as query, \
+                    patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), \
+                    patch.object(QInputDialog, "getItem", return_value=("gpt-6-luna", accepted)):
+                dlg.load_models_clicked()
+                if dlg.worker is not None:
+                    loop = QEventLoop()
+                    dlg.worker.finished.connect(loop.quit)
+                    QTimer.singleShot(5000, loop.quit)
+                    loop.exec()
+                self.assertIsNone(dlg.worker)
+                query.assert_called_once_with(KEY)
+            self.assertEqual(dlg.model.text(), "gpt-6-luna" if accepted else previous)
+            self.assertFalse(self.pref_file.exists())
+            self.assertFalse(self.api.items)
+        dlg.save_defaults_clicked()
+        self.assertIn("gpt-6-luna", self.pref_file.read_text())
+        self.assertNotIn(KEY, self.pref_file.read_text())
 
     def test_access_test_obeys_consent_without_saving(self):
         dlg = self.dialog()

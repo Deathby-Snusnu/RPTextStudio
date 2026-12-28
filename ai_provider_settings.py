@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import urllib.request
@@ -130,3 +131,51 @@ def test_openai_access(key: str, model: str):
             raise ValueError()
     except (ValueError, UnicodeError, RecursionError):
         raise SettingsError("OpenAI-Modellantwort ist ungültig.") from None
+
+
+# The list endpoint gives metadata, not Responses/JSON-schema capability.
+RECOMMENDED_TEXT_MODEL = "gpt-6-luna"
+TEXT_MODEL = re.compile(
+    r"(?:gpt-4o(?:-mini)?|gpt-4\.1(?:-mini|-nano)?|gpt-5(?:\.\d+)?(?:-mini|-nano|-pro)?"
+    r"|gpt-6(?:\.\d+)?(?:-astra|-sol|-terra|-luna)?)(?:-\d{4}-\d{2}-\d{2})?"
+)
+
+
+@dataclass(frozen=True)
+class ModelCatalog:
+    ids: tuple[str, ...]
+    suggested: tuple[str, ...]
+    complete: bool
+
+
+def list_openai_models(key: str) -> ModelCatalog:
+    """Explicit metadata request with the current key; never generate text."""
+    key = validate_key(key)
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/models",
+        headers={"Authorization": "Bearer " + key}, method="GET",
+    )
+    raw = _fetch_with_deadline(req, 15)
+    try:
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ValueError()
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        if (type(data) is not dict or data.get("object") != "list"
+                or type(data.get("data")) is not list or len(data["data"]) > 4096
+                or type(data.get("has_more", False)) is not bool):
+            raise ValueError()
+        ids = set()
+        for item in data["data"]:
+            if type(item) is not dict or item.get("object") != "model" or type(item.get("id")) is not str:
+                raise ValueError()
+            model = item["id"]
+            if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", model)
+                    or model.lower().startswith(("sk-", "sk_"))
+                    or model == key or (len(key) >= 8 and key in model)):
+                continue
+            ids.add(model)
+        suggested = sorted((m for m in ids if TEXT_MODEL.fullmatch(m)),
+                           key=lambda m: (m != RECOMMENDED_TEXT_MODEL, m))
+        return ModelCatalog(tuple(sorted(ids)), tuple(suggested), not data.get("has_more", False))
+    except (ValueError, UnicodeError, RecursionError):
+        raise SettingsError("OpenAI-Modellliste ist ungültig.") from None
