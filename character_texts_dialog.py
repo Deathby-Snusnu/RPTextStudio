@@ -18,6 +18,7 @@ from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_ki
 from character_profiles import ProfileError
 from character_profiles_dialog import CharacterProfileDialog
 from character_generation import GenerationError
+from character_comparison_dialog import ComparisonDialog
 from character_generation_dialog import GenerationDialog
 from character_revision_dialog import RevisionDialog
 from character_collection_dialog import CollectionDialog
@@ -121,9 +122,14 @@ class _CharacterTexts:
         self.delete_button = QPushButton("Textpool löschen…")
         self.revision_button = QPushButton("KI-Überarbeitung…")
         self.revision_button.setToolTip("Vorhandene Zeilen dieses persönlichen Pools gezielt überarbeiten.")
+        self.comparison_button = QPushButton("Standardtexte vergleichen…")
+        self.comparison_button.setEnabled(False)
+        self.comparison_button.setToolTip("Installierte Standardtexte und persönliche Varianten vergleichen; auch leere persönliche Pools.")
+        self.comparison_button.clicked.connect(self.open_comparison)
         for button in (self.add_button, self.edit_button, self.revision_button, self.delete_button):
             button.setEnabled(False)
             actions.addWidget(button)
+        actions.addWidget(self.comparison_button)
         actions.addStretch(1)
         self.add_button.clicked.connect(self.create_pool)
         self.edit_button.clicked.connect(self.edit_pool)
@@ -269,6 +275,7 @@ class _CharacterTexts:
         self.visible_pools = []
         available = self.snapshot is not None and self.inventory is not None
         self.add_button.setEnabled(available)
+        self.comparison_button.setEnabled(self.inventory is not None and 0 <= self.character.currentIndex() < len(self.characters))
         self.export_button.setEnabled(available)
         self.import_button.setEnabled(available)
         self.restore_button.setEnabled(available)
@@ -335,6 +342,20 @@ class _CharacterTexts:
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_comparison(self):
+        index = self.character.currentIndex()
+        if self.inventory is None or not 0 <= index < len(self.characters):
+            return
+        pool = self.selected_pool()
+        locale = pool.locale if pool and pool.locale in LOCALES else self.locale.currentData()
+        dialog = ComparisonDialog(self.characters[index], self.addon.currentText(),
+                                  self.snapshot, locale=locale, selected_pool=pool, parent=self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+            self.load_inventory()
 
     def open_revision(self):
         pool = self.selected_pool()

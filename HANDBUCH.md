@@ -14,6 +14,35 @@ AddOn-Manager bleibt verfügbar. Im Reiter **Allgemeine AddOn-Texte** bleiben
 alle Quelltextfunktionen und ungespeicherten Bearbeitungen erhalten;
 Quelltext-Tastenkürzel sind im persönlichen Reiter deaktiviert.
 
+## Standardtexte und persönliche RP-Texte vergleichen (C02, unveröffentlicht)
+
+Im Reiter **Persönliche RP-Texte** (oder im bisherigen AddOn-Manager-Dialog)
+den gewünschten Charakter und das AddOn auswählen. **Standardtexte vergleichen…**
+öffnet eine Gegenüberstellung für Deutsch, Englisch oder Französisch, filterbar
+nach Textbereich und Schlüssel/Text. Die Tabelle enthält bestätigte Standardpools
+der gewählten installierten AddOns und auswertbare persönliche Pools, auch wenn
+eine Seite fehlt. „–“ bedeutet keine bestätigte Standardquelle, „?“ unvollständig
+auswertbarer persönlicher Bestand. Eine fehlende SavedVariables-Datei bleibt
+schreibgeschützt.
+
+Links stehen die installierten Standardvarianten, rechts die persönlichen
+Varianten des gewählten Schlüssels und Kontexts. Eine oder mehrere Standardzeilen
+auswählen (Strg/Umschalt für Mehrfachauswahl), dann **Ausgewählte Standardvarianten
+ergänzen…**. Bereits exakt vorhandene Zeilen werden übersprungen; bestehende
+persönliche Texte werden nicht ersetzt. In der Änderungsvorschau Zielcharakter,
+Sprache, Kontext und Diff prüfen, alle WoW-Clients vollständig schließen und erst
+dann ausdrücklich mit Sicherung speichern. Geänderte oder nicht eindeutige
+Quellen und geänderte SavedVariables blockieren die Übernahme; **Neu einlesen**
+aktualisiert den Vergleich. Danach können die neuen Varianten mit dem bestehenden
+persönlichen Editor weiter angepasst werden.
+
+Standardquellen sind die konservativ erkannten installierten literalen Pools,
+nicht eventuell ungespeicherte Quelländerungen eines Editorprojekts. Generische
+AMBIENT_DEFAULT-Quellen werden als Zusammenfassung angezeigt. Rassen- und
+Erweiterungspools, dynamische Aliasse und der sprachunabhängige Altbestand werden
+nicht als effektiver Runtime-Rückfall aufgelöst. Die Quelldateien bleiben
+unverändert, es werden keine KI-Anfragen gestellt.
+
 ## Status und Diagnose (ab 2.6.2)
 
 Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche
