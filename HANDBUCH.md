@@ -1,5 +1,14 @@
 # Handbuch
 
+## Projekt unterstützen (unveröffentlichter Entwicklungsstand)
+
+Unter **Hilfe → Projekt unterstützen…** steht die freiwillige
+Amazon-Wunschliste des Entwicklers zur Verfügung. RPTextStudio öffnet
+die externe Webseite nur nach ausdrücklichem Klick im Standardbrowser.
+Es gibt keine Zahlungen innerhalb der App, keine Erinnerungen, keine
+Betragsvorgaben und keine Einschränkungen bei Nichtunterstützung.
+Auch Feedback und ein einfaches Dankeschön helfen dem Projekt.
+
 ## Feedback geben (unveröffentlichter Entwicklungsstand)
 
 Unter **Hilfe → Feedback geben…** lässt sich ein Bugreport, ein

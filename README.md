@@ -10,6 +10,14 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+### Projekt unterstützen
+
+RPTextStudio entsteht mit Freude am Rollenspiel und bleibt kostenlos.
+Wer mir freiwillig eine kleine Freude machen möchte, findet hier meine
+[Amazon-Wunschliste](https://www.amazon.de/hz/wishlist/ls/29KQ4RBSWTMXE).
+Auch Fehlerberichte, Verbesserungsvorschläge und ein einfaches Dankeschön
+sind willkommen. In der App gibt es dazu **Hilfe → Projekt unterstützen…**.
+
 ### Feedback und Verbesserungsvorschläge (unveröffentlicht)
 
 **Hilfe → Feedback geben…** bereitet Fehlerberichte, Funktionswünsche,

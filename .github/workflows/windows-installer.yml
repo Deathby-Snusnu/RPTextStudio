@@ -154,6 +154,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Feedback draft test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_feedback_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Feedback dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_project_support.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Project support dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_ai_provider_settings*.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Central AI settings and Windows credential tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_ai_translation.py -v
