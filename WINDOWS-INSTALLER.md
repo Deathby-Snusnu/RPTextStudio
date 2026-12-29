@@ -19,7 +19,7 @@ ist 3.11–3.13; eine vollständige Testmatrix ist nicht belegt.
 Im RPTextStudio-Verzeichnis `build_installer.bat` ausführen. Das Skript ruft
 erst `build_exe.bat` auf und beendet sich bei einem Fehler. Danach baut Inno
 Setup das Installationspaket unter `installer-dist`. Ein neuer Build heißt `RPTextStudio-Setup-<Version>.exe` (für den aktuellen
-Quellstand beispielsweise `RPTextStudio-Setup-2.6.1.exe`); die Version
+Quellstand beispielsweise `RPTextStudio-Setup-2.6.2.exe`); die Version
 stammt aus `app_build_info.py` und wird beim Build nach `build_version.issinc`
 übernommen. Vorhandene Build-Metadaten und Installer können noch zu einem
 älteren Build gehören. `build_setup.bat` baut ebenfalls zuerst die EXE und
@@ -80,7 +80,7 @@ automatisch eine Version.
 2. Unter [Actions → Windows installer build](https://github.com/Deathby-Snusnu/RPTextStudio/actions/workflows/windows-installer.yml)
    auf **Run workflow** klicken; Branch `main` wählen.
 3. `prepare_draft_release` aktivieren und bei `release_version` die exakte
-   numerische Quellversion ohne vorangestelltes `v` eintragen (aktuell `2.6.1`).
+   numerische Quellversion ohne vorangestelltes `v` eintragen (für die Release-Vorbereitung `2.6.2`).
    Ohne aktivierte Option entsteht nur das normale CI-Artefakt.
 4. Der Workflow baut und testet den Stand des ausgewählten Commits. Erst
    danach lädt der gesonderte Draft-Job das Artefakt aus demselben Lauf und
@@ -96,14 +96,21 @@ automatisch eine Version.
    im Programm prüfen und die oben dokumentierte Windows-Abnahme durchführen.
    Den [Praxistest der RPAddOns](https://github.com/Deathby-Snusnu/RPAddOns/blob/main/docs/GESAMTINTEGRATION.md#manuelle-abnahme-am-wow-client-noch-offen)
    sowie die [Abnahme der KI-Charakterwerkstatt](docs/ai-character-workshop.md#release-abnahme)
-   durchführen und deren Ergebnisse festhalten. Release-Notizen und alle drei
-   Assets kontrollieren. Erst nach dieser manuellen Freigabe den Entwurf
-   veröffentlichen; bis dahin bleibt die bisherige veröffentlichte Version
-   unverändert.
+   durchführen und deren Ergebnisse festhalten.
+7. Das überprüfte Paket mit dem vorhandenen lokalen privaten Schlüssel
+   signieren, wie in [UPDATE-SIGNING.md](UPDATE-SIGNING.md) beschrieben.
+   Die zwei Signaturdateien zusätzlich in denselben Entwurf hochladen.
+   Für 2.6.2 alle fünf Assets, Versions-/Commit-Zuordnung, die
+   [Release-Notizen](docs/releases/2.6.2-notes.md) und die
+   [Abnahmecheckliste](docs/releases/2.6.2-checklist.md) prüfen.
+   Erst nach der manuellen Freigabe den Entwurf veröffentlichen; bis dahin
+   bleibt die bisherige veröffentlichte Version unverändert.
 
 Der Hash bestätigt Integrität der heruntergeladenen Datei, ersetzt jedoch
 keine Codesignatur. Unter Windows lässt sich das heruntergeladene Setup
-beispielsweise mit `Get-FileHash .\RPTextStudio-Setup-2.6.1.exe -Algorithm SHA256`
+beispielsweise mit `Get-FileHash .\RPTextStudio-Setup-2.6.2.exe -Algorithm SHA256`
 prüfen und mit `SHA256SUMS.txt` vergleichen. Der Workflow verändert weder
-installierte AddOns noch lokale Charakterdaten und bietet keinen automatischen
-Editor-Updater.
+installierte AddOns noch lokale Charakterdaten. Er veröffentlicht niemals
+automatisch. Die ab 2.6.2 enthaltene App-Updatefunktion erfordert für den
+Installer-Start ein neueres, gültig signiertes Release und ausdrückliche
+Zustimmung; von 2.6.1 aus wird 2.6.2 noch manuell installiert.
