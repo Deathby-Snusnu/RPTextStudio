@@ -14,7 +14,8 @@ bleibt ein separater manueller Schritt. Siehe
 
 RPTextStudio entsteht mit Freude am Rollenspiel und bleibt kostenlos.
 Wer mir freiwillig eine kleine Freude machen möchte, findet hier meine
-[Amazon-Wunschliste](https://www.amazon.de/hz/wishlist/ls/29KQ4RBSWTMXE).
+[Amazon-Wunschliste](https://www.amazon.de/hz/wishlist/ls/29KQ4RBSWTMXE)
+und meinen [PayPal.Me-Link](https://www.paypal.me/RPTextStudio) ohne Betragsvorgabe.
 Auch Fehlerberichte, Verbesserungsvorschläge und ein einfaches Dankeschön
 sind willkommen. In der App gibt es dazu **Hilfe → Projekt unterstützen…**.
 

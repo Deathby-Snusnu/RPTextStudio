@@ -2,9 +2,9 @@
 
 ## Projekt unterstützen (unveröffentlichter Entwicklungsstand)
 
-Unter **Hilfe → Projekt unterstützen…** steht die freiwillige
-Amazon-Wunschliste des Entwicklers zur Verfügung. RPTextStudio öffnet
-die externe Webseite nur nach ausdrücklichem Klick im Standardbrowser.
+Unter **Hilfe → Projekt unterstützen…** stehen die freiwillige
+Amazon-Wunschliste und PayPal.Me (ohne festen Betrag) des Entwicklers zur
+Verfügung. RPTextStudio öffnet die jeweilige externe Webseite nur nach ausdrücklichem Klick im Standardbrowser.
 Es gibt keine Zahlungen innerhalb der App, keine Erinnerungen, keine
 Betragsvorgaben und keine Einschränkungen bei Nichtunterstützung.
 Auch Feedback und ein einfaches Dankeschön helfen dem Projekt.

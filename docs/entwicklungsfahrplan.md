@@ -114,7 +114,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch – gemergt, Windows-CI erfolgreich, Browser-Praxistest offen |
-| S12 | Menüpunkt „Projekt unterstützen“ | Mittel – Basis implementiert, Amazon-Wunschliste hinterlegt; weitere Links nach Freigabe |
+| S12 | Menüpunkt „Projekt unterstützen“ | Mittel – Basis implementiert, Amazon-Wunschliste und PayPal.Me hinterlegt; weitere Links nach Freigabe |
 | S13 | Zentraler Status- und Diagnosebereich | Hoch |
 
 #### Feedback
@@ -137,10 +137,10 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 ### Projekt unterstützen
 
 - [x] Dezenter freiwilliger Menüpunkt in Hilfe, optionaler Link im GitHub-README.
-- [x] Amazon-Wunschliste als erste Möglichkeit; zentrale Liste für freigegebene zusätzliche Dienste. Weitere Anbieter-URLs folgen auf Wunsch des Entwicklers.
+- [x] Amazon-Wunschliste und PayPal.Me ohne festen Betrag; zentrale Liste für freigegebene zusätzliche Dienste. Weitere Anbieter-URLs folgen auf Wunsch des Entwicklers.
 - [x] Keine bestimmten Beträge vorgeben, keine ungefragten Pop-ups, Werbung, Tracking durch RPTextStudio, Paywall oder exklusiven Funktionen.
 - [x] Fehlerberichte, Verbesserungsvorschläge und Dankeschön ebenfalls als wertvolle Unterstützung anerkennen.
-- [ ] Vor Merge/Release: Betreiber prüft die freigegebene Wunschliste in einem abgemeldeten Browser auf gewünschte Sichtbarkeit, Bestellbarkeit und persönliche Angaben/Lieferadresse. Kein Referenzparameter; weitere URLs nur nach ausdrücklicher Freigabe.
+- [ ] Vor Merge/Release: Betreiber prüft die freigegebene Wunschliste in einem abgemeldeten Browser auf gewünschte Sichtbarkeit, Bestellbarkeit und persönliche Angaben/Lieferadresse sowie die PayPal.Me-Zielseite auf gewünschte öffentliche Profilangaben. Kein Referenzparameter oder Betragsvorgabe; weitere URLs nur nach ausdrücklicher Freigabe.
 
 **Textvorschlag:** „RPTextStudio entsteht mit Freude am Rollenspiel. Wenn dir das Projekt gefällt und du mir eine kleine Freude machen möchtest, kannst du es freiwillig unterstützen. Natürlich bleibt RPTextStudio unabhängig davon kostenlos.“
 

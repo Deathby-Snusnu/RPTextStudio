@@ -15,10 +15,13 @@ if QApplication is not None:
 
 
 class SupportLinksTests(unittest.TestCase):
-    def test_amazon_link_is_canonical_and_unique(self):
+    def test_support_links_are_canonical_and_unique(self):
         links = [link for link in SUPPORT_LINKS if link.label == "Amazon-Wunschliste"]
         self.assertEqual(len(links), 1)
         self.assertEqual(links[0].url, "https://www.amazon.de/hz/wishlist/ls/29KQ4RBSWTMXE")
+        paypal = [link for link in SUPPORT_LINKS if link.label == "PayPal.Me"]
+        self.assertEqual(len(paypal), 1)
+        self.assertEqual(paypal[0].url, "https://www.paypal.me/RPTextStudio")
         self.assertEqual(len({link.label for link in SUPPORT_LINKS}), len(SUPPORT_LINKS))
         self.assertEqual(len({link.url for link in SUPPORT_LINKS}), len(SUPPORT_LINKS))
         for link in SUPPORT_LINKS:

@@ -27,4 +27,5 @@ class SupportLink:
 
 SUPPORT_LINKS = (
     SupportLink("Amazon-Wunschliste", "https://www.amazon.de/hz/wishlist/ls/29KQ4RBSWTMXE"),
+    SupportLink("PayPal.Me", "https://www.paypal.me/RPTextStudio"),
 )

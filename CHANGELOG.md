@@ -6,8 +6,8 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 ## Unveröffentlicht
 
 - S12: dezenter Menüpunkt „Hilfe → Projekt unterstützen…“ mit freiwilliger
-  Amazon-Wunschliste (kanonische URL ohne Referenzparameter). Weitere
-  freigegebene Links können zentral ergänzt werden. Externe Webseite nur
+  Amazon-Wunschliste (kanonische URL ohne Referenzparameter) und PayPal.Me
+  (ohne Betragsvorgabe). Weitere freigegebene Links können zentral ergänzt werden. Externe Webseite nur
   nach ausdrücklichem Klick im Standardbrowser; keine Werbung, Betragsvorgaben,
   Erinnerungen, Tracking durch die App oder Funktionsbeschränkung. Auch
   Feedback und Dankeschön sind willkommen.
