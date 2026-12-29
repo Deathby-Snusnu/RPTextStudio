@@ -1,8 +1,9 @@
 # RPTextStudio – Entwicklungsfahrplan und Ideensammlung
 
-**Stand:** 27. Dezember 2026  
+**Stand:** 29. Dezember 2026  
 **Ausgangsversion:** 2.6.1 (veröffentlicht)  
-**Planungsstatus:** Umsetzung begonnen; Zielversionen und übriger Release-Umfang bleiben vorläufig.
+**Planungsstatus:** S01–S13 gemergt; 2.6.2 in Release-Vorbereitung.  
+Praktische Abnahme und Signierung offen; C-/UX-/Kreativpakete bleiben zukünftige Planung.
 
 ## 1. Vision und Leitmotiv
 
@@ -33,7 +34,7 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 | Ziel | Schwerpunkt | Status |
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
-| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01/S02a/S02b gemergt; öffentlicher Prüfschlüssel hinterlegt, Release offen |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01–S13 gemergt, PR #95: alle sechs CI-Prüfungen erfolgreich; Signierung und Praxisabnahme offen |
 | 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
@@ -47,7 +48,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S01 | RPTextStudio-eigene Updateprüfung (zusätzlich zu AddOn-Updates) | Hoch – PR #82 gemergt, CI bestanden; praktische Windows-Abnahme offen |
-| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-CI/Abnahme offen) |
+| S02 | Geprüften Windows-Installer herunterladen und kontrolliert starten | Hoch – S02a/S02b gemergt, Prüfschlüssel hinterlegt (Windows-PR-CI erfolgreich, Praxisabnahme offen) |
 | S03 | Aktuelles OpenAI-Standardmodell, dynamische Modellauswahl und Erkennung nicht verfügbarer Modelle | Hoch – S03a Modellliste gemergt (PR #86); Standardmodell-Entscheidung/Abnahme offen |
 | S04 | Konkrete, sichere API-Fehlermeldungen statt pauschaler HTTP-Fehler | Hoch – PR #87 gemergt, Windows-PR-CI bestanden; Live-Abnahme offen |
 
@@ -115,7 +116,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | --- | --- | --- |
 | S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch – gemergt, Windows-CI erfolgreich, Browser-Praxistest offen |
 | S12 | Menüpunkt „Projekt unterstützen“ | Mittel – gemergt, Windows-CI erfolgreich; Amazon-Wunschliste und PayPal.Me hinterlegt; weitere Links nach Freigabe |
-| S13 | Zentraler Status- und Diagnosebereich | Hoch – implementiert, Windows-CI/Praxistest offen |
+| S13 | Zentraler Status- und Diagnosebereich | Hoch – PR #95 gemergt, alle sechs PR-CI-Prüfungen erfolgreich; Praxistest offen |
 
 #### Feedback
 
@@ -262,10 +263,13 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 
 ## 10. Offene Entscheidungen
 
-- Konkreter Umfang von 2.6.2 gegenüber möglichen weiteren 2.6.x-Releases.
+- 2.6.2 bündelt S01–S13. Die Abnahme (einschließlich tatsächlicher Signierung) steht in der [Release-Checkliste](releases/2.6.2-checklist.md).
+- Modell-Standardvorgabe: bestehende Vorgaben und lokale Einstellungen bleiben in 2.6.2 unverändert; eine andere Standardvorgabe wird nur nach gesonderter Nutzerentscheidung übernommen.
 - Welche UX-Prototypen zuerst getestet werden und ob Qt Quick/QML einen Mehrwert bietet.
-- Gewünschter Unterstützungsanbieter und tatsächliche URLs, einschließlich optionaler Amazon-Wunschliste.
+- Freigegebene Unterstützungslinks: Amazon-Wunschliste und PayPal.Me; weitere Anbieter nur nach ausdrücklicher Freigabe.
 - Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Öffentlicher Produktions-Prüfschlüssel hinterlegt; praktische S02b-Abnahme, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
 **S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt, signierter Download und kontrollierter Installer-Start noch unveröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
+
+**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und Abnahmecheckliste für 2.6.2 sind vorbereitet. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil dieses Releases.

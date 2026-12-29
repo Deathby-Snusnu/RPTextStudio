@@ -2,13 +2,31 @@
 
 ## Windows-Installer und Release-Entwurf
 
-Der aktuelle Quellstand ist 2.6.1; die veröffentlichten Downloads stehen unter
+Der aktuelle Quellstand ist 2.6.2 (Release-Vorbereitung). Bis zur manuellen
+Freigabe bleibt 2.6.1 der veröffentlichte stabile Stand. Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
 und Prüfsumme. Maintainer können über den manuellen Workflow einen
 unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlichung
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
+
+## RPTextStudio 2.6.2: Stabilität und Bedienkomfort
+
+- App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
+  Installer-Download für spätere neuere Releases.
+- Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler
+  erhalten und Modellzugriff getrennt von Generierung testen.
+- KI-Sammlungen lokal sichern, nach Unterbrechungen wiederherstellen und
+  fehlende Anfragen nach erneuter Freigabe fortsetzen; geänderte
+  SavedVariables sicher abgleichen.
+- Bis zu 256 wiederverwendbare Bezugspersonen pro Charakter speichern;
+  weiterhin höchstens vier aktive Bezugspersonen pro KI-Anfrage.
+- Feedback, freiwillige Projektunterstützung und bereinigte Diagnose.
+
+[Release-Notizen](docs/releases/2.6.2-notes.md) ·
+[Abnahmecheckliste](docs/releases/2.6.2-checklist.md) ·
+[Entwicklungsfahrplan](docs/entwicklungsfahrplan.md)
 
 ### Status und Diagnose
 
@@ -27,7 +45,7 @@ und meinen [PayPal.Me-Link](https://www.paypal.me/RPTextStudio) ohne Betragsvorg
 Auch Fehlerberichte, Verbesserungsvorschläge und ein einfaches Dankeschön
 sind willkommen. In der App gibt es dazu **Hilfe → Projekt unterstützen…**.
 
-### Feedback und Verbesserungsvorschläge (unveröffentlicht)
+### Feedback und Verbesserungsvorschläge (ab 2.6.2)
 
 **Hilfe → Feedback geben…** bereitet Fehlerberichte, Funktionswünsche,
 Bedienungsfeedback und allgemeines Feedback als GitHub-Issue-Entwurf vor.
@@ -35,16 +53,17 @@ Optionale technische Basisdaten, Vorschau, ausdrückliche Browserfreigabe,
 Kopieren/Markdown-Export und vier Issue-Vorlagen. Kein GitHub-API-Key und
 keine automatische Veröffentlichung; Nutzer prüfen und veröffentlichen
 selbst im Browser. Private Daten werden nicht automatisch gesammelt.
-Siehe [Handbuch](HANDBUCH.md#feedback-geben-unveröffentlichter-entwicklungsstand).
+Siehe [Handbuch](HANDBUCH.md#feedback-geben-ab-262).
 
-### App-Updateprüfung (unveröffentlicht)
+### App-Updateprüfung (ab 2.6.2)
 
 **Hilfe → Nach Updates suchen…** zeigt den letzten stabilen Release,
 Versionshinweise und die Installergröße. Die optionale Startprüfung meldet
 ein verfügbares App-Update in der Statusleiste. Die GitHub-Release-Seite
 öffnet sich nur auf Klick. Der signierte Download und der interaktive
 Installer-Start sind angebunden. Ein vom Release unabhängiger öffentlicher
-Prüfschlüssel ist im Quellcode hinterlegt; ein signierter Release steht noch aus.
+Prüfschlüssel ist im Quellcode hinterlegt. 2.6.2 ist der erste vorgesehene
+signierte Release und muss von 2.6.1 aus noch manuell installiert werden.
 Keine automatische Schließung anderer Programme oder ungefragte Installation. Siehe
 [Handbuch](HANDBUCH.md) und [Update-Signatur für Maintainer](UPDATE-SIGNING.md).
 
@@ -301,7 +320,7 @@ Die AddOns `MagierRP` und `KriegerRP` führen ihre aktuelle Version in der jewei
 
 Im **Development-Kanal** ist eine neue TOC-Version nach Merge in den GitHub-Hauptbranch sichtbar. Im **Stable-Kanal** muss zusätzlich ein Release mit numerischem Tag (z. B. `v0.1.3`) und passender TOC-Version veröffentlicht sein. Ein Merge erzeugt keinen GitHub-Release. Installation und Updates erfolgen weiterhin ausschließlich mit Vorschau und Sicherung.
 
-## RP Text Studio 1.0.0 (Quellstand, unveröffentlicht)
+## RP Text Studio – Grundlagen und Projektstruktur
 
 ![RP Text Studio – Texte gestalten. Welten erzählen.](assets/rp_text_studio_logo.svg)
 
@@ -391,9 +410,9 @@ Die Umgebung nur erstellen, wenn noch keine passende `.venv` existiert.
 Bei bereits installierten Abhängigkeiten kann der letzte Befehl den Editor
 ohne den pip-Schritt des Starters öffnen. Es wird keine Aktivierung der
 Umgebung und keine Änderung der PowerShell-Ausführungsrichtlinie benötigt.
-Die Versionskonstante in [app_build_info.py](app_build_info.py) deklariert
-`1.0.0`; Fenstertitel und Info-Dialog verwenden diese gemeinsame
-unveröffentlichte Quellversion. Dies ist keine Aussage über einen Release.
+Die Versionskonstante in [app_build_info.py](app_build_info.py) ist die
+maßgebliche Quellversion; Fenstertitel und Info-Dialog verwenden sie gemeinsam.
+Eine deklarierte Quellversion ist keine Aussage über eine Veröffentlichung.
 Die dokumentierte Historie steht im [Changelog](CHANGELOG.md).
 
 ## Einstieg

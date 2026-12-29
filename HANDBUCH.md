@@ -1,6 +1,6 @@
 # Handbuch
 
-## Status und Diagnose (unveröffentlichter Entwicklungsstand)
+## Status und Diagnose (ab 2.6.2)
 
 Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche
 WoW-Installationspfade geprüft (keine erweiterte Laufwerkssuche).
@@ -25,7 +25,7 @@ Modellkennungen, Rohfehlermeldungen, Zugangsdaten und RP-Texte fehlen bewusst.
 Vor dem Einfügen in öffentliche GitHub-Issues prüfen; keine automatische
 Übermittlung.
 
-## Projekt unterstützen (unveröffentlichter Entwicklungsstand)
+## Projekt unterstützen (ab 2.6.2)
 
 Unter **Hilfe → Projekt unterstützen…** stehen die freiwillige
 Amazon-Wunschliste und PayPal.Me (ohne festen Betrag) des Entwicklers zur
@@ -34,7 +34,7 @@ Es gibt keine Zahlungen innerhalb der App, keine Erinnerungen, keine
 Betragsvorgaben und keine Einschränkungen bei Nichtunterstützung.
 Auch Feedback und ein einfaches Dankeschön helfen dem Projekt.
 
-## Feedback geben (unveröffentlichter Entwicklungsstand)
+## Feedback geben (ab 2.6.2)
 
 Unter **Hilfe → Feedback geben…** lässt sich ein Bugreport, ein
 Funktionswunsch, UX/UI-Feedback oder allgemeines Feedback vorbereiten.
@@ -61,7 +61,7 @@ Funktionswunsch, UX/UI-Feedback oder allgemeines Feedback vorbereiten.
 6. **Bestehende Issues ansehen** erlaubt die Suche nach bereits gemeldeten
    Anliegen. Der Feedback-Dialog speichert nichts automatisch.
 
-## App-Updates (unveröffentlichter Entwicklungsstand)
+## App-Updates (ab 2.6.2)
 
 Unter **Hilfe → Nach Updates suchen…** zeigt RPTextStudio die eigene
 installierte Version, den letzten veröffentlichten stabilen GitHub-Release,
@@ -94,9 +94,10 @@ Windows-Installers. Dies ist unabhängig von den AddOn-Updates.
   erzwungenen Windows-Neustart aus. Bei Startfehler kehrt RPTextStudio zurück.
 - Ohne gültigen eingebetteten öffentlichen Prüfschlüssel bleibt der Download
   gesperrt. Im Quellcode ist der Produktions-Prüfschlüssel bereits hinterlegt.
-  Die Release-Seite lässt
-  sich jederzeit im Browser öffnen. Die erste App-Version mit eingebettetem
-  Schlüssel muss noch manuell installiert werden.
+  Die Release-Seite lässt sich jederzeit im Browser öffnen. Das Upgrade von
+  2.6.1 auf die erste App-Version mit eingebettetem Schlüssel (2.6.2) erfolgt
+  noch manuell. Spätere neuere, korrekt signierte Releases können aus 2.6.2
+  heraus geprüft und heruntergeladen werden.
 
 Der Updateweg überträgt keine Charakterprofile, WoW-Dateien, Projekttexte oder
 KI-Daten. Das bestehende Setup aktualisiert ausschließlich die App-Dateien;

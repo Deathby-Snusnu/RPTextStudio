@@ -3,7 +3,12 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## Unveröffentlicht
+## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (Release-Vorbereitung)
+
+S01–S13 sind im Hauptbranch integriert. Die Freigabe des signierten
+Windows-Installers und die praktische Abnahme stehen noch aus; dies ist
+kein Veröffentlichungsdatum. Siehe [Release-Notizen](docs/releases/2.6.2-notes.md)
+und [Abnahmecheckliste](docs/releases/2.6.2-checklist.md).
 
 - S13: „Hilfe → Status und Diagnose…“ mit lokaler WoW-Erkennung,
   Prozessstatus, Interface-Vorgabe, Katalog-AddOn-Versionen und lokaler
@@ -99,7 +104,7 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   Interaktives Setup ohne erzwungenes Schließen anderer Apps, AppMutex,
   bereinigte Umgebung und Rückkehr zum Editor bei Startfehler. Download
   und Start sind ohne gültigen Produktions-Prüfschlüssel grundsätzlich gesperrt;
-  native Windows-Prüfungen und praktische Upgrade-Abnahme offen.
+  native Windows-CI erfolgreich; praktische Upgrade-Abnahme offen.
 
 - S02a: unabhängig Ed25519-signierte Update-Manifeste, lokale verschlüsselte
   Schlüsselerzeugung und Offline-Signierung geprüfter CI-Pakete. Feste
@@ -117,7 +122,7 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
   bleibt Voraussetzung für die nächste Updater-Stufe. Fachliche und
   Qt-Regressionstests ergänzt; keine Änderung an Release-Version oder WoW-Daten.
 
-## 2.6.1 – Zentrale KI-Einstellungen (Release-Vorbereitung)
+## 2.6.1 – 2026-12-26 – Zentrale KI-Einstellungen
 
 - Einmalige, charakter- und AddOn-unabhängige API-Key-Verwaltung in allen fünf
   KI-Einstiegen. Explizite Wahl zwischen nur Sitzung und dauerhaftem Speichern
