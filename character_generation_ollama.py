@@ -8,6 +8,7 @@ from typing import Callable
 import urllib.request
 
 from character_generation import GenerationError, Request, unique_pairs
+from character_relationship_suggestion import RelationshipRequest
 from character_revision import RevisionRequest
 from character_generation_openai import MAX_RESPONSE_BYTES, _fetch_with_deadline, request_contract
 
@@ -39,7 +40,7 @@ class OllamaProvider:
     def endpoint(self):
         return f"http://127.0.0.1:{self.port}/api/chat"
 
-    def payload(self, request: Request | RevisionRequest):
+    def payload(self, request: Request | RevisionRequest | RelationshipRequest):
         instructions, _, schema, tokens = request_contract(request)
         return {
             "model": self.model.strip(),
@@ -52,7 +53,7 @@ class OllamaProvider:
             "options": {"temperature": 0.3, "num_predict": tokens},
         }
 
-    def __call__(self, request: Request | RevisionRequest) -> str:
+    def __call__(self, request: Request | RevisionRequest | RelationshipRequest) -> str:
         req = urllib.request.Request(
             self.endpoint, data=json.dumps(self.payload(request), ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST",

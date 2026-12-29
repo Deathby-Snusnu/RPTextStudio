@@ -140,6 +140,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character relationships test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_contacts.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character contact book test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_relationship_suggestion.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Relationship suggestion backend test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_relationship_suggestion_dialog.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Relationship suggestion dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_relationships_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character relationships dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_generation_ollama.py -v

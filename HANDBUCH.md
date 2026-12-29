@@ -432,6 +432,25 @@ unverändert und unabhängig davon nutzbar.
    der Kontext zum Verständnis vorhandener Aussagen, nicht zum Erfinden
    neuer Begegnungen oder Fakten. Inhaltliche Prüfung bleibt erforderlich.
 
+**KI-Beziehungsvorschlag (optional):** Im Reiter „Kontakt anlegen / bearbeiten“
+nach dem Laden eines Profils auf **KI-Beziehungsvorschlag…** klicken. Beide
+RP-Namen werden angezeigt. Sprache (Deutsch/Englisch/Französisch) und Anbieter
+auswählen, gewünschte Felder beider Profile einzeln anhaken und bei Bedarf den
+bisherigen Beziehungstext als Vorgabe freigeben. Die Feldauswahl ist unabhängig
+von der späteren Freigabe für RP-Textanfragen. Bei Bearbeitung eines gespeicherten
+Kontakts stehen nur dessen kopierte Felder zur Verfügung; weitere Felder
+lassen sich durch ausdrückliches Aktualisieren aus dem Profil verfügbar machen.
+
+Mit **Anfrage prüfen & erzeugen…** den vollständigen Inhalt und das Ziel prüfen
+und erst dann senden. OpenAI kann Kosten verursachen; für Ollama gelten die
+bisherigen lokalen Betriebsanforderungen. Der maximal 600 Zeichen lange
+Vorschlag ist bearbeitbar. Bitte prüfen, ob er zur Lore passt, insbesondere
+wenn das Profil eine Beziehung nicht eindeutig belegt. **In Beziehungseditor
+übernehmen** ersetzt lediglich den Text im offenen Editor; Schließen verwirft
+den Vorschlag. Erst wie gewohnt lokal vormerken und **Auswahl übernehmen**,
+um ihn dauerhaft zu speichern. Keine automatische Auswahl oder Speicherung,
+keine Änderung der Profile oder Spieldateien.
+
 Der Bestand wird separat und unverschlüsselt im lokalen App-Einstellungsordner
 `character_relationships` gespeichert, eindeutig je WoW-Installation,
 Account, Realm und Hauptcharakter, gemeinsam für alle AddOns. Es werden nur

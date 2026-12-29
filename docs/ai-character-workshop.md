@@ -235,6 +235,21 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   IDs und nicht aktivierte Kontakte niemals. Lokaler Bestand unverschlüsselt
   im App-Einstellungsordner (character_relationships). Keine automatische
   Änderung der Charakterprofile, SavedVariables oder KI-Arbeitsstände.
+- [x] S10: optionaler Beziehungsvorschlag im Kontakteditor, gerichteter
+  Kontext aus Hauptprofil und Kontaktprofil; Auswahl der Modellfelder für
+  diese Anfrage unabhängig von gespeicherten Freigaben, beide RP-Namen
+  sichtbar, bisheriger Text nur optional. DE/EN/FR; gemeinsame
+  OpenAI-/Ollama-Konfiguration, Vorschau, Zustimmung, ein Request mit Abbruch
+  und strikter JSON-/Längenprüfung (600 Zeichen, 48 KiB Eingabekontext).
+  Fehlende Beziehung nur als mögliche Dynamik vorschlagen, keine erfundenen
+  biografischen Tatsachen. Semantische Qualität muss der Nutzer prüfen.
+  Bearbeitbarer Entwurf, ausdrückliche Übernahme in den Beziehungseditor,
+  weiterhin normales Vormerken und „Auswahl übernehmen“ erforderlich.
+  Keine Änderung der Profile, SavedVariables, gespeicherten Freigaben oder
+  aktiven Auswahl durch die KI-Anfrage. Bei gespeicherten Kontakten sind nur
+  die vorhandenen Kopiefelder verfügbar, bis das Profil ausdrücklich
+  aktualisiert wird.
+
 
 ## Phase 4c: Anbieterwahl (implementiert)
 
