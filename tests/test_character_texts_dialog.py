@@ -10,7 +10,8 @@ except ImportError:
     QApplication = None
 
 if QApplication is not None:
-    from character_texts_dialog import CharacterTextsDialog
+    from character_texts_dialog import CharacterTextsDialog, CharacterTextsPanel
+    from character_workspace_page import CharacterWorkspacePage
 
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
@@ -136,6 +137,81 @@ class CharacterDialogTests(unittest.TestCase):
             finally:
                 dlg.close()
                 app.processEvents()
+
+    def _client(self, root, account, realm, name, text):
+        folder = root / "WTF" / "Account" / account / realm / name / "SavedVariables"
+        folder.mkdir(parents=True)
+        (root / "Interface" / "AddOns").mkdir(parents=True, exist_ok=True)
+        (root / "Wow.exe").touch()
+        path = folder / "RPChatMod.lua"
+        path.write_text(
+            'RPChatMod_CharacterDB = { personalTextsByLocale = { deDE = { TEST = { "'
+            + text + '" } } } }', encoding="utf-8")
+        return path
+
+    def test_workspace_switch_and_character_preview_do_not_write(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second = root / "WoWOne", root / "WoWTwo"
+            paths = [self._client(first, "AccountA", "Realm1", "Test", "Erste"),
+                     self._client(first, "AccountB", "Realm2", "Test", "*Zweite*"),
+                     self._client(second, "AccountA", "Realm1", "Test", "Dritte")]
+            snapshots = {path: path.read_bytes() for path in paths}
+            page = CharacterWorkspacePage()
+            try:
+                self.assertIsNone(page.panel)
+                self.assertTrue(page.open_client(first))
+                panel = page.panel
+                self.assertIsInstance(panel, CharacterTextsPanel)
+                self.assertEqual(panel.character.count(), 2)
+                panel.table.selectRow(0)
+                self.assertIn("Test sagt: Erste", panel.character_preview.text())
+                panel.character.setCurrentIndex(1)
+                panel.table.selectRow(0)
+                self.assertIn("Test Zweite", panel.character_preview.text())
+                page.refresh()
+                self.assertEqual(panel.character.currentIndex(), 1)
+                self.assertTrue(page.open_client(first))
+                self.assertIs(page.panel, panel)
+                self.assertTrue(page.open_client(second))
+                self.assertIsNot(page.panel, panel)
+                self.assertEqual(page.panel.character.count(), 1)
+                page.panel.table.selectRow(0)
+                self.assertEqual(page.panel.preview.toPlainText(), "Dritte")
+                self.assertIn("Test sagt: Dritte", page.panel.character_preview.text())
+                with patch("character_workspace_page.QMessageBox.warning"):
+                    self.assertFalse(page.open_client(root / "missing"))
+                self.assertEqual(page.panel.client_root, second)
+                self.assertEqual(snapshots, {path: path.read_bytes() for path in paths})
+            finally:
+                page.close()
+                app.processEvents()
+
+    def test_main_window_keeps_dirty_source_separate_and_disables_shortcuts(self):
+        app = QApplication.instance() or QApplication([])
+        from main import Studio
+        with patch("app_update_dialog.startup_check_supported", return_value=False):
+            studio = Studio()
+        try:
+            self.assertEqual(studio.workspaces.count(), 2)
+            studio.changes = {Path("example.lua"): {("TEST",): ["not saved"]}}
+            studio.links_dirty = True
+            studio.update_status()
+            studio.open_personal_texts()
+            self.assertIs(studio.workspaces.currentWidget(), studio.personal_workspace)
+            self.assertTrue(all(not action.isEnabled() for action in studio.source_actions))
+            self.assertIn("Quelltexte:", studio.dirty_status.text())
+            self.assertTrue(studio.isWindowModified())
+            studio.workspaces.setCurrentIndex(0)
+            self.assertTrue(all(action.isEnabled() for action in studio.source_actions))
+            self.assertEqual(studio.changes[Path("example.lua")][("TEST",)], ["not saved"])
+            self.assertTrue(studio.links_dirty)
+        finally:
+            studio.changes = {}
+            studio.links_dirty = False
+            studio.close()
+            app.processEvents()
 
 
 if __name__ == "__main__":

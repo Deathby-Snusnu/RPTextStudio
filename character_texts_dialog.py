@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
     QFileDialog, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from character_texts import (
@@ -31,16 +31,14 @@ from character_text_transfer import (
 )
 
 
-class CharacterTextsDialog(QDialog):
-    def __init__(self, client_root: Path, parent=None):
-        super().__init__(parent)
+class _CharacterTexts:
+    """Shared UI and reviewed write paths for the dialog and main-window page."""
+    def setup_character_texts(self, client_root: Path):
         self.client_root = Path(client_root)
         self.characters = ()
         self.inventory = None
         self.snapshot = None
         self.visible_pools = []
-        self.setWindowTitle("Persönliche RP-Texte · Charaktere")
-        self.resize(930, 650)
         layout = QVBoxLayout(self)
         intro = QLabel("Persönliche RP-Texte für den ausgewählten Charakter. "
                        "Vor dem Speichern alle WoW-Clients vollständig beenden. "
@@ -112,6 +110,11 @@ class CharacterTextsDialog(QDialog):
         self.preview.setReadOnly(True)
         self.preview.setPlaceholderText("Textpool auswählen")
         layout.addWidget(self.preview, 2)
+        self.character_preview = QLabel()
+        self.character_preview.setTextFormat(Qt.PlainText)
+        self.character_preview.setWordWrap(True)
+        self.character_preview.setToolTip("Vereinfachte Vorschau der ersten Variante; Platzhalter bleiben erhalten. Keine Simulation der AddOn-Laufzeit.")
+        layout.addWidget(self.character_preview)
         actions = QHBoxLayout()
         self.add_button = QPushButton("Textpool anlegen…")
         self.edit_button = QPushButton("Textpool bearbeiten…")
@@ -143,9 +146,6 @@ class CharacterTextsDialog(QDialog):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        buttons = QDialogButtonBox(QDialogButtonBox.Close)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
         self.character.currentIndexChanged.connect(self.load_inventory)
         self.addon.currentIndexChanged.connect(self.load_inventory)
         self.locale.currentIndexChanged.connect(self.refresh_table)
@@ -263,6 +263,7 @@ class CharacterTextsDialog(QDialog):
 
     def refresh_table(self, *_):
         self.preview.clear()
+        self.character_preview.clear()
         self.table.clearSelection()
         self.table.setRowCount(0)
         self.visible_pools = []
@@ -318,6 +319,14 @@ class CharacterTextsDialog(QDialog):
         self.delete_button.setEnabled(editable)
         self.revision_button.setEnabled(editable)
         self.preview.setPlainText("\n".join(pool.entries) if pool else "")
+        self.character_preview.clear()
+        index = self.character.currentIndex()
+        if pool and pool.entries and 0 <= index < len(self.characters):
+            name = self.characters[index].name
+            text = pool.entries[0]
+            sample = (f"{name} {text[1:-1]}" if text.startswith("*") and text.endswith("*")
+                      else f"{name} sagt: {text}")
+            self.character_preview.setText("Vorschau (erste Variante): " + sample)
 
     def create_pool(self):
         self.open_editor(None)
@@ -532,3 +541,23 @@ class CharacterTextsDialog(QDialog):
         self.load_inventory()
         QMessageBox.information(self, "Persönliche RP-Texte",
                                 f"Sammlung gespeichert. Neue Sicherung: {backup}")
+
+
+
+class CharacterTextsPanel(QWidget, _CharacterTexts):
+    """Character workspace embedded in the main window (no modal close button)."""
+    def __init__(self, client_root: Path, parent=None):
+        super().__init__(parent)
+        self.setup_character_texts(client_root)
+
+
+class CharacterTextsDialog(QDialog, _CharacterTexts):
+    """Existing modal entry point from the AddOn manager."""
+    def __init__(self, client_root: Path, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Persönliche RP-Texte · Charaktere")
+        self.resize(930, 650)
+        self.setup_character_texts(client_root)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.reject)
+        self.layout().addWidget(buttons)

@@ -1,5 +1,19 @@
 # Handbuch
 
+## Persönliche RP-Texte im Hauptfenster (C01a, unveröffentlicht)
+
+Im Reiter **Persönliche RP-Texte** oder über **AddOns → Persönliche RP-Texte**
+steht die bisherige Charakterverwaltung direkt zur Verfügung. Beim ersten
+Aufruf eine WoW-Installation auswählen; die gespeicherten Installationen werden
+im vorhandenen Erkennungsdialog angeboten. Danach Account, Realm, Charakter,
+AddOn, Sprache und Textpool auswählen. Die Vorschau zeigt die erste Variante
+mit dem tatsächlichen Charakternamen; Platzhalter werden nicht simuliert.
+Änderungen an persönlichen Texten verwenden weiterhin die separate
+Vorschau/Freigabe, Prozessprüfung und Sicherung. Der bisherige Dialog im
+AddOn-Manager bleibt verfügbar. Im Reiter **Allgemeine AddOn-Texte** bleiben
+alle Quelltextfunktionen und ungespeicherten Bearbeitungen erhalten;
+Quelltext-Tastenkürzel sind im persönlichen Reiter deaktiviert.
+
 ## Status und Diagnose (ab 2.6.2)
 
 Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche

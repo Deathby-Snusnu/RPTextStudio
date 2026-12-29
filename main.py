@@ -40,7 +40,7 @@ try:
     from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
         QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,
         QFileDialog,QMessageBox,QLabel,QLineEdit,QSplitter,QComboBox,QGroupBox,
-        QFormLayout,QStatusBar,QDialog,QDialogButtonBox,QCheckBox,QTextBrowser,QSpinBox, QToolBar)
+        QFormLayout,QStatusBar,QDialog,QDialogButtonBox,QCheckBox,QTextBrowser,QSpinBox, QToolBar,QTabWidget)
 except ImportError as exc:
     print('RPTextStudio dependencies are required. Install with: pip install -r requirements.txt')
     raise SystemExit(1) from exc
@@ -80,7 +80,13 @@ class Studio(QMainWindow):
         self.app_updates = AppUpdateController(self, self.app_update_action)
 
     def setup(self):
-        center=QWidget();self.setCentralWidget(center)
+        from character_workspace_page import CharacterWorkspacePage
+        self.workspaces = QTabWidget(self)
+        self.setCentralWidget(self.workspaces)
+        center = QWidget()
+        self.workspaces.addTab(center, 'Allgemeine AddOn-Texte')
+        self.personal_workspace = CharacterWorkspacePage(self.workspaces)
+        self.workspaces.addTab(self.personal_workspace, 'Persönliche RP-Texte')
         main=QVBoxLayout(center)
         filters=QHBoxLayout()
         self.addonfilter=QComboBox();self.addonfilter.addItem('Alle AddOns');self.addonfilter.setToolTip('Nur Textpools dieses AddOns anzeigen.')
@@ -165,6 +171,18 @@ class Studio(QMainWindow):
         self.list.currentRowChanged.connect(lambda _row:self.update_status())
         for editor in self.compare_editors.values():
             editor.textChanged.connect(self.update_status)
+        self.workspaces.currentChanged.connect(self.workspace_changed)
+        self.workspace_changed(self.workspaces.currentIndex())
+
+    def open_personal_texts(self):
+        self.workspaces.setCurrentWidget(self.personal_workspace)
+
+    def workspace_changed(self, _index):
+        personal = self.workspaces.currentWidget() is self.personal_workspace
+        for action in self.source_actions:
+            action.setEnabled(not personal)
+        if personal:
+            self.personal_workspace.refresh()
         self.update_status()
 
     def setup_menus_and_toolbar(self):
@@ -209,6 +227,7 @@ class Studio(QMainWindow):
         add(project_menu,'AddOn-Installer / Updates…',self.open_addon_manager)
 
         addons_menu=self.menuBar().addMenu('AddOns')
+        add(addons_menu,'Persönliche RP-Texte',self.open_personal_texts)
         add(addons_menu,'Anwender: Installierte AddOns prüfen…',self.open_user_addon_manager)
         add(addons_menu,'Entwickler: Lokale AddOns installieren…',self.open_addon_manager)
 
@@ -237,8 +256,19 @@ class Studio(QMainWindow):
         toolbar.setObjectName('standardToolbar')
         toolbar.setMovable(False)
         self.addToolBar(toolbar)
-        for label in ('Projekt öffnen…','Änderungen speichern','Text hinzufügen','Projekt prüfen','Mit OpenAI übersetzen…'):
+        for label in ('Projekt öffnen…','Änderungen speichern','Text hinzufügen','Projekt prüfen','Mit OpenAI übersetzen…','Persönliche RP-Texte'):
             toolbar.addAction(actions[label])
+        # Prevent source-editor shortcuts/actions from operating on the hidden
+        # source editor when users are in the separate SavedVariables workspace.
+        global_actions = {
+            'Beenden', 'WoW-Installation suchen…', 'Persönliche RP-Texte',
+            'Anwender: Installierte AddOns prüfen…', 'KI-Einstellungen…',
+            'Statusleiste ein-/ausblenden', 'Bedienungsanleitung',
+            'Nach Updates suchen…', 'Status und Diagnose…', 'Feedback geben…',
+            'Projekt unterstützen…', 'Über RP Text Studio',
+        }
+        self.source_actions = [action for label, action in actions.items()
+                               if label not in global_actions]
 
     def open_app_updates(self):
         self.app_updates.open_dialog()
@@ -303,7 +333,11 @@ class Studio(QMainWindow):
         """Persistent state indicators, independent of transient status messages."""
         if not hasattr(self,'project_status'):
             return
-        self.project_status.setText(self.root.name if self.root else 'Kein Projekt')
+        personal = self.workspaces.currentWidget() is self.personal_workspace
+        self.project_status.setText('Persönliche RP-Texte' if personal else
+                                    (self.root.name if self.root else 'Kein Projekt'))
+        self.language_status.setVisible(not personal)
+        self.selection_status.setVisible(not personal)
         self.language_status.setText(self.language.currentText())
         self.selection_status.setText(
             f'{len(self.active_entries)} Texte · {self.current_row+1 if self.current_row>=0 else 0} gewählt'
@@ -312,6 +346,8 @@ class Studio(QMainWindow):
         self.dirty_status.setText(
             f'{pending} Pool(s) geändert' + (' · Links' if self.links_dirty else '')
             if pending or self.links_dirty else 'Gespeichert')
+        if personal:
+            self.dirty_status.setText('Quelltexte: ' + self.dirty_status.text())
         self.setWindowModified(bool(pending or self.links_dirty))
         self.setWindowTitle(window_title() + (' *' if pending or self.links_dirty else ''))
 
