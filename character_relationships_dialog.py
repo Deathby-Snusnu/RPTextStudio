@@ -54,7 +54,7 @@ class RelationshipDialog(QDialog):
         self.candidates = {}
         self.book_error = ""
         try:
-            self.snapshot = load_book(character, profile_directory)
+            self.snapshot = load_book(character, profile_directory, subject_name=self.subject_name)
             self.records = list(self.snapshot.book.contacts)
             self.last_active = self.snapshot.book.last_active
         except (OSError, ValueError):
@@ -318,7 +318,7 @@ class RelationshipDialog(QDialog):
         record = replace(old, related=choice, local_ref=self.loaded_ref) if old else new_contact(choice, self.loaded_ref)
         # Existing records were validated when loaded/staged; avoid scanning
         # all of their (possibly long) RP text on every editor keystroke.
-        validate_contacts((record,), self.scope)
+        validate_contacts((record,), self.scope, subject_name=self.subject_name)
         others = [r for r in self.records if old is None or r.id != old.id]
         if len(others) >= MAX_CONTACTS:
             raise ValueError(f"Maximal {MAX_CONTACTS} gespeicherte Bezugspersonen pro Charakter.")
@@ -591,12 +591,16 @@ class RelationshipDialog(QDialog):
                 # Any previously active snapshot must match a deliberately
                 # saved contact; never silently replace it with newer values.
                 ids = []
+                active_records = []
                 for item in self.items:
                     record = next((r for r in self.records if r.related == item), None)
                     if record is None:
                         raise ValueError(f"{item.name}: Aktive Kopie nicht im gespeicherten Bestand. "
                                          "Bitte aus der aktiven Auswahl entfernen und erneut auswählen.")
                     ids.append(record.id)
+                    active_records.append(record)
+                if not self._allow_snapshots(active_records):
+                    return
                 if not ids and not self.active_changed:
                     # Merely editing the address book must not erase the last
                     # reusable selection or activate it for the present run.
@@ -608,7 +612,8 @@ class RelationshipDialog(QDialog):
                             return
                         ids = []
                 book = ContactBook(tuple(self.records), tuple(ids))
-                self.snapshot = save_book(self.character, book, self.snapshot, self.profile_directory)
+                self.snapshot = save_book(self.character, book, self.snapshot, self.profile_directory,
+                                          subject_name=self.subject_name)
         except (OSError, ValueError) as exc:
             self._warn(str(exc))
             return

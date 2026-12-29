@@ -58,7 +58,7 @@ def new_contact(related, local_ref=None):
     return Contact(uuid4().hex, related, local_ref)
 
 
-def validate_contacts(contacts, scope):
+def validate_contacts(contacts, scope, *, subject_name):
     if type(contacts) is not tuple or len(contacts) > MAX_CONTACTS:
         raise ValueError(f"Maximal {MAX_CONTACTS} gespeicherte Bezugspersonen pro Charakter.")
     ids, names, sources = set(), set(), set()
@@ -68,7 +68,7 @@ def validate_contacts(contacts, scope):
             raise ValueError("Ungültige oder doppelte Kontaktkennung.")
         # Validate each entry separately. The API count/combined size limit
         # applies only when explicitly choosing a group of active contacts.
-        related_payload((item.related,))
+        related_payload((item.related,), subject_name=subject_name)
         name = _name_key(item.related.name)
         if name in names:
             raise ValueError("RP-Name bereits gespeichert. Vorhandene Bezugsperson bearbeiten.")
@@ -96,15 +96,15 @@ def selected_contacts(book, ids, *, subject_name=None):
     return result
 
 
-def validate_book(book, scope):
+def validate_book(book, scope, *, subject_name):
     if type(book) is not ContactBook or type(book.last_active) is not tuple:
         raise ValueError("Ungültiger Beziehungsbestand.")
-    validate_contacts(book.contacts, scope)
-    selected_contacts(book, book.last_active)
+    validate_contacts(book.contacts, scope, subject_name=subject_name)
+    selected_contacts(book, book.last_active, subject_name=subject_name)
 
 
-def encode_book(book, scope):
-    validate_book(book, scope)
+def encode_book(book, scope, *, subject_name):
+    validate_book(book, scope, subject_name=subject_name)
     data = {"format": FORMAT, "schema": SCHEMA, "scope": scope, "contacts": [
         {"id": c.id, "local_ref": c.local_ref, "name": c.related.name,
          "relationship": c.related.relationship, "fields": dict(c.related.fields)}
@@ -115,7 +115,7 @@ def encode_book(book, scope):
     return raw
 
 
-def decode_book(raw, scope):
+def decode_book(raw, scope, *, subject_name):
     if type(raw) is not bytes or len(raw) > MAX_BOOK_BYTES:
         raise ValueError("Beziehungsbestand ist zu groß oder nicht lesbar.")
     try:
@@ -134,7 +134,7 @@ def decode_book(raw, scope):
                                                                     tuple(item["fields"].items())),
                                     item["local_ref"]))
         book = ContactBook(tuple(contacts), tuple(data["last_active"]))
-        validate_book(book, scope)
+        validate_book(book, scope, subject_name=subject_name)
         return book
     except (TypeError, RecursionError, UnicodeError) as exc:
         raise ValueError("Ungültiger Beziehungsbestand.") from exc
@@ -156,20 +156,22 @@ def _read_book(path):
     return raw
 
 
-def load_book(character, profile_directory=None):
+def load_book(character, profile_directory=None, *, subject_name=None):
     path = book_path(character, profile_directory)
     raw = _read_book(path)
-    return BookSnapshot(decode_book(raw, path.stem) if raw is not None else ContactBook(), raw)
+    return BookSnapshot(decode_book(raw, path.stem, subject_name=subject_name or character.name)
+                        if raw is not None else ContactBook(), raw)
 
 
-def save_book(character, book, expected, profile_directory=None):
+def save_book(character, book, expected, profile_directory=None, *, subject_name=None):
     """Atomically save an explicitly confirmed edit, with stale-file protection."""
     if type(expected) is not BookSnapshot:
         raise ValueError("Beziehungsbestand wurde nicht eingelesen.")
     path = book_path(character, profile_directory)
-    raw = encode_book(book, path.stem) if book.contacts else None
+    subject_name = subject_name or character.name
+    raw = encode_book(book, path.stem, subject_name=subject_name) if book.contacts else None
     if raw is None:
-        validate_book(book, path.stem)
+        validate_book(book, path.stem, subject_name=subject_name)
     with _profile_lock(path):
         if _read_book(path) != expected.raw:
             raise ValueError("Beziehungsbestand wurde inzwischen geändert. Dialog neu öffnen.")

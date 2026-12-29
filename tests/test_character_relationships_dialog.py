@@ -15,8 +15,8 @@ if QApplication is not None:
     from character_revision_dialog import RevisionDialog, SEND
     from character_relationships_dialog import RelationshipControl, RelationshipDialog
 from character_profiles import CharacterProfile, load_profile, save_profile, write_profile_file, remove_profile
-from character_relationships import make_related
-from character_contacts import book_path, load_book
+from character_relationships import RelatedCharacter, make_related
+from character_contacts import ContactBook, book_path, load_book, new_contact, save_book
 from character_texts import Character
 from test_character_collection import ADDON, SOURCE, Fixture
 
@@ -86,6 +86,14 @@ class RelationshipDialogTests(Fixture,unittest.TestCase):
         d.set_loaded(self.profile)
         d.relation.setText("Selbst")
         self.assertFalse(d.add_button.isEnabled())
+
+    def test_book_load_rejects_main_profile_rp_name(self):
+        record = new_contact(RelatedCharacter(self.profile.name, "Selbst"))
+        save_book(self.character, ContactBook((record,)), load_book(self.character, self.directory),
+                  self.directory, subject_name="Anderer")
+        d = self.dialog()
+        self.assertIsNone(d.snapshot)
+        self.assertFalse(d.records)
 
     def test_cancel_does_not_change_parent_selection(self):
         c=RelationshipControl(self.character,self.profile,profile_directory=self.directory)
@@ -277,6 +285,30 @@ class RelationshipDialogTests(Fixture,unittest.TestCase):
             warn.assert_called_once()
         self.assertNotEqual(second.result(), QDialog.Accepted)
         self.assertEqual(load_book(self.character, self.directory), expected)
+
+    def test_reopened_active_selection_checks_snapshot_before_accepting(self):
+        d = self.dialog()
+        d.load_local()
+        d.relation.setText("Schwester")
+        d.fields["race"].setChecked(True)
+        d.add_current()
+        d.accept_selection()
+        selected = tuple(d.items)
+        saved = load_book(self.character, self.directory)
+        updated = CharacterProfile("Mira RP", race="Gnom")
+        save_profile(self.other, updated, load_profile(self.other, self.directory), self.directory)
+
+        reopened = self.dialog(selected)
+        with patch.object(reopened, "_confirm", return_value=False) as confirm:
+            reopened.accept_selection()
+            confirm.assert_called_once()
+        self.assertNotEqual(reopened.result(), QDialog.Accepted)
+        self.assertEqual(load_book(self.character, self.directory), saved)
+        with patch.object(reopened, "_confirm", return_value=True) as confirm:
+            reopened.accept_selection()
+            confirm.assert_called_once()
+        self.assertEqual(reopened.result(), QDialog.Accepted)
+        self.assertEqual(tuple(reopened.items), selected)
 
     def test_corrupt_book_preserves_file_and_allows_explicit_temporary_selection(self):
         path = book_path(self.character, self.directory)

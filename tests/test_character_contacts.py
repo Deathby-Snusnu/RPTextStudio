@@ -64,7 +64,7 @@ class ContactBookTests(Fixture, unittest.TestCase):
             self.assertNotEqual(book_path(c, self.directory), self.path_book)
             self.assertEqual(self.load(c).book, ContactBook())
             with self.assertRaises(ValueError):
-                decode_book(self.path_book.read_bytes(), profile_ref(c))
+                decode_book(self.path_book.read_bytes(), profile_ref(c), subject_name=c.name)
 
     def test_no_automatic_selection_and_strict_active_limits(self):
         contacts = tuple(new_contact(RelatedCharacter(str(i), "Freund", (("lore", "ä"*8000),)))
@@ -93,8 +93,26 @@ class ContactBookTests(Fixture, unittest.TestCase):
             new_contact(RelatedCharacter("Ungültig", "a\u202eb")),
         ):
             with self.subTest(record=record), self.assertRaises(ValueError):
-                encode_book(ContactBook((self.record, record)), scope)
+                encode_book(ContactBook((self.record, record)), scope, subject_name=self.profile.name)
         self.assertFalse(self.path_book.exists())
+
+    def test_self_name_rejected_in_inactive_contacts_on_encode_decode_and_persistence(self):
+        scope = profile_ref(self.character)
+        name = self.profile.name
+        record = new_contact(RelatedCharacter(f"  {name.upper()}  ", "Selbst"))
+        book = ContactBook((record,))
+        with self.assertRaisesRegex(ValueError, "Hauptcharakter"):
+            encode_book(book, scope, subject_name=name)
+        raw = encode_book(book, scope, subject_name="Anderer")
+        with self.assertRaisesRegex(ValueError, "Hauptcharakter"):
+            decode_book(raw, scope, subject_name=name)
+        with self.assertRaisesRegex(ValueError, "Hauptcharakter"):
+            save_book(self.character, book, self.load(), self.directory, subject_name=name)
+        self.assertFalse(self.path_book.exists())
+        self.path_book.parent.mkdir(parents=True, exist_ok=True)
+        self.path_book.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "Hauptcharakter"):
+            load_book(self.character, self.directory, subject_name=name)
 
     def test_edit_remove_and_last_selection_are_atomic_and_stale_safe(self):
         old = self.save(ContactBook((self.record,), (self.record.id,)))
@@ -116,7 +134,8 @@ class ContactBookTests(Fixture, unittest.TestCase):
         self.assertFalse(self.path_book.exists())
 
     def test_malformed_schema_names_fields_scope_and_last_selection(self):
-        raw = encode_book(ContactBook((self.record,), (self.record.id,)), profile_ref(self.character))
+        raw = encode_book(ContactBook((self.record,), (self.record.id,)), profile_ref(self.character),
+                          subject_name=self.profile.name)
         edits = (lambda d: d.update(schema=True), lambda d: d.update(scope="other"),
                  lambda d: d["contacts"][0].update(local_ref="../../other"),
                  lambda d: d["contacts"][0]["fields"].update(api_key="PRIVATE"),
@@ -130,9 +149,10 @@ class ContactBookTests(Fixture, unittest.TestCase):
             data = json.loads(raw)
             mutate(data)
             with self.subTest(mutate=mutate), self.assertRaises(ValueError):
-                decode_book(json.dumps(data).encode(), profile_ref(self.character))
+                decode_book(json.dumps(data).encode(), profile_ref(self.character), subject_name=self.profile.name)
         with self.assertRaises(ValueError):
-            decode_book(raw.replace(b'"schema": 1', b'"schema": 1, "schema": 1'), profile_ref(self.character))
+            decode_book(raw.replace(b'"schema": 1', b'"schema": 1, "schema": 1'),
+                        profile_ref(self.character), subject_name=self.profile.name)
 
     def test_maximum_storage_count_is_separate_from_request_limit(self):
         records = tuple(new_contact(RelatedCharacter(str(i), "Vertraut")) for i in range(MAX_CONTACTS))
@@ -150,7 +170,8 @@ class ContactBookTests(Fixture, unittest.TestCase):
         self.assertEqual(self.path_book.read_bytes(), b"corrupt")
         self.path_book.unlink()
         innocent = self.root / "other.json"
-        innocent.write_bytes(encode_book(ContactBook((self.record,)), self.path_book.stem))
+        innocent.write_bytes(encode_book(ContactBook((self.record,)), self.path_book.stem,
+                                         subject_name=self.profile.name))
         try:
             os.link(innocent, self.path_book)
         except OSError:
