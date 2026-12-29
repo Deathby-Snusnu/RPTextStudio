@@ -1,5 +1,32 @@
 # Handbuch
 
+## Feedback geben (unveröffentlichter Entwicklungsstand)
+
+Unter **Hilfe → Feedback geben…** lässt sich ein Bugreport, ein
+Funktionswunsch, UX/UI-Feedback oder allgemeines Feedback vorbereiten.
+
+1. Kategorie, Titel und Beschreibung eingeben. Bei Fehlern zusätzlich
+   Reproduktionsschritte, erwartetes und tatsächliches Verhalten ergänzen.
+2. Optional App-Version, Buildkennung und Betriebssystem hinzufügen. Diese
+   Angaben sind zunächst abgewählt; keine Protokolle, Pfade, Account-/Realm-Daten,
+   Charaktertexte oder Zugangsdaten werden automatisch gesammelt.
+3. Titel und Markdown-Text rechts in der Vorschau prüfen. Erkennbare typische
+   Zugangsdaten verhindern die Freigabe, die Erkennung ist jedoch nicht
+   vollständig. Keine sensiblen Angaben einfügen. GitHub-Issues können öffentlich
+   sein, und vorausgefüllte Titel/Inhalte stehen in der Browser-URL bzw. im Verlauf.
+4. **Vorschau geprüft; Übermittlung an GitHub freigeben** wählen und
+   **GitHub-Entwurf öffnen…** anklicken. RPTextStudio veröffentlicht kein Issue
+   und benötigt keinen GitHub-Key. Im Browser ggf. anmelden, den Entwurf
+   nochmals prüfen und selbst veröffentlichen. Jede Bearbeitung setzt die
+   Freigabe zurück.
+5. Alternativ Titel und Inhalt separat kopieren oder als neue Markdown-Datei
+   exportieren; **Vorlage ohne Texte öffnen** übermittelt nur die Vorlagenauswahl.
+   Bei langen Entwürfen öffnet der Browser grundsätzlich die passende leere
+   Vorlage, ohne den Text zu kürzen. Im Browser Titel und Inhalt manuell
+   einfügen, auch falls GitHub die vorausgefüllten Felder nicht übernimmt.
+6. **Bestehende Issues ansehen** erlaubt die Suche nach bereits gemeldeten
+   Anliegen. Der Feedback-Dialog speichert nichts automatisch.
+
 ## App-Updates (unveröffentlichter Entwicklungsstand)
 
 Unter **Hilfe → Nach Updates suchen…** zeigt RPTextStudio die eigene

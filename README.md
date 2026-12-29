@@ -10,6 +10,16 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+### Feedback und Verbesserungsvorschläge (unveröffentlicht)
+
+**Hilfe → Feedback geben…** bereitet Fehlerberichte, Funktionswünsche,
+Bedienungsfeedback und allgemeines Feedback als GitHub-Issue-Entwurf vor.
+Optionale technische Basisdaten, Vorschau, ausdrückliche Browserfreigabe,
+Kopieren/Markdown-Export und vier Issue-Vorlagen. Kein GitHub-API-Key und
+keine automatische Veröffentlichung; Nutzer prüfen und veröffentlichen
+selbst im Browser. Private Daten werden nicht automatisch gesammelt.
+Siehe [Handbuch](HANDBUCH.md#feedback-geben-unveröffentlichter-entwicklungsstand).
+
 ### App-Updateprüfung (unveröffentlicht)
 
 **Hilfe → Nach Updates suchen…** zeigt den letzten stabilen Release,
