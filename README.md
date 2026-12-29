@@ -19,7 +19,14 @@ WoW-Installation bewusst auswählen; kein AddOn-Projekt nötig. Die Funktionen
 zum Bearbeiten, Importieren, Sichern, KI-Entwurf und zur persönlichen Priorität
 verwenden dieselben geprüften Abläufe wie der bestehende Dialog. Allgemeine
 Quelltexte bleiben in einem eigenen Reiter; nicht gespeicherte Änderungen
-bleiben beim Wechsel erhalten. Noch keine Vergleichsansicht (C02).
+bleiben beim Wechsel erhalten.
+
+**C02 (unveröffentlicht):** „Standardtexte vergleichen…“ stellt nach Sprache,
+Schlüssel und Kontext lokale installierte Standardpools den persönlichen
+Varianten gegenüber. Einzelne Standardzeilen lassen sich nach Vorschau und
+Freigabe ergänzen; vorhandene Zeilen bleiben erhalten, exakte Duplikate
+werden übersprungen. Nur eindeutig belegte Quellpools; keine Simulation
+der Laufzeit oder automatische KI-Anfrage. Quelltextdateien bleiben unverändert.
 
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.

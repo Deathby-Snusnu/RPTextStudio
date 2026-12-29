@@ -51,6 +51,8 @@ class Catalog:
     addon: str
     targets: tuple[Target, ...]
     warnings: tuple[str, ...] = ()
+    # Optional local-only literal source entries for C02; never model input.
+    source_pools: tuple[PersonalPool, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,7 +127,7 @@ def _tokens(addon, key, context, entries):
     return tuple(sorted(allowed))
 
 
-def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
+def discover_catalog(client_root: Path, addon: str, locale: str, *, include_sources=False) -> Catalog:
     """Discover only known source shapes in the selected installed AddOn.
 
     Class spell pools require both an exact literal pool and a registry
@@ -166,7 +168,7 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
             return
         if not entries:
             return
-        candidates[(locale, key, context)].append(_tokens(addon, key, context, entries))
+        candidates[(locale, key, context)].append(tuple(entries))
         if source_path is not None:
             candidate_paths[(locale, key, context)].add(source_path)
 
@@ -187,6 +189,8 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
             warnings.append(f"{filename}: Quelle nicht sicher lesbar, ausgelassen.")
             continue
         rejected_source_paths.update(rejected)
+        if rejected:
+            warnings.append(f"{filename}: Mehrdeutige oder nichtliterale Quellpfade wurden ausgelassen.")
         for parts in rejected:
             if parts[:2] != ("localeData", locale):
                 continue
@@ -261,13 +265,16 @@ def discover_catalog(client_root: Path, addon: str, locale: str) -> Catalog:
                         add("MUSIC_" + key, "direkt", entries)
         except (OSError, UnicodeError, ValueError, RecursionError):
             warnings.append("MusicRP-Quelle nicht sicher lesbar, ausgelassen.")
-    targets = []
+    targets, source_pools = [], []
     for identity, choices in sorted(candidates.items()):
         if len(choices) != 1 or identity in rejected_identities:
             warnings.append(f"{identity[1]} ({identity[2]}): mehrdeutige Quellen, ausgelassen.")
             continue
-        targets.append(Target(*identity, choices[0]))
-    return Catalog(addon, tuple(targets), tuple(warnings))
+        entries = choices[0]
+        targets.append(Target(*identity, _tokens(addon, identity[1], identity[2], entries)))
+        if include_sources:
+            source_pools.append(PersonalPool(*identity, entries))
+    return Catalog(addon, tuple(targets), tuple(warnings), tuple(source_pools))
 
 
 def _validate_target(addon, target):

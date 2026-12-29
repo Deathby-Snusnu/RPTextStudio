@@ -7,8 +7,17 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben
 beim Wechsel erhalten und Quelltextaktionen sind im persönlichen Reiter gesperrt.
-Keine Änderung an Speicher-/Backup-/Prozessprüfungen. Vergleich und Inventur
-folgen getrennt. CI- und Windows-Abnahme offen.
+Keine Änderung an Speicher-/Backup-/Prozessprüfungen. CI erfolgreich (PR #97),
+praktische Windows-Abnahme offen.
+
+**Nachfolgende Entwicklung – C02 (unveröffentlicht):** Standardtexte aus
+den lokal installierten AddOns und persönliche Varianten nach Sprache,
+Textbereich und Kontext vergleichen. Ausgewählte Standardvarianten nach
+expliziter Änderungsvorschau und Sicherung ergänzen, ohne persönliche Zeilen
+zu ersetzen oder exakt zu duplizieren. Erneute Quell- und Zielprüfung;
+uneindeutige Quellen und fehlende SavedVariables-Dateien nicht beschreiben.
+Nur bestätigte literale Quellformen; keine Laufzeit-Fallback-Simulation,
+kein KI-Aufruf. CI-/Praxisabnahme offen.
 
 ## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (29. Dezember 2026)
 
