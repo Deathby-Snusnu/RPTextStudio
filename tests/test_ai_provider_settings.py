@@ -11,7 +11,8 @@ from uuid import uuid4
 from ai_credentials import (CredentialError, CredentialService, WindowsCredentialStore,
                             GENERIC, LOCAL_MACHINE, NOT_FOUND, _CREDENTIAL, _PCREDENTIAL)
 from ai_provider_settings import (ProviderPreferences, SettingsError, preferences, read_preferences,
-                                  save_preferences, test_openai_access, list_openai_models, test_openai_generation)
+                                  save_preferences, test_openai_access as check_openai_access,
+                                  list_openai_models, test_openai_generation as check_openai_generation)
 from character_generation import GenerationError
 
 KEY = "sk-test-credentials-NOT-REAL"
@@ -223,7 +224,7 @@ class PreferencesTests(unittest.TestCase):
     def test_model_test_no_prompt_no_secret_in_url_no_automatic_requests(self):
         with patch("ai_provider_settings._fetch_with_deadline",
                    return_value=b'{"object":"model","id":"gpt-example"}') as fetch:
-            test_openai_access(KEY, "gpt-example")
+            check_openai_access(KEY, "gpt-example")
             req, timeout = fetch.call_args.args
             self.assertEqual(timeout, 15)
             self.assertEqual(req.full_url, "https://api.openai.com/v1/models/gpt-example")
@@ -233,7 +234,7 @@ class PreferencesTests(unittest.TestCase):
             fetch.reset_mock()
             for model in (KEY, "../example", "..", "https://invalid"):
                 with self.assertRaises((SettingsError, CredentialError)):
-                    test_openai_access(KEY, model)
+                    check_openai_access(KEY, model)
             fetch.assert_not_called()
 
     def test_catalog_metadata_only_filters_candidates_and_sorts(self):
@@ -276,7 +277,7 @@ class PreferencesTests(unittest.TestCase):
         raw = json.dumps({"status":"completed","output":[{"type":"message","role":"assistant",
             "status":"completed","content":[{"type":"output_text","text":'{"ok":true}'}]}]}).encode()
         with patch("ai_provider_settings._fetch_with_deadline", return_value=raw) as fetch:
-            test_openai_generation(KEY, "gpt-example")
+            check_openai_generation(KEY, "gpt-example")
             fetch.assert_called_once()
             req, timeout = fetch.call_args.args
             self.assertEqual(req.full_url, "https://api.openai.com/v1/responses")
@@ -296,21 +297,21 @@ class PreferencesTests(unittest.TestCase):
                 "status":"completed","content":[{"type":"output_text","text":result}]}]}
             with patch("ai_provider_settings._fetch_with_deadline", return_value=json.dumps(data).encode()):
                 with self.assertRaises(SettingsError) as exc:
-                    test_openai_generation(KEY, "gpt-example")
+                    check_openai_generation(KEY, "gpt-example")
                 self.assertNotIn("private", str(exc.exception))
         with patch("ai_provider_settings._fetch_with_deadline") as fetch:
             with self.assertRaises(CredentialError):
-                test_openai_generation("", "gpt-example")
+                check_openai_generation("", "gpt-example")
             fetch.assert_not_called()
 
     def test_model_test_malformed_or_denied(self):
         for body in (b'{}', b'{"object":"model","id":4}', b'{"object":"model","object":"model","id":"x"}'):
             with patch("ai_provider_settings._fetch_with_deadline", return_value=body):
                 with self.assertRaises(SettingsError):
-                    test_openai_access(KEY, "gpt-example")
+                    check_openai_access(KEY, "gpt-example")
         with patch("ai_provider_settings._fetch_with_deadline", side_effect=GenerationError("OpenAI API HTTP 403.")):
             with self.assertRaises(GenerationError):
-                test_openai_access(KEY, "gpt-example")
+                check_openai_access(KEY, "gpt-example")
 
 
 if __name__ == "__main__":
