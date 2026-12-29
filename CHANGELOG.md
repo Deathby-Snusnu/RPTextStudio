@@ -5,6 +5,15 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S10: optionaler KI-Beziehungsvorschlag im Kontakteditor. Ein gerichteter
+  Entwurf (DE/EN/FR, maximal 600 Zeichen) aus ausdrücklich ausgewählten
+  Feldern beider Profile und optional bisherigem Beziehungstext; eigene
+  OpenAI-/Ollama-Anfragevorschau und Freigabe, kein automatisches Wiederholen.
+  Unsichere Beziehungen als Möglichkeiten formulieren; Entwurf prüfen,
+  bearbeiten und ausdrücklich in den Editor übernehmen. Weder Bestand,
+  aktive Auswahl, gespeicherte Freigaben, Charakterprofile noch SavedVariables
+  werden durch die KI-Anfrage verändert. Keine automatische Speicherung.
+
 - S08/S09: dauerhafter, gerichteter Beziehungsbestand je WoW-Installation,
   Account, Realm und Hauptcharakter, AddOn-übergreifend in allen KI-Werkstätten.
   Bis zu 256 Kontakte (lokales oder portables Profil), Beziehungsbeschreibung

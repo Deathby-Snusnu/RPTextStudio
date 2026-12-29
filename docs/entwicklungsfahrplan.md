@@ -100,14 +100,14 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | --- | --- | --- |
 | S08 | Dauerhafte lokale Beziehungen pro Charakter, einschließlich Text und Feldauswahl | Hoch – implementiert, Windows-/WoW-Abnahme offen |
 | S09 | Größerer Beziehungsbestand und wiederverwendbare Auswahl | Hoch – gemeinsam mit S08 implementiert, Windows-/WoW-Abnahme offen |
-| S10 | Vorschläge für Beziehungstexte aus bestehender Lore | Mittel |
+| S10 | Vorschläge für Beziehungstexte aus bestehender Lore | Mittel – implementiert, Windows-/WoW-Abnahme offen |
 
 - [x] Mehr als vier Beziehungen dauerhaft hinterlegen (technisches Limit 256 Kontakte pro Hauptcharakter); pro KI-Anfrage weiterhin maximal vier aktive Kontakte und das bestehende Kontextgrößenlimit.
 - [x] Hauptcharakter und Bezugsperson eindeutig zuordnen. Gerichtete Beziehung: Grimnir → Biergar kann sich von Biergar → Grimnir unterscheiden.
 - [x] Beziehungsbeschreibung, optional markierte RP-Feldwerte und zuletzt bestätigte aktive Auswahl dauerhaft lokal speichern; jederzeit bearbeiten, suchen und löschen. Letzte Auswahl ausdrücklich laden; neue Werkstatt startet leer.
 - [x] Auch externe RP-Kontakte bzw. Charaktere anderer Spieler über portable Profile unterstützen; nicht an feste Namen oder einen bestimmten Clan binden.
 - [x] Fehlende, geänderte oder nicht mehr verfügbare Profile verständlich behandeln; keine stillschweigende Übermittlung aus der gespeicherten Liste. Bewusste Nutzung der gespeicherten Kopie oder explizites Aktualisieren aus Profil. Speicherung atomar und gegen parallele Änderungen geschützt.
-- [ ] Beziehungstexte aus Lore optional als Vorschlag anbieten, nicht ohne Bestätigung überschreiben.
+- [x] Beziehungstexte aus Lore optional als Vorschlag anbieten (OpenAI/Ollama, DE/EN/FR), beide Profile und vorhandenen Beziehungstext getrennt freigeben, Vorschlag prüfen und bearbeiten. Keine automatische Übernahme, Aktivierung oder Speicherung; bei nicht belegter Beziehung nur eine mögliche Dynamik vorschlagen.
 
 ### 4.4 Feedback, Fehlerberichte und freiwillige Unterstützung
 

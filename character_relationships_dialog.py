@@ -43,6 +43,7 @@ class RelationshipDialog(QDialog):
     def __init__(self, character, profile, selected=(), parent=None, *, profile_directory=None):
         super().__init__(parent)
         self.character = character
+        self.main_profile = profile
         self.subject_name = profile.name if profile is not None else character.name
         self.profile_directory = profile_directory
         self.scope = profile_ref(character)
@@ -159,6 +160,11 @@ class RelationshipDialog(QDialog):
         self.relation.setPlaceholderText("z. B. ältere Schwester; necken sich, vertrauen einander")
         form.addRow("Beziehung", self.relation)
         editor.addLayout(form)
+        self.suggest_button = QPushButton("KI-Beziehungsvorschlag…")
+        self.suggest_button.setToolTip("Eigene Anfragefreigabe. Vorschlag nur in den Editor übernehmen; "
+                                       "gespeicherte Beziehungen bleiben bis zum Vormerken unverändert.")
+        self.suggest_button.clicked.connect(self.suggest_relationship)
+        editor.addWidget(self.suggest_button)
 
         self.fields_box = QGroupBox("Zusätzlich zu Name und Beziehung speichern / übermitteln (optional)")
         grid = QGridLayout(self.fields_box)
@@ -338,7 +344,26 @@ class RelationshipDialog(QDialog):
         related_payload(items, subject_name=self.subject_name)
         return choice, records, items
 
+    def suggest_relationship(self):
+        if (self.main_profile is None or self.loaded is None
+                or _name_key(self.loaded.name) == _name_key(self.subject_name)
+                or self.loaded_ref == self.scope):
+            return
+        # Lazy import avoids the shared workshop dialog's import cycle.
+        from character_relationship_suggestion_dialog import RelationshipSuggestionDialog
+        dialog = RelationshipSuggestionDialog(self.main_profile, self.loaded, self.relation.text(), self)
+        try:
+            if dialog.exec() == QDialog.Accepted and dialog.accepted_text is not None:
+                self.relation.setText(dialog.accepted_text)
+                self.status.setText("KI-Entwurf in den Editor übernommen. Bitte prüfen und ausdrücklich vormerken.")
+        finally:
+            dialog.deleteLater()
+
     def refresh_editor(self, *_):
+        self.suggest_button.setEnabled(
+            self.main_profile is not None and self.loaded is not None
+            and _name_key(self.loaded.name) != _name_key(self.subject_name)
+            and self.loaded_ref != self.scope)
         self.relation.setEnabled(self.loaded is not None)
         self.save_button.setEnabled(False)
         self.add_button.setEnabled(False)
