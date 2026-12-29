@@ -1,10 +1,11 @@
 # App-Updates: unabhängige Release-Signatur (S02a/S02b)
 
 **Status:** Signatur- und Downloadprüfung sowie kontrollierter interaktiver
-Installer-Start implementiert (unveröffentlicht). Der öffentliche
+Installer-Start sind seit v2.6.2 veröffentlicht. Der öffentliche
 Produktions-Prüfschlüssel ist im Quellcode hinterlegt; der private Schlüssel
-bleibt beim Maintainer. Native Windows-PR-CI ist erfolgreich; ein erster signierter Release
-(geplant: 2.6.2) und die praktische Upgrade-Abnahme stehen noch aus.
+bleibt beim Maintainer. Native Windows-PR-CI ist erfolgreich; v2.6.2 ist der
+erste Release mit signiertem Update-Manifest. Die praktische Upgrade-Abnahme
+auf einen neueren signierten Release steht noch aus.
 
 ## Warum zwei zusätzliche Dateien?
 
@@ -17,8 +18,8 @@ Die bisherigen Release-Artefakte bleiben unverändert:
 Ein Hash aus derselben Release-Quelle schützt allein nicht vor dem Austausch
 von EXE und Hash. Der Maintainer signiert deshalb nach Prüfung des CI-Pakets
 separat ein Manifest mit einem lokal verwahrten Ed25519-Schlüssel. Der
-öffentliche Prüfschlüssel wird im RPTextStudio-Quellcode fest hinterlegt und
-später in die Anwendung eingebaut. Die beiden neuen Release-Assets sind:
+öffentliche Prüfschlüssel ist im RPTextStudio-Quellcode fest hinterlegt und
+in die Anwendung eingebaut. Die beiden zusätzlichen Release-Assets sind:
 
 - `update-manifest.json` – exakt Repository, Version, vollständiger Git-Commit,
   Installer-Dateiname, Byte-Größe und SHA-256; deterministisch serialisiert.
@@ -90,9 +91,9 @@ ausführbarer Code.
 ```powershell
 & "$env:LOCALAPPDATA\RPTextStudioSigningVenv\Scripts\python.exe" -I sign_update.py sign `
   --private-key "$env:LOCALAPPDATA\RPTextStudioSigning\release-key.pem" `
-  --package "$env:USERPROFILE\Downloads\RPTextStudio-Setup-2.6.2" `
-  --output "$env:USERPROFILE\Downloads\RPTextStudio-2.6.2-signature" `
-  --version 2.6.2 --commit "<VOLLSTAENDIGER_40_STELLIGER_RELEASE_COMMIT>"
+  --package "$env:USERPROFILE\Downloads\RPTextStudio-Setup-2.6.3" `
+  --output "$env:USERPROFILE\Downloads\RPTextStudio-2.6.3-signature" `
+  --version 2.6.3 --commit "<VOLLSTAENDIGER_40_STELLIGER_RELEASE_COMMIT>"
 ```
 
 4. Die beiden erzeugten Dateien `update-manifest.json` und
@@ -100,8 +101,8 @@ ausführbarer Code.
    GitHub-Release-Entwurf hochladen. Das Skript hat keine Schreibberechtigung
    auf GitHub, veröffentlicht nichts und ändert die drei CI-Artefakte nicht.
    Signierte Inhalte nicht nachträglich austauschen.
-5. Release vollständig manuell prüfen (für 2.6.2 siehe
-   [Abnahmecheckliste](docs/releases/2.6.2-checklist.md)) und erst danach veröffentlichen. Das
+5. Release vollständig manuell prüfen (als historische Vorlage siehe die
+   [2.6.2-Abnahmecheckliste](docs/releases/2.6.2-checklist.md)) und erst danach veröffentlichen. Das
    bisherige CI-Verfahren bleibt nutzbar; unsignierte Releases sind jedoch
    niemals für die spätere programmgesteuerte Installation geeignet.
 
@@ -146,7 +147,7 @@ ausführbarer Code.
 2.6.1 ist nicht mit diesem Verfahren ausgestattet. Die erste App-Version
 mit überprüftem eingebettetem Schlüssel und vollständiger Updatefunktion
 muss aus einer unabhängig geprüften offiziellen Quelle manuell installiert
-werden (vorgesehen: 2.6.2). Erst dann können nachfolgende signierte Releases automatisch
+werden (erstmals veröffentlicht mit 2.6.2). Erst dann können nachfolgende signierte Releases automatisch
 verifiziert werden. Es gibt keinen Trust-on-first-use-Download eines Schlüssels.
 
 Bei geplanter Rotation zunächst mit dem alten Schlüssel einen überprüften

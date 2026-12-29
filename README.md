@@ -70,7 +70,7 @@ Versionshinweise und die Installergröße. Die optionale Startprüfung meldet
 ein verfügbares App-Update in der Statusleiste. Die GitHub-Release-Seite
 öffnet sich nur auf Klick. Der signierte Download und der interaktive
 Installer-Start sind angebunden. Ein vom Release unabhängiger öffentlicher
-Prüfschlüssel ist im Quellcode hinterlegt. 2.6.2 ist der erste vorgesehene
+Prüfschlüssel ist im Quellcode hinterlegt. 2.6.2 ist der erste veröffentlichte
 signierte Release und muss von 2.6.1 aus noch manuell installiert werden.
 Keine automatische Schließung anderer Programme oder ungefragte Installation. Siehe
 [Handbuch](HANDBUCH.md) und [Update-Signatur für Maintainer](UPDATE-SIGNING.md).
