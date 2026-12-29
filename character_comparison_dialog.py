@@ -193,7 +193,8 @@ class ComparisonDialog(QDialog):
     def update_actions(self):
         row = self.selection()
         self.append_button.setEnabled(bool(self.comparison is not None and
-            self.snapshot is not None and row and row.standard and self.standard.selectedItems()))
+            self.comparison.personal_complete and self.snapshot is not None and
+            row and row.standard and self.standard.selectedItems()))
 
     def append_selected(self):
         row = self.selection()

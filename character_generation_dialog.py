@@ -89,7 +89,7 @@ def preview_request(parent, request, provider):
 class GenerationDialog(QDialog):
     """No mutation of a character profile or SavedVariables; export only."""
 
-    def __init__(self, character, addon, parent=None, *, profile_directory=None):
+    def __init__(self, character, addon, parent=None, *, profile_directory=None, selected_pool=None):
         super().__init__(parent)
         self.character, self.addon = character, addon
         self.profile = load_profile(character, profile_directory).profile
@@ -161,8 +161,20 @@ class GenerationDialog(QDialog):
         for widget in (self.preview_button, self.export_button, self.cancel_button, close):
             controls.addWidget(widget)
         layout.addLayout(controls)
+        if selected_pool is not None:
+            if selected_pool.locale not in LOCALES:
+                raise GenerationError("Keine unterstützte Sprache für diesen Textpool.")
+            self.locale.setCurrentText(selected_pool.locale)
         self.locale.currentTextChanged.connect(self.reload_catalog)
         self.reload_catalog()
+        if selected_pool is not None:
+            identity = (selected_pool.locale, selected_pool.key, selected_pool.context)
+            for index in range(self.pool.count()):
+                if self.pool.itemData(index).identity == identity:
+                    self.pool.setCurrentIndex(index)
+                    break
+            else:
+                raise GenerationError("Gewählter Textpool nicht mehr eindeutig belegt. Bitte neu einlesen.")
 
     def reload_catalog(self, *_):
         self.pool.clear()

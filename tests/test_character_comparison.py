@@ -198,6 +198,36 @@ if QApplication is not None:
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class ComparisonDialogTests(Fixture, unittest.TestCase):
+    def test_partial_inventory_stays_read_only_even_for_complete_pool(self):
+        app = QApplication.instance() or QApplication([])
+        raw = SAVED.replace(b'"Eigener Pool"', b'"Eigener Pool", 123')
+        self.path.write_bytes(raw)
+        dialog = ComparisonDialog(self.char, ADDON, raw)
+        try:
+            dialog.select_identity(("AGREE", "gruppe"))
+            self.assertEqual(dialog.personal.toPlainText(), "Ja\nMeine Meinung")
+            dialog.standard.item(1).setSelected(True)
+            self.assertFalse(dialog.comparison.personal_complete)
+            self.assertFalse(dialog.append_button.isEnabled())
+            with patch("character_comparison_dialog.PoolReviewDialog") as review, \
+                 patch("character_comparison_dialog.apply_edit") as apply:
+                dialog.append_selected()
+                review.assert_not_called()
+                apply.assert_not_called()
+            self.assertEqual(self.path.read_bytes(), raw)
+
+            self.path.write_bytes(SAVED)
+            dialog.reload()
+            dialog.standard.item(1).setSelected(True)
+            self.assertTrue(dialog.append_button.isEnabled())
+            self.path.write_bytes(raw)
+            dialog.reload()
+            dialog.standard.item(1).setSelected(True)
+            self.assertFalse(dialog.append_button.isEnabled())
+        finally:
+            dialog.close()
+            app.processEvents()
+
     def test_preview_cancel_and_confirmed_append(self):
         app = QApplication.instance() or QApplication([])
         dialog = ComparisonDialog(self.char, ADDON, SAVED)

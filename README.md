@@ -28,6 +28,13 @@ Freigabe ergänzen; vorhandene Zeilen bleiben erhalten, exakte Duplikate
 werden übersprungen. Nur eindeutig belegte Quellpools; keine Simulation
 der Laufzeit oder automatische KI-Anfrage. Quelltextdateien bleiben unverändert.
 
+**C03 (unveröffentlicht):** „Textinventur…“ bietet die AddOn-übergreifende
+Übersicht des ausgewählten Charakters: bestätigte Standardpools, persönliche
+Varianten, fehlende eigene Pools und unklarer oder sprachunabhängiger Bestand.
+Filter für Sprache, Bereich, AddOn und Status; gezielt vergleichen, eigene
+Varianten bearbeiten/anlegen oder einen KI-Entwurf vorbereiten. Keine
+Laufzeit-Abdeckungsquote, kein automatisches Schreiben oder KI-Aufruf.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

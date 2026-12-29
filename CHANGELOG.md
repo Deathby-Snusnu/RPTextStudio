@@ -17,7 +17,18 @@ expliziter Änderungsvorschau und Sicherung ergänzen, ohne persönliche Zeilen
 zu ersetzen oder exakt zu duplizieren. Erneute Quell- und Zielprüfung;
 uneindeutige Quellen und fehlende SavedVariables-Dateien nicht beschreiben.
 Nur bestätigte literale Quellformen; keine Laufzeit-Fallback-Simulation,
-kein KI-Aufruf. CI-/Praxisabnahme offen.
+kein KI-Aufruf. CI erfolgreich (PR #98), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – C03 (unveröffentlicht):** „Textinventur…“ zeigt
+über die lokal belegten unterstützten AddOns eines Charakters die bestätigten
+Standardpools und persönlichen Varianten, einschließlich Klassenaktionen,
+Ambient und MusicRP. Filter nach AddOn, Sprache, Bereich, Bestandsstatus und
+Schlüssel/Kontext/Text. Fehlende persönliche Pools lassen sich über die
+bestehenden Prüf-/Sicherungswege gezielt anlegen; Vergleich und KI-Entwurf
+öffnen die ausgewählte Poolidentität. Fehlende Dateien und nicht vollständig
+auswertbare Bestände werden nicht als sichere Lücken gewertet; Altbestand
+bleibt schreibgeschützt. Keine Prozentabdeckung oder Simulation der Runtime.
+CI-/Praxisabnahme offen.
 
 ## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (29. Dezember 2026)
 
