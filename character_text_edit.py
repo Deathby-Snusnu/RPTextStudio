@@ -281,6 +281,10 @@ def prepare_edit(character: Character, addon: str, locale: str, key: str,
     return _prepare(character, addon, locale, key, context, snapshot, tuple(entries), create_only=create_only)
 
 
+class WowRunningError(CharacterDataError):
+    """The process list was readable and contains a possible WoW client."""
+
+
 def assert_wow_closed() -> None:
     """Fail closed unless Windows process list was checked and no WoW executable found."""
     if os.name != "nt":
@@ -311,7 +315,7 @@ def _check_process_rows(rows):
         and re.fullmatch(r"wow[^/\\]*\.exe", row[0], re.IGNORECASE)
     ]
     if clients:
-        raise CharacterDataError(
+        raise WowRunningError(
             "WoW läuft noch. Bitte alle WoW-Clients vollständig beenden.\n"
             "Erkannte Prozesse: " + ", ".join(clients)
         )

@@ -5,6 +5,14 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S13: „Hilfe → Status und Diagnose…“ mit lokaler WoW-Erkennung,
+  Prozessstatus, Interface-Vorgabe, Katalog-AddOn-Versionen und lokaler
+  Integritätsübersicht sowie KI-Konfigurationsstatus. Separate, bestätigte
+  App-/AddOn-Releaseprüfungen und OpenAI-/Ollama-Metadatenchecks ohne
+  Generierungsanfragen. Kopierbarer bereinigter Bericht ohne private Pfade,
+  Prozess-IDs, Modellkennungen, RP-Texte, Zugangsdaten oder Rohfehlermeldungen.
+  Prüfungen im Hintergrund; keine Installation oder Änderung an WoW-Dateien.
+
 - S12: dezenter Menüpunkt „Hilfe → Projekt unterstützen…“ mit freiwilliger
   Amazon-Wunschliste (kanonische URL ohne Referenzparameter) und PayPal.Me
   (ohne Betragsvorgabe). Weitere freigegebene Links können zentral ergänzt werden. Externe Webseite nur

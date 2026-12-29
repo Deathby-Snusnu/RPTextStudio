@@ -31,6 +31,7 @@ try:
     from app_update_dialog import AppUpdateController
     from feedback_dialog import FeedbackDialog
     from project_support_dialog import ProjectSupportDialog
+    from diagnostics_dialog import DiagnosticsDialog
     from app_update_launch import launch_verified_installer, running_app_mutex
     from update_trust import UpdateTrustError
     from PySide6.QtCore import Qt
@@ -227,6 +228,7 @@ class Studio(QMainWindow):
         add(help_menu,'Einfacher Assistent…',self.open_workflow_wizard)
         add(help_menu,'Bedienungsanleitung',self.show_help,'F1')
         self.app_update_action = add(help_menu,'Nach Updates suchen…',self.open_app_updates)
+        add(help_menu,'Status und Diagnose…',self.open_diagnostics)
         self.feedback_action = add(help_menu,'Feedback geben…',self.open_feedback)
         self.support_action = add(help_menu,'Projekt unterstützen…',self.open_project_support)
         add(help_menu,'Über RP Text Studio',self.show_about)
@@ -1190,6 +1192,13 @@ class Studio(QMainWindow):
                 QMessageBox.critical(self, 'Speicherfehler', str(exc))
                 return
             self.statusBar().showMessage(f'{len(mappings)} Makro-Zuordnungen gespeichert.', 10000)
+
+    def open_diagnostics(self):
+        dialog = DiagnosticsDialog(self, app_result=self.app_updates.result)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def open_feedback(self):
         dialog = FeedbackDialog(self)

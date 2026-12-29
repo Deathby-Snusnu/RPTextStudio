@@ -10,6 +10,14 @@ unveröffentlichten, geprüften Release-Entwurf vorbereiten. Eine Veröffentlich
 bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
+### Status und Diagnose
+
+**Hilfe → Status und Diagnose…** zeigt im Entwicklungsstand die lokale WoW-
+Installation, mögliche laufende Clients, AddOn-Stand und KI-Konfiguration.
+Nur ausdrücklich bestätigte Prüfungen fragen GitHub bzw. Modellmetadaten ab;
+es findet keine KI-Textgenerierung statt. Ein bereinigter Bericht lässt sich
+vor dem Teilen prüfen und kopieren.
+
 ### Projekt unterstützen
 
 RPTextStudio entsteht mit Freude am Rollenspiel und bleibt kostenlos.
