@@ -114,25 +114,29 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
 | S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch – gemergt, Windows-CI erfolgreich, Browser-Praxistest offen |
-| S12 | Menüpunkt „Projekt unterstützen“ | Mittel – Basis implementiert, Amazon-Wunschliste und PayPal.Me hinterlegt; weitere Links nach Freigabe |
-| S13 | Zentraler Status- und Diagnosebereich | Hoch |
+| S12 | Menüpunkt „Projekt unterstützen“ | Mittel – gemergt, Windows-CI erfolgreich; Amazon-Wunschliste und PayPal.Me hinterlegt; weitere Links nach Freigabe |
+| S13 | Zentraler Status- und Diagnosebereich | Hoch – implementiert, Windows-CI/Praxistest offen |
 
 #### Feedback
 
 - [x] Hilfe → Fehler melden / Verbesserung vorschlagen bzw. Feedback geben.
 - [x] Kategorien: Fehlermeldung, Funktionswunsch, UX/UI, allgemeines Feedback.
 - [x] Titel, Beschreibung, bei Fehlern Schritte zur Reproduktion, erwartetes und tatsächliches Verhalten.
-- [x] Optionale technische Informationen (Version, Buildkennung, Betriebssystem); Vorschau vor Übermittlung. Bereinigte Diagnose folgt separat mit S13.
+- [x] Optionale technische Informationen (Version, Buildkennung, Betriebssystem); Vorschau vor Übermittlung. Bereinigte Diagnose separat unter Hilfe → Status und Diagnose… (S13).
 - [x] GitHub-Issue-Vorlagen nutzen und vorausgefüllten Entwurf im Standardbrowser öffnen; der Benutzer prüft und veröffentlicht selbst. Kein zusätzlicher GitHub-Key in RPTextStudio erforderlich.
 - [x] Kopier-/Markdown-Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository. Bei langen URLs und optional jederzeit Vorlage ohne Nutzerdaten öffnen.
 - [x] Keine automatisch erfassten Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte; Warnung vor öffentlichen Issues/URL-Verlauf und Erkennung typischer Zugangsdaten. Nutzer muss alle selbst eingegebenen Angaben prüfen. Jede Änderung entzieht die Übermittlungsfreigabe.
 
 #### Zentraler Status- und Diagnosebereich
 
-- [ ] Verständliche Übersicht über WoW-Installation und Prozessstatus,
+- [x] Verständliche Übersicht über WoW-Installation und Prozessstatus,
   AddOn-Stand, App-Updates und KI-Anbieter/Modellzugriff.
-- [ ] Explizite Tests und bereinigte kopierbare Diagnose; keine ungefragten
+- [x] Explizite Tests und bereinigte kopierbare Diagnose; keine ungefragten
   kostenpflichtigen KI-Anfragen oder Übermittlung vertraulicher Daten.
+- [x] Nur lokale Momentaufnahme beim Öffnen, manuelle Ordnerwahl ohne Speicherung.
+- [x] App-Release und einzelnes Katalog-AddOn auf Anfrage prüfen; keine Installation.
+- [x] OpenAI-Modellmetadaten bzw. lokale Ollama-Modellliste abfragen; kein Generierungstest.
+- [ ] Windows-Praxistest (mit laufendem/beendetem WoW, tatsächlichen KI-Anbietern und Kopieren).
 
 ### Projekt unterstützen
 

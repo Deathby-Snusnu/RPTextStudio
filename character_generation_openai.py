@@ -177,7 +177,10 @@ def _fetch(req, timeout, *, local=False):
         try:
             url = urlsplit(req.full_url)
             valid = (url.scheme == "http" and url.hostname == "127.0.0.1" and bool(url.port)
-                     and url.username is None and url.password is None and url.path == "/api/chat"
+                     and url.username is None and url.password is None
+                     and (url.path == "/api/chat" or
+                          (url.path == "/api/tags" and req.get_method() == "GET"
+                           and req.data is None))
                      and not url.query and not url.fragment)
         except ValueError:
             valid = False

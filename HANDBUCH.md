@@ -1,5 +1,30 @@
 # Handbuch
 
+## Status und Diagnose (unveröffentlichter Entwicklungsstand)
+
+Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche
+WoW-Installationspfade geprüft (keine erweiterte Laufwerkssuche).
+Bei Bedarf einen anderen Ordner auswählen; diese Auswahl wird nicht gespeichert.
+Der Bericht zeigt Clienttyp, Erkennungssicherheit, die manuell hinterlegte
+Interface-Vorgabe, mögliche WoW-Prozesse, Katalog-AddOns mit TOC-Version und
+lokalem Integritätsstatus sowie den KI-Anbieter und Konfigurationsstatus.
+Die Momentaufnahme ersetzt weder die erneute Schreibschutzprüfung noch eine
+Kompatibilitäts- oder Integritätsgarantie.
+
+**App-Update prüfen…**, **AddOn-Version prüfen…** (ein ausgewähltes AddOn,
+stabiler Kanal) und **KI-Modellzugriff prüfen…** sind separate, bestätigte
+Netzwerkabfragen. Sie installieren nichts. OpenAI prüft nur Modellmetadaten
+mit API-Key und Modellkennung; Ollama fragt die Modellliste des konfigurierten
+Loopback-Dienstes ab. Es werden keine Texte generiert; ein positives Ergebnis
+belegt weder Generierungszugriff noch Guthaben. Aktualisieren oder Wechsel des
+Clients verwirft AddOn-/KI-Prüfergebnisse. App-Prüfergebnisse bleiben sichtbar.
+
+**Diagnose kopieren** übernimmt ausschließlich den angezeigten, bereinigten
+Bericht in die Zwischenablage. Pfade, Account-/Charakternamen, Prozess-IDs,
+Modellkennungen, Rohfehlermeldungen, Zugangsdaten und RP-Texte fehlen bewusst.
+Vor dem Einfügen in öffentliche GitHub-Issues prüfen; keine automatische
+Übermittlung.
+
 ## Projekt unterstützen (unveröffentlichter Entwicklungsstand)
 
 Unter **Hilfe → Projekt unterstützen…** stehen die freiwillige
