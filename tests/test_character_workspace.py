@@ -5,12 +5,13 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
-from character_collection import compose_bundle, run_job, reconcile_job, acknowledge_generation_conflict
-from character_generation import GenerationError
+from character_collection import (build_job, compose_bundle, run_job, reconcile_job, read_collection,
+                                  selectable, acknowledge_generation_conflict)
+from character_generation import Catalog, GenerationError
 from character_texts import Character
 from character_workspace import (
     ReviewRow, Workspace, checkpoint_entry, discard_unreadable_checkpoint, encode_workspace, read_checkpoint, restore_workspace,
-    workspace_path, write_checkpoint,
+    acquire_run_guard, prepare_remaining, workspace_path, write_checkpoint,
 )
 from test_character_collection import Fixture, ADDON, SOURCE, fake_response
 
@@ -200,3 +201,163 @@ class WorkspaceTests(Fixture, unittest.TestCase):
         with self.assertRaises(ValueError):
             self.restore(raw)
         self.assertEqual(read_checkpoint(self.checkpoint), raw)
+
+    def test_resume_only_missing_request_suffix_across_multiple_restarts(self):
+        initial = self.state(count=17, fail_after=1)
+        self.assertEqual(len(initial.job.requests), 3)
+        self.assertEqual(initial.completed, 1)
+        initial = replace(initial, rows=(replace(initial.rows[0], edited="Manuell.", approved=False),
+                                         *initial.rows[1:]))
+        recovered = self.restore(encode_workspace(self.checkpoint, initial))
+        profile = replace(self.profile, race="Gnom")
+        pending = prepare_remaining(recovered, self.catalog, profile, ("race",))
+        self.assertFalse(pending.review_only)
+        self.assertTrue(recovered.job.review_only)
+        self.assertEqual(len(pending.requests), 2)
+        self.assertEqual([r.targets for r in pending.requests],
+                         [r.targets for r in initial.job.requests[1:]])
+        self.assertTrue(all("Gnom" in r.input_json for r in pending.requests))
+        self.assertTrue(all("Privater Name" not in r.input_json for r in pending.requests))
+        provider = Mock(side_effect=[fake_response(pending.requests[0]), "{}"])
+        result = run_job(pending, provider)
+        self.assertEqual(result.completed, 1)
+        self.assertEqual(result.status, "error")
+        self.assertEqual(provider.call_count, 2)
+        second = replace(recovered, completed=recovered.completed + result.completed,
+                         rows=recovered.rows + tuple(ReviewRow(d, d.text, False) for d in result.drafts))
+        reopened = self.restore(encode_workspace(self.checkpoint, second))
+        self.assertEqual(reopened.rows[:len(initial.rows)], initial.rows)
+        final = prepare_remaining(reopened, self.catalog, profile, ("race",))
+        self.assertEqual(len(final.requests), 1)
+        self.assertEqual(final.requests[0].targets, initial.job.requests[-1].targets)
+        provider = Mock(side_effect=fake_response)
+        result = run_job(final, provider)
+        provider.assert_called_once()
+        finished = replace(reopened, completed=3, rows=reopened.rows + tuple(
+            ReviewRow(d, d.text, False) for d in result.drafts))
+        self.assertEqual(len(finished.rows), 34)
+        self.assertEqual(len({(r.draft.identity, r.draft.index) for r in finished.rows}), 34)
+        with self.assertRaisesRegex(GenerationError, "bereits"):
+            prepare_remaining(finished, self.catalog, profile, ("race",))
+        self.assertEqual(self.path.read_bytes(), SOURCE)
+
+    def test_resume_zero_completed_and_all_generation_modes(self):
+        for mode in ("missing", "append", "replace"):
+            with self.subTest(mode=mode):
+                initial = self.state(mode, count=17, fail_after=0)
+                recovered = self.restore(encode_workspace(self.checkpoint, initial))
+                pending = prepare_remaining(recovered, self.catalog, self.profile, ("race",))
+                self.assertEqual(len(pending.requests), 3)
+                for original, new in zip(initial.job.requests, pending.requests):
+                    self.assertEqual((new.targets, new.variants), (original.targets, original.variants))
+                provider = Mock(side_effect=fake_response)
+                result = run_job(pending, provider)
+                self.assertEqual(result.completed, 3)
+                self.assertEqual(provider.call_count, 3)
+
+    def split_revision_or_translation(self, mode):
+        raw = SOURCE.replace(b'{"Hallo euch."}', b'{' + b','.join(
+            f'"Zeile {i}."'.encode() for i in range(19)) + b'}')
+        self.path.write_bytes(raw)
+        self.collection = read_collection(self.character, ADDON, raw)
+        choices = selectable(self.collection, self.catalog, mode, source_locale="deDE")
+        pool = next(p for p in choices if p.key == "HELLO" and p.context == "gruppe"
+                    and p.locale == ("deDE" if mode == "revise" else "frFR"))
+        job = build_job(self.collection, self.catalog, mode, (pool,), self.profile, ("race",))
+        self.assertEqual([len(r.rows) for r in job.requests], [8, 8, 3])
+        provider = Mock(side_effect=[fake_response(job.requests[0]), "{}"])
+        result = run_job(job, provider)
+        self.assertEqual(result.completed, 1)
+        rows = tuple(ReviewRow(d, d.text, False) for d in result.drafts)
+        return Workspace(job, job.collection, 1, rows)
+
+    def test_resume_revision_and_translation_preserve_exact_remaining_indices(self):
+        for mode in ("revise", "translate"):
+            with self.subTest(mode=mode):
+                initial = self.split_revision_or_translation(mode)
+                recovered = self.restore(encode_workspace(self.checkpoint, initial))
+                pending = prepare_remaining(recovered, self.catalog, self.profile, ("race",), goal="concise")
+                self.assertEqual(len(pending.requests), 2)
+                for original, new in zip(initial.job.requests[1:], pending.requests):
+                    self.assertEqual(new.rows, original.rows)
+                    self.assertEqual((new.locale, new.key, new.context), (original.locale, original.key, original.context))
+                    if mode == "translate":
+                        self.assertEqual(new.source_locale, original.source_locale)
+                        self.assertEqual(new.target, original.target)
+                result = run_job(pending, fake_response)
+                self.assertEqual(result.completed, 2)
+                self.assertEqual([d.index for d in result.drafts], list(range(8, 19)))
+                full = tuple(r.draft for r in recovered.rows) + result.drafts
+                self.assertEqual(len(compose_bundle(recovered.job, full).pools[0].entries), 19)
+
+    def test_changed_pending_source_or_target_blocks_resume_without_mutation(self):
+        for mode in ("revise", "translate"):
+            with self.subTest(mode=mode):
+                initial = self.split_revision_or_translation(mode)
+                raw = encode_workspace(self.checkpoint, initial)
+                self.path.write_bytes(self.path.read_bytes().replace(b"Zeile 0.", b"Geaendert."))
+                rec = self.restore(raw)
+                self.assertTrue(rec.job.conflicts)
+                with self.assertRaisesRegex(GenerationError, "geändert"):
+                    prepare_remaining(rec, self.catalog, self.profile, ("race",))
+                self.assertEqual(len(rec.rows), 8)
+                self.assertEqual(rec.completed, 1)
+        self.path.write_bytes(SOURCE)
+        self.collection = read_collection(self.character, ADDON, SOURCE)
+        initial = self.state("missing", 17, fail_after=0)
+        pending_target = initial.job.requests[0].targets[0]
+        # Create exactly the formerly missing pool.
+        from character_text_transfer import Bundle, prepare_import, apply_transfer
+        from character_texts import PersonalPool
+        pool = PersonalPool(*pending_target.identity, ("Neu vorhanden.",))
+        with patch("character_text_edit.assert_wow_closed"):
+            plan = prepare_import(self.character, ADDON, SOURCE, Bundle(ADDON, (pool,)), mode="missing")
+            apply_transfer(plan, confirmed_closed=True)
+        recovered = self.restore(encode_workspace(self.checkpoint, initial))
+        with self.assertRaisesRegex(GenerationError, "geändert"):
+            prepare_remaining(recovered, self.catalog, self.profile, ("race",))
+
+    def test_rebuild_refuses_changed_local_source_incomplete_prefix_and_stale_snapshot(self):
+        initial = self.state(count=17, fail_after=1)
+        recovered = self.restore(encode_workspace(self.checkpoint, initial))
+        target = recovered.job.requests[1].targets[0]
+        catalog = Catalog(ADDON, tuple(t for t in self.catalog.targets if t != target))
+        with self.assertRaises(GenerationError):
+            prepare_remaining(recovered, catalog, self.profile, ("race",))
+        with self.assertRaises(GenerationError):
+            prepare_remaining(replace(recovered, rows=recovered.rows[:-1]), self.catalog, self.profile, ("race",))
+        with self.assertRaises(GenerationError):
+            prepare_remaining(initial, self.catalog, self.profile, ("race",))
+        self.path.write_bytes(SOURCE + b"\n")
+        with self.assertRaisesRegex(GenerationError, "geändert"):
+            prepare_remaining(recovered, self.catalog, self.profile, ("race",))
+
+    def test_run_guard_is_exclusive_and_released_after_close(self):
+        with acquire_run_guard(self.checkpoint):
+            with self.assertRaises(GenerationError):
+                with acquire_run_guard(self.checkpoint):
+                    self.fail("Concurrent run acquired the same workspace")
+            other = workspace_path(replace(self.character, name="Other"), ADDON, self.workspace_dir)
+            with acquire_run_guard(other):
+                pass
+        with acquire_run_guard(self.checkpoint):
+            pass
+
+    def test_completed_pool_conflict_does_not_repeat_or_block_unaffected_suffix(self):
+        target = next(t for t in self.catalog.targets if t.identity == ("deDE", "HELLO", "gruppe"))
+        others = [t for t in self.catalog.targets if t != target][:16]
+        job = build_job(self.collection, self.catalog, "append", (target, *others),
+                        self.profile, ("race",), 2)
+        provider = Mock(side_effect=[fake_response(job.requests[0]), "{}"])
+        result = run_job(job, provider)
+        initial = Workspace(job, job.collection, 1, tuple(ReviewRow(d, d.text, True) for d in result.drafts))
+        self.path.write_bytes(SOURCE.replace(b"Hallo euch.", b"Geaendert."))
+        recovered = self.restore(encode_workspace(self.checkpoint, initial))
+        self.assertIn(target.identity, recovered.job.conflicts)
+        pending = prepare_remaining(recovered, self.catalog, self.profile, ("race",))
+        self.assertEqual(len(pending.requests), 2)
+        self.assertNotIn(target, [t for r in pending.requests for t in r.targets])
+        provider = Mock(side_effect=fake_response)
+        result = run_job(pending, provider)
+        self.assertEqual(result.completed, 2)
+        self.assertTrue(all(not r.approved for r in recovered.rows if r.draft.identity == target.identity))

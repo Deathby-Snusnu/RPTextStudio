@@ -33,7 +33,7 @@ from character_text_transfer import apply_transfer, write_bundle
 from character_texts import LOCALES
 from character_workspace import (
     ReviewRow, Workspace, checkpoint_entry, discard_unreadable_checkpoint, encode_workspace, read_checkpoint, restore_workspace,
-    workspace_path, write_checkpoint,
+    acquire_run_guard, pending_requests, prepare_remaining, workspace_path, write_checkpoint,
 )
 
 APPROVE, POOL, ORIGINAL, PROPOSAL = range(4)
@@ -43,19 +43,32 @@ class _BatchWorker(QThread):
     step = Signal(int, object)
     outcome = Signal(object)
 
-    def __init__(self, job, provider, cancelled, parent=None):
+    def __init__(self, job, provider, cancelled, parent=None, *, offset=0, prior=()):
         super().__init__(parent)
         self.job, self.provider, self.cancelled = job, provider, cancelled
+        self.offset, self.prior = offset, tuple(prior)
+        self.checkpointed = Event()
+
+    def _step(self, completed, drafts):
+        self.checkpointed.clear()
+        self.step.emit(self.offset + completed, drafts)
+        # Do not dispatch another paid request until the GUI has persisted
+        # this validated response. A dead event loop must not block forever.
+        if not self.checkpointed.wait(timeout=30):
+            self.cancelled.set()
 
     def run(self):
         try:
-            self.outcome.emit(run_job(self.job, self.provider, cancelled=self.cancelled.is_set,
-                                      on_step=self.step.emit))
+            result = run_job(self.job, self.provider, cancelled=self.cancelled.is_set,
+                             on_step=self._step)
+            self.outcome.emit(replace(result, completed=self.offset + result.completed,
+                                      total=self.offset + result.total,
+                                      drafts=self.prior + result.drafts))
         finally:
             self.provider = None
 
 
-def preview_job(parent, job, provider):
+def preview_job(parent, job, provider, *, resumed=False):
     """Show every exact payload and get one explicitly scoped consent."""
     dialog = QDialog(parent)
     dialog.setWindowTitle("KI-Sammlung · alle Anfragen prüfen")
@@ -70,6 +83,11 @@ def preview_job(parent, job, provider):
                    f"bis zu {job.line_count} Vorschläge. "
                    + consent_text(provider) +
                    " Abbruch stoppt lokale Verarbeitung und weitere Anfragen. Keine automatische Wiederholung."
+                   + ("\nNur noch nicht erfolgreich gespeicherte Anfragen. Bereits übermittelte, "
+                      "abgebrochene oder ungültig beantwortete Anfragen können dennoch berechnet "
+                      "worden sein; ein erneuter Versand kann erneut Kosten verursachen. "
+                      "Die Einstellungen und Profildaten dieser neuen Vorschau gelten."
+                      if resumed else "")
                    + (f"\n{warning}" if warning else ""))
     label.setWordWrap(True)
     layout.addWidget(label)
@@ -110,6 +128,8 @@ class CollectionDialog(QDialog):
         self.run_collection = None
         self.reloaded = False
         self.worker = None
+        self.run_guard = None
+        self.resume_preparing = False
         self.cancelled = None
         self.outcome = None
         self.drafts = []
@@ -305,9 +325,11 @@ class CollectionDialog(QDialog):
         self.export_button.clicked.connect(self.export_approved)
         self.apply_button = QPushButton("Freigegebene Änderungen prüfen…")
         self.apply_button.clicked.connect(self.apply_approved)
+        self.resume_button = QPushButton("Fehlende Anfragen fortsetzen…")
+        self.resume_button.clicked.connect(self.prepare_resume)
         self.reset_button = QPushButton("Neuen Lauf vorbereiten…")
         self.reset_button.clicked.connect(self.reset)
-        for button in (self.export_button, self.apply_button, self.reset_button):
+        for button in (self.export_button, self.apply_button, self.resume_button, self.reset_button):
             row.addWidget(button)
         review_layout.addLayout(row)
         self.tabs.setTabEnabled(1, False)
@@ -361,16 +383,18 @@ class CollectionDialog(QDialog):
         self.restore_button.setEnabled(self.checkpoint_available)
         self.discard_checkpoint_button.setVisible(self.checkpoint_pending)
 
+    def workspace(self):
+        rows = tuple(ReviewRow(draft, self.review.item(i, PROPOSAL).text(),
+                              self.review.item(i, APPROVE).checkState() == Qt.Checked
+                              and draft.identity not in self.job.conflicts)
+                     for i, draft in enumerate(self.drafts))
+        return Workspace(self.job, self.run_collection, self.progress.value(), rows)
+
     def persist_checkpoint(self):
         if self.job is None or self.restoring:
             return True
         try:
-            rows = tuple(ReviewRow(draft, self.review.item(i, PROPOSAL).text(),
-                                  self.review.item(i, APPROVE).checkState() == Qt.Checked
-                                  and draft.identity not in self.job.conflicts)
-                         for i, draft in enumerate(self.drafts))
-            raw = encode_workspace(self.checkpoint_path, Workspace(
-                self.job, self.run_collection, self.progress.value(), rows))
+            raw = encode_workspace(self.checkpoint_path, self.workspace())
             write_checkpoint(self.checkpoint_path, raw, self.checkpoint_raw)
             self.checkpoint_raw = raw
             self.checkpoint_error = ""
@@ -505,6 +529,15 @@ class CollectionDialog(QDialog):
                      if self.pools.item(i, 0).checkState() == Qt.Checked)
 
     def refresh_selection(self, *_):
+        if self.resume_preparing and self.job is not None:
+            pending = pending_requests(self.job, self.progress.value())
+            self.count.setText(f"{self.progress.value()} erfolgreich · {len(pending)} offen")
+            self.hint.setText("Der ursprüngliche Pool-/Zeilenplan bleibt fest. "
+                              "Nur offene Anfragen werden mit den jetzt ausgewählten KI- und "
+                              "Profilangaben neu vorbereitet. Vor Versand alle Payloads erneut prüfen. "
+                              "Frühere, nicht erfolgreich gespeicherte Anfragen können bereits Kosten verursacht haben.")
+            self.start_button.setEnabled(bool(pending) and self.worker is None)
+            return
         mode, choices, variants = self.mode.currentData(), self.selected(), self.variants.value()
         requests, lines = estimate(mode, choices, variants)
         fits = within_limits(mode, choices, variants)
@@ -556,9 +589,99 @@ class CollectionDialog(QDialog):
         self.refresh_selection()
 
     def _preview(self, job, provider):
-        return preview_job(self, job, provider)
+        return preview_job(self, job, provider, resumed=self.resume_preparing)
+
+    def set_resume_controls(self, preparing):
+        self.resume_preparing = preparing
+        for widget in (self.language, self.kind, self.search, self.pools,
+                       self.select_button, self.clear_button):
+            widget.setVisible(not preparing)
+        self.mode.setEnabled(not preparing)
+        self.variants.setEnabled(not preparing and self.mode.currentData() not in ("revise", "translate"))
+        self.source_language.setEnabled(not preparing and self.mode.currentData() == "translate")
+        self.start_button.setText("Fehlende Anfragen prüfen…" if preparing else "Anfrageplan prüfen…")
+        self.tabs.setTabText(0, "Fortsetzen vorbereiten" if preparing else "Auswahl und Anfrage")
+
+    def prepare_resume(self):
+        if self.worker is not None or self.job is None or self.backup is not None:
+            return
+        pending = pending_requests(self.job, self.progress.value())
+        if not pending:
+            return
+        self.selection_page.setEnabled(True)
+        self.mode.setCurrentIndex(self.mode.findData(self.job.mode))
+        if self.job.mode == "translate":
+            self.source_language.setCurrentIndex(self.source_language.findData(pending[0].source_locale))
+        elif self.job.mode in ("append", "missing", "replace"):
+            self.variants.setValue(pending[0].variants)
+        self.set_resume_controls(True)
+        self.refresh_selection()
+        self.tabs.setCurrentIndex(0)
+        self.status.setText("Fortsetzung vorbereiten: KI-Anbieter und freigegebene Profildaten prüfen. "
+                            "Vorhandene Entwürfe und Freigaben bleiben erhalten.")
+
+    def _release_run_guard(self):
+        if self.run_guard is not None:
+            self.run_guard.close()
+            self.run_guard = None
+
+    def _start_worker(self, job, provider, cancelled, *, offset=0):
+        self.cancelled = cancelled
+        self.outcome = None
+        self.selection_page.setEnabled(False)
+        self.set_resume_controls(False)
+        self.tabs.setTabEnabled(1, True)
+        self.tabs.setCurrentIndex(1)
+        self.status.setText(f"{provider_name(provider)}-Lauf gestartet: {offset} erfolgreich, "
+                            f"{len(job.requests)} Anfragen werden ausgeführt. Keine automatische Wiederholung.")
+        self.worker = _BatchWorker(job, provider, cancelled, self, offset=offset, prior=self.drafts)
+        self.worker.step.connect(self.receive)
+        self.worker.outcome.connect(self.finish_outcome)
+        self.worker.finished.connect(self._finished)
+        self.refresh_review()
+        self.worker.start()
+
+    def start_remaining(self):
+        if (not self.resume_preparing or self.worker is not None or self.job is None
+                or self.backup is not None):
+            return
+        # Re-read immediately before planning; sticky conflicts reset affected
+        # approvals. A restore alone never authorizes an outbound request.
+        if not self.reload_saved_variables():
+            return
+        try:
+            catalog = discover_collection_catalog(self.collection.character.client_root, self.collection.addon)
+            job = prepare_remaining(self.workspace(), catalog, self.profile,
+                                    (k for k, box in self.fields.items() if box.isChecked()),
+                                    goal=self.goal.currentData(), note=self.note.text(),
+                                    related=self.relationships.selected)
+            cancelled = Event()
+            provider = self.provider_control.create(cancelled=cancelled.is_set)
+            if not self._preview(job, provider):
+                return
+            self.run_guard = acquire_run_guard(self.checkpoint_path)
+            assert_current(job.collection)
+            # Even while the consent dialog is open, installed AddOn sources
+            # can change. Recheck the exact plan before dispatch.
+            rechecked = prepare_remaining(
+                self.workspace(),
+                discover_collection_catalog(self.collection.character.client_root, self.collection.addon),
+                self.profile, (k for k, box in self.fields.items() if box.isChecked()),
+                goal=self.goal.currentData(), note=self.note.text(), related=self.relationships.selected)
+            if rechecked.requests != job.requests:
+                raise GenerationError("Anfrageplan wurde geändert. Bitte erneut prüfen.")
+            if not self.persist_checkpoint():
+                raise GenerationError("Fortsetzung nicht gestartet: Arbeitsstand kann nicht sicher gespeichert werden.")
+        except (OSError, ValueError) as exc:
+            self._release_run_guard()
+            self._warn(str(exc))
+            return
+        self._start_worker(job, provider, cancelled, offset=self.progress.value())
 
     def start(self):
+        if self.resume_preparing:
+            self.start_remaining()
+            return
         if (self.job is not None or self.worker is not None or self.checkpoint_pending
                 or not self.checkpoint_available):
             return
@@ -571,8 +694,10 @@ class CollectionDialog(QDialog):
             provider = self.provider_control.create(cancelled=cancelled.is_set)
             if not self._preview(job, provider):
                 return
+            self.run_guard = acquire_run_guard(self.checkpoint_path)
             assert_current(self.collection)
         except (OSError, ValueError) as exc:
+            self._release_run_guard()
             self._warn(str(exc))
             return
         self.job, self.cancelled = job, cancelled
@@ -581,19 +706,11 @@ class CollectionDialog(QDialog):
         self.progress.setValue(0)
         if not self.persist_checkpoint():
             self.job, self.run_collection, self.cancelled = None, None, None
+            self._release_run_guard()
             self._warn("Lauf nicht gestartet: Arbeitsstand kann nicht sicher gespeichert werden.")
             self.refresh_selection()
             return
-        self.selection_page.setEnabled(False)
-        self.tabs.setTabEnabled(1, True)
-        self.tabs.setCurrentIndex(1)
-        self.status.setText(f"{provider_name(provider)}-Lauf gestartet. Keine automatische Wiederholung.")
-        self.worker = _BatchWorker(job, provider, cancelled, self)
-        self.worker.step.connect(self.receive)
-        self.worker.outcome.connect(self.finish_outcome)
-        self.worker.finished.connect(self._finished)
-        self.refresh_review()
-        self.worker.start()
+        self._start_worker(job, provider, cancelled)
 
     def receive(self, completed, drafts):
         self.review.blockSignals(True)
@@ -611,7 +728,13 @@ class CollectionDialog(QDialog):
             self.review.blockSignals(False)
         self.progress.setValue(completed)
         self.refresh_review()
-        self.persist_checkpoint()
+        try:
+            if not self.persist_checkpoint() and self.worker is not None:
+                self.cancelled.set()
+                self.cancel_button.setEnabled(False)
+        finally:
+            if self.worker is not None:
+                self.worker.checkpointed.set()
 
     def finish_outcome(self, result):
         self.outcome = result
@@ -621,14 +744,19 @@ class CollectionDialog(QDialog):
             message = "Lauf abgebrochen; keine weiteren Requests. Bereits gesendete Anfragen können serverseitig weiterlaufen (Cloud ggf. mit Kosten)."
         else:
             message = "Lauf bei einer fehlgeschlagenen Anfrage gestoppt: " + result.error
+        if self.checkpoint_error:
+            message += " Achtung: letzter Arbeitsstand nicht sicher gespeichert."
         self.status.setText(f"{message} {result.completed}/{result.total} Anfragen erfolgreich. "
                             "Vorhandene Vorschläge können geprüft werden.")
 
     def _finished(self):
         worker, self.worker = self.worker, None
         worker.deleteLater()
-        self.refresh_review()
-        self.persist_checkpoint()
+        try:
+            self.refresh_review()
+            self.persist_checkpoint()
+        finally:
+            self._release_run_guard()
 
     def cancel_run(self):
         if self.worker is not None:
@@ -638,7 +766,7 @@ class CollectionDialog(QDialog):
 
     def reload_saved_variables(self):
         if self.worker is not None:
-            return
+            return False
         try:
             if self.job is not None:
                 job = reconcile_job(self.job)
@@ -648,7 +776,7 @@ class CollectionDialog(QDialog):
                 collection = reload_collection(self.collection)
         except (OSError, ValueError) as exc:
             self._warn("Neu einlesen fehlgeschlagen. Bisherige Vorschläge und Freigaben bleiben erhalten. " + str(exc))
-            return
+            return False
         selected = self.selected() if job is None else ()
         old = self.existing
         self.collection, self.job = collection, job
@@ -670,7 +798,9 @@ class CollectionDialog(QDialog):
         self.status.setText(f"SavedVariables neu eingelesen. {len(blocked)} Konfliktpools mit Vorschlägen. "
                             "Keine KI-Anfrage und keine Dateiänderung; bisherige Entwürfe bleiben erhalten.")
         self.refresh_review()
-        self.persist_checkpoint()
+        if self.resume_preparing:
+            self.refresh_selection()
+        return self.persist_checkpoint()
 
     def blocked_draft_pools(self):
         return {d.identity for d in self.drafts if self.job and d.identity in self.job.conflicts}
@@ -871,6 +1001,10 @@ class CollectionDialog(QDialog):
         self.export_button.setEnabled(idle and count > 0 and valid_selection)
         self.apply_button.setEnabled(idle and count > 0 and valid_selection and self.collection.snapshot is not None)
         self.reset_button.setEnabled(idle and self.job is not None)
+        pending = len(pending_requests(self.job, self.progress.value())) if self.job is not None else 0
+        self.resume_button.setVisible(bool(pending))
+        self.resume_button.setEnabled(idle and pending > 0 and self.backup is None)
+        self.resume_button.setText(f"{pending} fehlende Anfrage{'n' if pending != 1 else ''} fortsetzen…")
         self.cancel_button.setEnabled(not idle and not self.cancelled.is_set())
         hint = "Nicht freigegebene Vorschläge werden nicht übernommen."
         if self.job and self.job.mode == "replace":
@@ -924,10 +1058,13 @@ class CollectionDialog(QDialog):
             if self.job.mode == "replace" and not self._confirm(
                     "Bei den freigegebenen Pools alle vorhandenen Zeilen durch die neuen Varianten ersetzen?"):
                 return
-            if len(approved) < len(self.drafts):
+            pending = len(pending_requests(self.job, self.progress.value()))
+            if len(approved) < len(self.drafts) or pending:
                 warning = "Beim Speichern wird der Dialog geschlossen; nicht freigegebene Vorschläge werden verworfen."
                 if self.blocked_draft_pools():
                     warning += " Auch gesperrte Konfliktentwürfe gehen verloren. Diese vorher kopieren."
+                if pending:
+                    warning += f" {pending} offene Anfragen können danach nicht mehr in diesem Lauf fortgesetzt werden."
                 if not self._confirm(warning + " Fortfahren?"):
                     return
             review = PoolReviewDialog(plan, self)
@@ -964,6 +1101,7 @@ class CollectionDialog(QDialog):
         self.review.setRowCount(0)
         self.originals_view.clear()
         self.selection_page.setEnabled(True)
+        self.set_resume_controls(False)
         self.tabs.setCurrentIndex(0)
         self.tabs.setTabEnabled(1, False)
         self.progress.setRange(0, 1)
