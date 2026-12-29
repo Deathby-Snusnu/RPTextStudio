@@ -85,12 +85,12 @@ vollständige Zielpools freigeben. Optionales Lore-Profil, kein Zwang zur
 Neugenerierung. Siehe [Handbuch](HANDBUCH.md#ai-character-workshop--mehrsprachige-charakterstimme-phase-4a).
 
 **Phase 4b – Charakterbeziehungen:** In KI-Textentwurf, KI-Überarbeitung
-und KI-Sammlung über **Bezugspersonen…** bis zu vier andere Charakterprofile
-explizit auswählen (lokales Profil oder portable JSON-Datei). Beziehung aus
-Sicht des Hauptcharakters beschreiben, zusätzliche Profilfelder einzeln
-freigeben und die Anfragevorschau prüfen. Kein automatischer Profilzugriff
-beim Öffnen der KI-Werkstatt, keine dauerhafte Verknüpfung und keine Änderung
-der beteiligten Profile. Siehe
+und KI-Sammlung über **Bezugspersonen…** bis zu 256 Kontakte pro Hauptcharakter
+lokal speichern (lokales Profil oder portable JSON-Datei), suchen und bearbeiten.
+Beziehung und ausgewählte RP-Felder werden lokal als Kopie gespeichert. Bis zu
+vier Kontakte ausdrücklich aktivieren oder die letzte Auswahl bewusst laden;
+neue KI-Werkstätten starten leer. Keine automatische Übermittlung, keine
+Änderung der beteiligten Profile oder SavedVariables. Siehe
 [Handbuch](HANDBUCH.md#ai-character-workshop--bezugspersonen-phase-4b).
 
 **Phase 4c – Anbieterwahl:** In allen Charakterwerkstatt-Dialogen sind

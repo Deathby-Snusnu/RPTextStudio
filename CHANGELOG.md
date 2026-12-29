@@ -5,6 +5,17 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S08/S09: dauerhafter, gerichteter Beziehungsbestand je WoW-Installation,
+  Account, Realm und Hauptcharakter, AddOn-übergreifend in allen KI-Werkstätten.
+  Bis zu 256 Kontakte (lokales oder portables Profil), Beziehungsbeschreibung
+  und ausschließlich markierte RP-Feldwerte speichern, suchen, bearbeiten,
+  löschen und bei Bedarf aus Profil aktualisieren. Letzte bestätigte aktive
+  Auswahl explizit wieder laden; neue Werkstatt startet leer, weiterhin maximal
+  vier aktive Personen und 24 KiB Kontext. Keine automatischen Profil-Updates
+  oder KI-Aufrufe; bei nicht verfügbarem/geändertem Lokalprofil bewusste
+  Entscheidung über gespeicherte Kopie. Atomare Speicherung mit Scope- und
+  Konfliktschutz; keine vollständigen Profile, Quelldateipfade oder Zugangsdaten.
+
 - S07: unterbrochene KI-Sammlungen nach erneuter ausdrücklicher Freigabe
   fortsetzen. Nur der nicht erfolgreich gespeicherte Anfrageteil wird anhand
   des unveränderten Pool-/Zeilenplans und der aktuell ausgewählten KI- und

@@ -388,42 +388,60 @@ RP-Kontakte haben. In **KI-Textentwurf…**, **KI-Überarbeitung…** und
 hinzufügen. Das freie Beziehungsfeld des eigenen Lore-Profils bleibt
 unverändert und unabhängig davon nutzbar.
 
-1. **Bezugspersonen… (0/4)** öffnen. Der Dialog listet andere erkennbare
-   Charaktere derselben WoW-Installation lokal auf. Erst **Lokales Profil
-   laden** liest das ausdrücklich ausgewählte gespeicherte Lore-Profil;
-   alternativ **Profildatei öffnen…** für eine portable RP-Profildatei
-   (JSON), beispielsweise aus einer anderen Installation.
+1. **Bezugspersonen… (0/4)** öffnen. Auf **Gespeicherte Bezugspersonen**
+   lässt sich der lokale Bestand des Hauptcharakters durchsuchen. Neue
+   Kontakte im zweiten Reiter anlegen: **Lokales Profil laden (neu)**
+   liest das ausdrücklich ausgewählte gespeicherte Lore-Profil;
+   alternativ **Profildatei öffnen (neu)…** für eine portable RP-Profildatei
+   (JSON), beispielsweise von einem Mitspieler oder einer anderen Installation.
 2. Die Beziehung aus der Perspektive des Hauptcharakters formulieren,
    z. B. „ältere Schwester; sie necken sich, vertrauen einander“. Mit
    dem RP-Namen und der Beziehung bilden optional markierte Felder
    (Volk, Klasse, Anrede, Spezialisierung, Berufe, Persönlichkeit, Lore,
-   Sprachstil, Begleiter) den Kontext. Andere Felder, weitere Kontakte
-   und Stilregler dieser Person werden nicht übernommen.
-3. Die lokale Vorschau prüfen und **Bezugsperson zur Auswahl hinzufügen**.
-   Maximal vier Personen, 600 Zeichen Beziehungsbeschreibung je Person
-   und 24 KiB serialisierter Gesamtkontext. Gleiche RP-Namen und der
-   Hauptcharakter selbst werden ausgeschlossen; eindeutig benannte Personen
-   verwenden. Über **Markierte Bezugsperson entfernen** die Auswahl
-   ändern. **Auswahl übernehmen** bestätigt nur die Liste im Dialog;
-   **Abbrechen** ändert sie nicht. Zum Ändern einer Person diese entfernen
-   und mit den gewünschten Angaben erneut hinzufügen.
-4. Im KI-Dialog sind Anzahl und Namen der ausgewählten Kontakte sichtbar.
+   Sprachstil, Begleiter) den Kontext. Andere Felder und Stilregler
+   dieser Person werden nicht übernommen.
+3. Die lokale Vorschau prüfen. **Lokal vormerken (ohne aktivieren)**
+   fügt den Kontakt zum lokalen Bestand hinzu; **Vormerken und aktivieren**
+   nimmt ihn zusätzlich in die aktive Liste oben auf. Bis zu 256 Kontakte
+   pro Hauptcharakter, maximal vier gleichzeitig aktiv, 600 Zeichen
+   Beziehungsbeschreibung je Person und 24 KiB aktiver Gesamtkontext.
+   Gleiche RP-Namen und der Hauptcharakter selbst werden ausgeschlossen.
+4. Gespeicherte Personen suchen, **Bearbeiten…**, **Löschen…** oder
+   **Zur aktiven Auswahl hinzufügen**. **Aus aktiver Auswahl entfernen**
+   löscht nicht den gespeicherten Kontakt. Beim Bearbeiten bleiben Text
+   und markierte Felder erhalten; **Gespeicherten Kontakt aus Profil
+   aktualisieren…** lädt auf Wunsch die aktuellen Profilwerte (portables
+   Profil erneut auswählen). Bei geänderten oder fehlenden lokalen
+   Profilen muss die Nutzung der gespeicherten Kopie bestätigt werden.
+   Geänderte aktive Kopien müssen erneut aktiviert werden.
+5. Mit **Auswahl übernehmen** werden die vorgemerkten Änderungen und die
+   bestätigte aktive Auswahl lokal gespeichert. **Abbrechen** verwirft
+   beides. Die nächste neue KI-Werkstatt startet ohne aktive Kontakte;
+   **Letzte Auswahl laden** stellt sie auf Wunsch wieder her. Eine bloße
+   Bestandsbearbeitung ohne aktive Auswahl löscht die letzte Auswahl nicht.
+6. Im KI-Dialog sind Anzahl und Namen der ausgewählten Kontakte sichtbar.
    Die vollständige Anfragevorschau enthält den genauen Kontext für jeden
    Request. Erst die normale ausdrückliche API-Freigabe übermittelt ihn.
-   Installationspfad, Realm, Account, nicht gewählte Felder sowie andere
-   SavedVariables werden nicht automatisch gesendet. Selbst eingegebene
-   sensible Angaben bitte vor der Freigabe prüfen.
-5. Die KI soll Beziehungen sparsam und nur in passendem Kontext einfließen
+   Installationspfad, Realm, Account, interne lokale Referenzen und IDs,
+   nicht gewählte Felder sowie nicht aktivierte Kontakte werden nicht
+   automatisch gesendet. Selbst eingegebene sensible Angaben bitte vor
+   der Freigabe prüfen.
+7. Die KI soll Beziehungen sparsam und nur in passendem Kontext einfließen
    lassen. Ein Kontakt ist nicht automatisch anwesend oder ein Zauberziel;
    Platzhalter bleiben geschützt. Bei Überarbeitung und Übersetzung dient
    der Kontext zum Verständnis vorhandener Aussagen, nicht zum Erfinden
    neuer Begegnungen oder Fakten. Inhaltliche Prüfung bleibt erforderlich.
 
-Die Auswahl ist **rein dialogbezogen**; sie wird nicht dauerhaft gespeichert.
-In der Sammlungswerkstatt wird sie beim Vorbereiten eines neuen Laufs geleert.
-Beide Charakterprofile und deren persönliche Textbestände bleiben unabhängig;
-nur ausdrücklich freigegebene Vorschläge für den Hauptcharakter können wie
-bisher exportiert oder über die abgesicherte Vorschau gespeichert werden.
+Der Bestand wird separat und unverschlüsselt im lokalen App-Einstellungsordner
+`character_relationships` gespeichert, eindeutig je WoW-Installation,
+Account, Realm und Hauptcharakter, gemeinsam für alle AddOns. Es werden nur
+die gewählten RP-Feldwerte kopiert, keine vollständigen Profile, API-Keys
+oder portablen Quelldateipfade. Bei einem beschädigten Bestand sind temporäre
+Auswahlen nach zusätzlicher Bestätigung möglich; die Datei bleibt unverändert.
+In der Sammlungswerkstatt wird die aktive Auswahl beim Vorbereiten eines neuen
+Laufs geleert, nicht der gespeicherte Bestand. Charakterprofile und persönliche
+Textbestände bleiben unabhängig; nur ausdrücklich freigegebene Vorschläge für
+den Hauptcharakter können wie bisher exportiert oder abgesichert gespeichert werden.
 
 ## AI Character Workshop – KI-Anbieter (Phase 4c)
 

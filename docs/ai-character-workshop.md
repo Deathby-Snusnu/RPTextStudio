@@ -211,14 +211,30 @@ ein echter API-Aufruf und die Windows-/WoW-Nutzerabnahme stehen aus.
   Profilsammlung beim Öffnen der Werkstatt.
 - [x] Bis zu vier Kontakte mit eindeutigem RP-Namen, gerichteter
   Beziehungsbeschreibung und einzeln freigegebenen Zusatzfeldern (24 KiB
-  Gesamtkontext). Eigenständige Vorschau und Entfernen/Abbrechen; keine
-  dauerhafte Profilverknüpfung oder gespeicherten neuen Identitätsdaten.
+  Gesamtkontext). Eigenständige Vorschau und Entfernen/Abbrechen.
+  Mit S08/S09 optionaler dauerhafter lokaler Bestand separat zur aktiven Auswahl.
 - [x] Sprachliche Berücksichtigung optionaler Beziehungen, ohne Kontakt
   als anwesend oder Ziel anzunehmen; Originalbedeutung in Revision/
   Übersetzung erhalten. Bestehende Validierungs- und Transferregeln
   weiterhin verbindlich. Semantische Qualität muss der Nutzer prüfen.
 - [x] Backend-/Qt-Regressionstests mit Testprofilen und Testprovider;
   Windows-/WoW-Praxistest weiterhin offen.
+- [x] S08/S09: separater, versionierter Beziehungsbestand je exaktem lokalen
+  Hauptcharakter (WoW-Installation/Account/Realm/Charakter, AddOn-unabhängig).
+  Bis zu 256 gerichtete Kontakte aus lokalen oder portablen Profilen; Name,
+  Beziehungsbeschreibung und nur ausgewählte RP-Feldwerte als lokale Kopie.
+  Auswahl der höchstens vier aktiven Kontakte bleibt getrennt, nie automatisch
+  aktiviert. Letzte bestätigte Auswahl manuell laden, suchen, bearbeiten,
+  entfernen (nur aktive Auswahl) oder löschen (lokaler Bestand). Änderungen
+  erst mit „Auswahl übernehmen“ atomar speichern; Abbrechen lässt Datei und
+  aktive Auswahl unverändert. Beschädigten/konkurrierend geänderten Bestand
+  nicht überschreiben. Bei veränderten/fehlenden lokalen Profilen vor Nutzung
+  der Kopie warnen; Aktualisieren nur auf ausdrückliche Aktion. Portable Kopien
+  ohne Dateipfad, aktualisieren durch erneute Dateiauswahl. Nur gewählte
+  Kontextdaten gehen nach separater Anfragefreigabe zur KI; lokale Referenzen,
+  IDs und nicht aktivierte Kontakte niemals. Lokaler Bestand unverschlüsselt
+  im App-Einstellungsordner (character_relationships). Keine automatische
+  Änderung der Charakterprofile, SavedVariables oder KI-Arbeitsstände.
 
 ## Phase 4c: Anbieterwahl (implementiert)
 
