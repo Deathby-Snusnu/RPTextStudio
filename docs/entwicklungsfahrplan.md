@@ -1,9 +1,9 @@
 # RPTextStudio – Entwicklungsfahrplan und Ideensammlung
 
 **Stand:** 29. Dezember 2026  
-**Ausgangsversion:** 2.6.1 (veröffentlicht)  
-**Planungsstatus:** S01–S13 gemergt; 2.6.2 in Release-Vorbereitung.  
-Praktische Abnahme und Signierung offen; C-/UX-/Kreativpakete bleiben zukünftige Planung.
+**Ausgangsversion:** 2.6.2 (veröffentlicht am 29. Dezember 2026)  
+**Planungsstatus:** S01–S13 gemergt, 2.6.2 mit signiertem Installer-Manifest veröffentlicht; C01a im Quellstand.  
+Vollständiger Upgrade-Praxistest und übrige Abnahme offen; weitere C-/UX-/Kreativpakete in Planung.
 
 ## 1. Vision und Leitmotiv
 
@@ -34,8 +34,8 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 | Ziel | Schwerpunkt | Status |
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
-| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01–S13 gemergt, PR #95: alle sechs CI-Prüfungen erfolgreich; Signierung und Praxisabnahme offen |
-| 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | Konzept |
+| 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01–S13 gemergt; [v2.6.2 veröffentlicht](https://github.com/Deathby-Snusnu/RPTextStudio/releases/tag/v2.6.2), signiertes Manifest vorhanden; vollständiger Upgrade-Praxistest offen |
+| 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | C01a im Quellstand; weitere Schritte in Planung |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
 
@@ -54,17 +54,18 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 ### S01/S02 – App-Updater
 
-- [x] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen (S01, unveröffentlicht).
+- [x] Optionale automatische Prüfung beim Programmstart, manuell über Hilfe → Nach Updates suchen (S01, seit 2.6.2 veröffentlicht).
 - [x] Nur veröffentlichte stabile GitHub-Releases prüfen; Drafts und Pre-Releases ausschließen (S01).
 - [x] Installierte und letzte stabile Version, Release Notes und Downloadgröße des passenden Installers anzeigen; Browser-Verweis (S01).
 - [ ] Windows-/GUI-Abnahme der S01-Updateprüfung.
-- [x] S02a: Download-Backend mit unabhängiger Ed25519-Signatur eines Manifests, fester Vertrauenswurzel, frischer Release-/Commit-Abfrage und SHA-256-Verifikation (unveröffentlicht; ohne provisionierten Prüfschlüssel grundsätzlich gesperrt).
+- [x] S02a: Download-Backend mit unabhängiger Ed25519-Signatur eines Manifests, fester Vertrauenswurzel, frischer Release-/Commit-Abfrage und SHA-256-Verifikation (seit 2.6.2 veröffentlicht; ohne provisionierten Prüfschlüssel grundsätzlich gesperrt).
 - [x] Produktions-Prüfschlüssel durch Maintainer lokal erzeugen und nur öffentlichen Schlüssel im Quellcode hinterlegen.
 - [ ] Künftige CI-Release-Pakete separat mit dem lokal verwahrten privaten Schlüssel signieren. Siehe [UPDATE-SIGNING.md](../UPDATE-SIGNING.md).
-- [x] S02b: Download in der App anbieten; Herkunftsprüfung, erneute Hash-/Signaturprüfung unter Windows-Dateisperren unmittelbar vor dem interaktiven Installer-Start (unveröffentlicht). Ein Hash aus derselben Release-Quelle genügt nicht.
+- [x] S02b: Download in der App anbieten; Herkunftsprüfung, erneute Hash-/Signaturprüfung unter Windows-Dateisperren unmittelbar vor dem interaktiven Installer-Start (seit 2.6.2 veröffentlicht). Ein Hash aus derselben Release-Quelle genügt nicht.
 - [x] Vor Installer-Start ausdrückliche Zustimmung, Sperre bei ungespeicherten Arbeitsständen und offenen Bearbeitungsdialogen, kontrolliertes UI-Ende; keine erzwungene Schließung anderer Programme (S02b).
 - [x] Native Windows-PR-CI (PR #85).
-- [ ] Tatsächlicher signierter Release und praktische Abnahme des vollständigen S02b-Updatewegs.
+- [x] Erster veröffentlichter Release v2.6.2 mit signiertem Manifest und Installer (29.12.2026).
+- [ ] Praktische Abnahme des vollständigen S02b-Updatewegs von 2.6.2 auf einen neueren signierten Release.
 - [ ] Einstellungen, Charakterprofile, Beziehungen, persönliche Texte und Entwürfe beim Upgrade bewahren; API-Key nicht exportieren oder in Logs aufnehmen.
 - [x] Fehler der Updateprüfung, kein Netz und Versionskonflikte verständlich behandeln; API-Caching und Rate-Limits berücksichtigen (S01).
 - [x] Unvollständigen oder manipulierten Download im Backend ablehnen; Abbruch-/Bereinigungs- und Revalidierungstests (S02a).
@@ -153,7 +154,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
-| C01 | Persönliche Charaktertexte im Hauptfenster | Hoch |
+| C01 | Persönliche Charaktertexte im Hauptfenster | Hoch – C01a: eingebetteter Arbeitsbereich, CI/Praxisabnahme offen; weitere Navigation/UX schrittweise |
 | C02 | Vergleich und Übernahme allgemeiner/persönlicher Texte | Hoch |
 | C03 | Charakterbezogene Textinventur und fehlende Pools | Hoch |
 | C04 | Wiederverwendbare Stilvorlagen und Profilbibliothek | Mittel |
@@ -161,9 +162,9 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | C06 | Token- und KI-Kostenübersicht | Mittel |
 | C07 | Technische und KI-gestützte Textqualitätsprüfung | Mittel |
 
-- [ ] Eigener charakterzentrierter Arbeitsbereich mit Installation, Account, Realm, Charakter, AddOn, Sprache, Pool, Kontext und persönlicher Priorität; tatsächlichen Charakternamen in der Vorschau verwenden.
+- [x] C01a (unveröffentlicht): eigener Reiter „Persönliche RP-Texte“ mit ausdrücklich gewählter WoW-Installation, Account/Realm/Charakter, AddOn, Sprach-/Bereichsfilter, Pool, Kontext und persönlicher Priorität. Gemeinsame Oberfläche mit bisherigem Dialog; vereinfachte Vorschau der ersten Variante mit tatsächlichem Charakternamen. Keine Änderungen ohne den bestehenden Prüf-/Sicherungsweg. Quelltext-Aktionen im Reiter gesperrt; Quelltext-Entwürfe bleiben erhalten. CI/Praxisabnahme offen.
 - [ ] Persönliche und allgemeine Texte eindeutig kennzeichnen, vergleichen und allgemeine als Vorlage für persönliche Texte kopieren.
-- [ ] KI-Textentwurf, Überarbeitung, Sammlung, Profil, Beziehungen und Übersetzung direkt erreichbar machen; weniger verschachtelte Fenster.
+- [x] C01a: KI-Textentwurf, Überarbeitung, Sammlung und Profil direkt aus dem neuen Reiter erreichbar. Beziehungen/Übersetzungen bleiben in den bestehenden Dialogen; weiter vereinfachte Navigation folgt.
 - [ ] Textinventur je Charakter, RPChatMod, Klassen-AddOn, Ambient, MusicRP, Sprache und Kontext; fehlende technisch identifizierte Pools gezielt zur Bearbeitung auswählen.
 - [ ] Sichtbar machen, welche Pools bereits eigene Varianten besitzen und wo allgemeine Texte als Fallback dienen; keine scheinpräzisen Abdeckungswerte bei fehlender Runtime-Evidenz.
 - [ ] Deutsch, Englisch und Französisch gemeinsam verwalten; vorhandene Übersetzungen erhalten.
@@ -263,13 +264,13 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 
 ## 10. Offene Entscheidungen
 
-- 2.6.2 bündelt S01–S13. Die Abnahme (einschließlich tatsächlicher Signierung) steht in der [Release-Checkliste](releases/2.6.2-checklist.md).
+- 2.6.2 bündelt S01–S13 und wurde signiert veröffentlicht. Die verbleibende praktische Abnahme steht in der [Release-Checkliste](releases/2.6.2-checklist.md).
 - Modell-Standardvorgabe: bestehende Vorgaben und lokale Einstellungen bleiben in 2.6.2 unverändert; eine andere Standardvorgabe wird nur nach gesonderter Nutzerentscheidung übernommen.
 - Welche UX-Prototypen zuerst getestet werden und ob Qt Quick/QML einen Mehrwert bietet.
 - Freigegebene Unterstützungslinks: Amazon-Wunschliste und PayPal.Me; weitere Anbieter nur nach ausdrücklicher Freigabe.
-- Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Öffentlicher Produktions-Prüfschlüssel hinterlegt; praktische S02b-Abnahme, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
+- Ed25519-Verfahren für unabhängige Installer-Herkunft gewählt (S02a). Öffentlicher Produktions-Prüfschlüssel hinterlegt; praktische S02b-Abnahme auf neueren Release, mögliche Windows-Authenticode-Signierung und praktische Upgrade-Wiederherstellung offen.
 - Welche zusätzlichen Ideen aus dem weiteren Spielbetrieb aufgenommen werden.
 
-**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt, signierter Download und kontrollierter Installer-Start noch unveröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release und praktische Upgrade-Abnahme bleiben offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
+**S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt; signierter Download und kontrollierter Installer-Start seit v2.6.2 veröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release v2.6.2 veröffentlicht; praktische Upgrade-Abnahme bleibt offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
 
-**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und Abnahmecheckliste für 2.6.2 sind vorbereitet. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil dieses Releases.
+**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und archivierte Abnahmecheckliste für 2.6.2 liegen vor. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil des veröffentlichten Releases. C01a beginnt im nachfolgenden Entwicklungsstand.

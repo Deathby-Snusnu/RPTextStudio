@@ -3,11 +3,18 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
-## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (Release-Vorbereitung)
+**Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
+„Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
+Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben
+beim Wechsel erhalten und Quelltextaktionen sind im persönlichen Reiter gesperrt.
+Keine Änderung an Speicher-/Backup-/Prozessprüfungen. Vergleich und Inventur
+folgen getrennt. CI- und Windows-Abnahme offen.
 
-S01–S13 sind im Hauptbranch integriert. Die Freigabe des signierten
-Windows-Installers und die praktische Abnahme stehen noch aus; dies ist
-kein Veröffentlichungsdatum. Siehe [Release-Notizen](docs/releases/2.6.2-notes.md)
+## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (29. Dezember 2026)
+
+S01–S13 sind im Hauptbranch integriert. Der Installer mit signiertem Manifest
+ist veröffentlicht; die vollständige praktische Upgrade-Abnahme auf einen
+neueren Release steht noch aus. Siehe [Release-Notizen](docs/releases/2.6.2-notes.md)
 und [Abnahmecheckliste](docs/releases/2.6.2-checklist.md).
 
 - S13: „Hilfe → Status und Diagnose…“ mit lokaler WoW-Erkennung,

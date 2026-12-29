@@ -2,8 +2,8 @@
 
 ## Windows-Installer und Release-Entwurf
 
-Der aktuelle Quellstand ist 2.6.2 (Release-Vorbereitung). Bis zur manuellen
-Freigabe bleibt 2.6.1 der veröffentlichte stabile Stand. Downloads stehen unter
+Der aktuelle Quellstand ist 2.6.2 mit nachfolgender, unveröffentlichter Entwicklung.
+Der stabile Release 2.6.2 wurde am 29. Dezember 2026 mit signiertem Update-Manifest veröffentlicht. Downloads stehen unter
 [Releases](https://github.com/Deathby-Snusnu/RPTextStudio/releases).
 Der Windows-Build erzeugt ein befristetes CI-Artefakt mit Versions-/Commit-Metadaten
 und Prüfsumme. Maintainer können über den manuellen Workflow einen
@@ -12,6 +12,14 @@ bleibt ein separater manueller Schritt. Siehe
 [Windows-Installer und Release-Verfahren](WINDOWS-INSTALLER.md).
 
 ## RPTextStudio 2.6.2: Stabilität und Bedienkomfort
+
+**Nachfolgender Entwicklungsstand (C01a, unveröffentlicht):** Im Hauptfenster
+führt der Reiter **Persönliche RP-Texte** direkt zur Charakterverwaltung.
+WoW-Installation bewusst auswählen; kein AddOn-Projekt nötig. Die Funktionen
+zum Bearbeiten, Importieren, Sichern, KI-Entwurf und zur persönlichen Priorität
+verwenden dieselben geprüften Abläufe wie der bestehende Dialog. Allgemeine
+Quelltexte bleiben in einem eigenen Reiter; nicht gespeicherte Änderungen
+bleiben beim Wechsel erhalten. Noch keine Vergleichsansicht (C02).
 
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
@@ -62,7 +70,7 @@ Versionshinweise und die Installergröße. Die optionale Startprüfung meldet
 ein verfügbares App-Update in der Statusleiste. Die GitHub-Release-Seite
 öffnet sich nur auf Klick. Der signierte Download und der interaktive
 Installer-Start sind angebunden. Ein vom Release unabhängiger öffentlicher
-Prüfschlüssel ist im Quellcode hinterlegt. 2.6.2 ist der erste vorgesehene
+Prüfschlüssel ist im Quellcode hinterlegt. 2.6.2 ist der erste veröffentlichte
 signierte Release und muss von 2.6.1 aus noch manuell installiert werden.
 Keine automatische Schließung anderer Programme oder ungefragte Installation. Siehe
 [Handbuch](HANDBUCH.md) und [Update-Signatur für Maintainer](UPDATE-SIGNING.md).
