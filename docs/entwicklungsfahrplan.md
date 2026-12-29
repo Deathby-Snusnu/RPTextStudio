@@ -100,7 +100,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | --- | --- | --- |
 | S08 | Dauerhafte lokale Beziehungen pro Charakter, einschließlich Text und Feldauswahl | Hoch – implementiert, Windows-/WoW-Abnahme offen |
 | S09 | Größerer Beziehungsbestand und wiederverwendbare Auswahl | Hoch – gemeinsam mit S08 implementiert, Windows-/WoW-Abnahme offen |
-| S10 | Vorschläge für Beziehungstexte aus bestehender Lore | Mittel – implementiert, Windows-/WoW-Abnahme offen |
+| S10 | Vorschläge für Beziehungstexte aus bestehender Lore | Mittel – gemergt, Windows-CI erfolgreich, Praxistest offen |
 
 - [x] Mehr als vier Beziehungen dauerhaft hinterlegen (technisches Limit 256 Kontakte pro Hauptcharakter); pro KI-Anfrage weiterhin maximal vier aktive Kontakte und das bestehende Kontextgrößenlimit.
 - [x] Hauptcharakter und Bezugsperson eindeutig zuordnen. Gerichtete Beziehung: Grimnir → Biergar kann sich von Biergar → Grimnir unterscheiden.
@@ -113,19 +113,19 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 
 | ID | Vorhaben | Priorität |
 | --- | --- | --- |
-| S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch |
+| S11 | Geführtes Feedback direkt aus RPTextStudio als GitHub-Issue-Entwurf | Hoch – implementiert, Windows-/Browser-Abnahme offen |
 | S12 | Menüpunkt „Projekt unterstützen“ | Mittel |
 | S13 | Zentraler Status- und Diagnosebereich | Hoch |
 
 #### Feedback
 
-- [ ] Hilfe → Fehler melden / Verbesserung vorschlagen bzw. Feedback geben.
-- [ ] Kategorien: Fehlermeldung, Funktionswunsch, UX/UI, allgemeines Feedback.
-- [ ] Titel, Beschreibung, bei Fehlern Schritte zur Reproduktion, erwartetes und tatsächliches Verhalten.
-- [ ] Optionale technische Informationen (Version, Betriebssystem, ggf. bereinigte Diagnose); Vorschau vor Übermittlung.
-- [ ] GitHub-Issue-Vorlagen nutzen und vorausgefüllten Entwurf im Standardbrowser öffnen; der Benutzer prüft und veröffentlicht selbst. Kein zusätzlicher GitHub-Key in RPTextStudio erforderlich.
-- [ ] Kopier-/Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository.
-- [ ] Niemals Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte unbemerkt übermitteln.
+- [x] Hilfe → Fehler melden / Verbesserung vorschlagen bzw. Feedback geben.
+- [x] Kategorien: Fehlermeldung, Funktionswunsch, UX/UI, allgemeines Feedback.
+- [x] Titel, Beschreibung, bei Fehlern Schritte zur Reproduktion, erwartetes und tatsächliches Verhalten.
+- [x] Optionale technische Informationen (Version, Buildkennung, Betriebssystem); Vorschau vor Übermittlung. Bereinigte Diagnose folgt separat mit S13.
+- [x] GitHub-Issue-Vorlagen nutzen und vorausgefüllten Entwurf im Standardbrowser öffnen; der Benutzer prüft und veröffentlicht selbst. Kein zusätzlicher GitHub-Key in RPTextStudio erforderlich.
+- [x] Kopier-/Markdown-Exportmöglichkeit als Alternative; passende Vorlagen auch im Repository. Bei langen URLs und optional jederzeit Vorlage ohne Nutzerdaten öffnen.
+- [x] Keine automatisch erfassten Zugangsdaten, Account-/Realm-Daten, private Pfade oder Charaktertexte; Warnung vor öffentlichen Issues/URL-Verlauf und Erkennung typischer Zugangsdaten. Nutzer muss alle selbst eingegebenen Angaben prüfen. Jede Änderung entzieht die Übermittlungsfreigabe.
 
 #### Zentraler Status- und Diagnosebereich
 

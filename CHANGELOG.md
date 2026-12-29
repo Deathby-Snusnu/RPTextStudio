@@ -5,6 +5,16 @@ Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
 ## Unveröffentlicht
 
+- S11: „Hilfe → Feedback geben…“ mit vier Kategorien, Fehler-Reproduktion,
+  optionaler App-Version/Buildkennung/Betriebssystem, Titel-/Markdown-Vorschau
+  und ausdrücklicher GitHub-Freigabe. Vorausgefüllter Issue-Entwurf im
+  Standardbrowser, keine Veröffentlichung oder API-Schreiboperation in
+  RPTextStudio und kein GitHub-Key. Lange Entwürfe ohne Kürzung per
+  Kopieren/Markdown-Export und leere passende Issue-Vorlage; alternative
+  Vorlagenöffnung ohne Textübermittlung. Keine automatisch gesammelten
+  privaten Daten, erkennbare Zugangsdaten blockiert, jede Änderung hebt
+  die Übermittlungsfreigabe auf.
+
 - S10: optionaler KI-Beziehungsvorschlag im Kontakteditor. Ein gerichteter
   Entwurf (DE/EN/FR, maximal 600 Zeichen) aus ausdrücklich ausgewählten
   Feldern beider Profile und optional bisherigem Beziehungstext; eigene

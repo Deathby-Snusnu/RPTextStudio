@@ -29,6 +29,7 @@ try:
     from workspace_wizard import WorkspaceWizard
     from ai_translation_dialog import TranslationDialog
     from app_update_dialog import AppUpdateController
+    from feedback_dialog import FeedbackDialog
     from app_update_launch import launch_verified_installer, running_app_mutex
     from update_trust import UpdateTrustError
     from PySide6.QtCore import Qt
@@ -225,6 +226,7 @@ class Studio(QMainWindow):
         add(help_menu,'Einfacher Assistent…',self.open_workflow_wizard)
         add(help_menu,'Bedienungsanleitung',self.show_help,'F1')
         self.app_update_action = add(help_menu,'Nach Updates suchen…',self.open_app_updates)
+        self.feedback_action = add(help_menu,'Feedback geben…',self.open_feedback)
         add(help_menu,'Über RP Text Studio',self.show_about)
 
         toolbar=QToolBar('Standard',self)
@@ -1186,6 +1188,13 @@ class Studio(QMainWindow):
                 QMessageBox.critical(self, 'Speicherfehler', str(exc))
                 return
             self.statusBar().showMessage(f'{len(mappings)} Makro-Zuordnungen gespeichert.', 10000)
+
+    def open_feedback(self):
+        dialog = FeedbackDialog(self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def show_help(self):
         dlg=QDialog(self);dlg.setWindowTitle('RP Text Studio · Hilfe');dlg.resize(760,580)
