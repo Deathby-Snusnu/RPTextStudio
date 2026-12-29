@@ -43,6 +43,36 @@ Erweiterungspools, dynamische Aliasse und der sprachunabhängige Altbestand werd
 nicht als effektiver Runtime-Rückfall aufgelöst. Die Quelldateien bleiben
 unverändert, es werden keine KI-Anfragen gestellt.
 
+## Textinventur je Charakter (C03, unveröffentlicht)
+
+Charakter auswählen und **Textinventur…** neben dem Charakterprofil öffnen.
+Die Inventur berücksichtigt installierte unterstützte AddOns und persönliche
+SavedVariables-Dateien dieses Charakters, auch wenn ein AddOn nicht mehr
+installiert ist. Die Auswahl ist unabhängig vom aktuell gewählten AddOn im
+Hauptfenster. Nach AddOn, Sprache, Bereich (RP-Texte, Ambient, MusicRP),
+Bestand und Schlüssel/Kontext/Text filtern.
+
+„Eigene fehlen“ bedeutet: bestätigte lokale Standardvarianten und keine
+eigenen Varianten für genau diesen Sprach-/Schlüssel-/Kontext-Pool in einer
+vollständig auswertbaren vorhandenen Datei. Fehlende Dateien, unbekannte
+Quellen und teilweise/nicht auswertbare Bestände sind separate Zustände.
+„≥“ bezeichnet nur tatsächlich auswertbare Texte eines Teilbestands; „–“
+keine bestätigte Standardquelle. Sprachunabhängiger Altbestand bleibt separat.
+Die Hinweise unterhalb der Tabelle nennen ausgelassene Quellen und Dateistatus.
+Die Inventur ist eine Momentaufnahme, keine Aussage über effektive Laufzeit-
+Fallbacks, geladene AddOns oder prozentuale Abdeckung.
+
+Eine Zeile auswählen und **Standardtexte vergleichen…**, **Eigene Texte
+bearbeiten…** (bei einer sicheren Lücke **Fehlenden persönlichen Pool
+anlegen…**) oder **KI-Textentwurf für diesen Pool…** verwenden. Der Editor
+verwendet exakt die Auswahl und prüft Quellen und SavedVariables erneut;
+Speichern bleibt separat zu bestätigen, mit WoW-Prozessprüfung und Sicherung.
+Bei fehlender Datei oder unklarem Bestand ist die direkte Bearbeitung gesperrt.
+Der KI-Entwurf benötigt ein vorhandenes Charakterprofil und eine bestätigte
+Standardquelle; er bleibt wie bisher ein separat exportierbarer Entwurf.
+Beim Öffnen/Einlesen der Inventur werden keine KI-Anfragen gestellt und keine
+Dateien geschrieben. **Neu einlesen** aktualisiert die lokale Momentaufnahme.
+
 ## Status und Diagnose (ab 2.6.2)
 
 Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche

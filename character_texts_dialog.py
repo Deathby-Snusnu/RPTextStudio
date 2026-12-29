@@ -19,6 +19,7 @@ from character_profiles import ProfileError
 from character_profiles_dialog import CharacterProfileDialog
 from character_generation import GenerationError
 from character_comparison_dialog import ComparisonDialog
+from character_inventory_dialog import CharacterInventoryDialog
 from character_generation_dialog import GenerationDialog
 from character_revision_dialog import RevisionDialog
 from character_collection_dialog import CollectionDialog
@@ -59,6 +60,11 @@ class _CharacterTexts:
         self.lore_profile_button.setToolTip("Lore und Sprachstil für diesen Charakter, unabhängig vom AddOn.")
         self.lore_profile_button.clicked.connect(self.open_lore_profile)
         controls.addWidget(self.lore_profile_button)
+        self.character_inventory_button = QPushButton("Textinventur…")
+        self.character_inventory_button.setEnabled(False)
+        self.character_inventory_button.setToolTip("Alle lokal belegten AddOn-Pools dieses Charakters und fehlende persönliche Varianten.")
+        self.character_inventory_button.clicked.connect(self.open_character_inventory)
+        controls.addWidget(self.character_inventory_button)
         controls.addWidget(QLabel("AddOn:"))
         self.addon = QComboBox()
         self.addon.addItems(ADDONS)
@@ -175,6 +181,7 @@ class _CharacterTexts:
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
             self.lore_profile_button.setEnabled(False)
+            self.character_inventory_button.setEnabled(False)
             self.generate_button.setEnabled(False)
             self.collection_button.setEnabled(False)
             self.inventory = None
@@ -203,6 +210,7 @@ class _CharacterTexts:
         self.refresh_priority()
         index = self.character.currentIndex()
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
+        self.character_inventory_button.setEnabled(0 <= index < len(self.characters))
         self.generate_button.setEnabled(0 <= index < len(self.characters))
         self.collection_button.setEnabled(False)
         if not 0 <= index < len(self.characters):
@@ -342,6 +350,17 @@ class _CharacterTexts:
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_character_inventory(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        dialog = CharacterInventoryDialog(self.characters[index], self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+            self.load_inventory()
 
     def open_comparison(self):
         index = self.character.currentIndex()
