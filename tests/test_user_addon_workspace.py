@@ -159,6 +159,8 @@ class UserAddonWorkspaceTests(unittest.TestCase):
         open_client.assert_called_once_with(a.client_root)
         self.assertIs(studio.workspace_stack.currentWidget(), studio.workspaces)
         self.assertIs(studio.workspaces.currentWidget(), studio.personal_workspace)
+        self.assertEqual(studio.personal_workspace.section, "characters")
+        self.assertTrue(studio.user_navigation.characters.isChecked())
 
     def test_expert_modal_uses_same_panel_and_guards_close(self):
         from user_addon_manager_gui import UserAddonManagerDialog, UserAddonManagerPanel

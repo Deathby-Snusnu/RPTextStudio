@@ -40,14 +40,16 @@ class RelationshipEdit(QPlainTextEdit):
 
 
 class RelationshipDialog(QDialog):
-    def __init__(self, character, profile, selected=(), parent=None, *, profile_directory=None):
+    def __init__(self, character, profile, selected=(), parent=None, *, profile_directory=None,
+                 management_only=False):
         super().__init__(parent)
         self.character = character
+        self.management_only = management_only
         self.main_profile = profile
         self.subject_name = profile.name if profile is not None else character.name
         self.profile_directory = profile_directory
         self.scope = profile_ref(character)
-        self.items = list(selected)
+        self.items = [] if management_only else list(selected)
         self.active_changed = False
         self.loaded = None
         self.loaded_ref = None
@@ -64,12 +66,16 @@ class RelationshipDialog(QDialog):
             self.snapshot = None
             self.records = []
             self.last_active = ()
-            self.book_error = ("Gespeicherter Bestand nicht sicher lesbar. Keine lokale Änderung möglich; "
+            self.book_error = ("Gespeicherter Bestand nicht sicher lesbar. Keine lokale Änderung möglich. "
+                               "Datei prüfen oder Dialog neu öffnen." if management_only else
+                               "Gespeicherter Bestand nicht sicher lesbar. Keine lokale Änderung möglich; "
                                "nur temporäre Auswahl. Datei prüfen oder Dialog neu öffnen.")
-        self.setWindowTitle("Character Workshop · Bezugspersonen")
+        self.setWindowTitle("Gespeicherte Bezugspersonen" if management_only else "Character Workshop · Bezugspersonen")
         self.resize(880, 760)
         layout = QVBoxLayout(self)
-        label = QLabel("Bezugspersonen dauerhaft pro Charakter speichern. Nur ausdrücklich aktivierte "
+        label = QLabel("Bezugspersonen dieses Charakters lokal pflegen. Hier wird keine KI-Auswahl "
+                       "aktiviert und nichts übermittelt." if management_only else
+                       "Bezugspersonen dauerhaft pro Charakter speichern. Nur ausdrücklich aktivierte "
                        "Personen (maximal vier) und ihre ausgewählten Felder werden nach der "
                        "separaten Anfragefreigabe übermittelt.")
         label.setWordWrap(True)
@@ -83,6 +89,7 @@ class RelationshipDialog(QDialog):
         self.remove_button.clicked.connect(self.remove_selected)
         active_layout.addWidget(self.remove_button)
         layout.addWidget(active)
+        active.setHidden(management_only)
 
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs, 1)
@@ -110,10 +117,12 @@ class RelationshipDialog(QDialog):
         for button in (self.activate_button, self.edit_button, self.delete_button):
             row.addWidget(button)
         book_layout.addLayout(row)
+        self.activate_button.setHidden(management_only)
         row = QHBoxLayout()
         self.last_button = QPushButton("Letzte Auswahl laden")
         self.last_button.clicked.connect(self.load_last)
         row.addWidget(self.last_button)
+        self.last_button.setHidden(management_only)
         new_button = QPushButton("Neue Bezugsperson…")
         new_button.clicked.connect(self.new_editor)
         row.addWidget(new_button)
@@ -152,7 +161,7 @@ class RelationshipDialog(QDialog):
         self.loaded_name = QLabel("Kein Profil geladen")
         self.loaded_name.setTextFormat(Qt.PlainText)
         self.loaded_name.setWordWrap(True)
-        form.addRow("RP-Name (wird übermittelt)", self.loaded_name)
+        form.addRow("RP-Name" if management_only else "RP-Name (wird übermittelt)", self.loaded_name)
         self.relation = RelationshipEdit()
         self.relation.setMaximumHeight(90)
         self.relation.setTabChangesFocus(True)
@@ -164,9 +173,11 @@ class RelationshipDialog(QDialog):
         self.suggest_button.setToolTip("Eigene Anfragefreigabe. Vorschlag nur in den Editor übernehmen; "
                                        "gespeicherte Beziehungen bleiben bis zum Vormerken unverändert.")
         self.suggest_button.clicked.connect(self.suggest_relationship)
+        self.suggest_button.setHidden(management_only)
         editor.addWidget(self.suggest_button)
 
-        self.fields_box = QGroupBox("Zusätzlich zu Name und Beziehung speichern / übermitteln (optional)")
+        self.fields_box = QGroupBox("Zusätzliche Profilfelder lokal speichern (optional)" if management_only else
+                                    "Zusätzlich zu Name und Beziehung speichern / übermitteln (optional)")
         grid = QGridLayout(self.fields_box)
         self.fields = {}
         for i, field in enumerate(RELATED_FIELDS):
@@ -184,7 +195,7 @@ class RelationshipDialog(QDialog):
         self.preview.setPlaceholderText("Hier erscheint nur der ausgewählte Kontext.")
         editor.addWidget(self.preview, 1)
         row = QHBoxLayout()
-        self.save_button = QPushButton("Lokal vormerken (ohne aktivieren)")
+        self.save_button = QPushButton("Lokal vormerken" if management_only else "Lokal vormerken (ohne aktivieren)")
         self.save_button.clicked.connect(self.save_current)
         self.add_button = QPushButton("Vormerken und aktivieren")
         if self.snapshot is None:
@@ -192,6 +203,7 @@ class RelationshipDialog(QDialog):
         self.add_button.clicked.connect(self.add_current)
         row.addWidget(self.save_button)
         row.addWidget(self.add_button)
+        self.add_button.setHidden(management_only)
         editor.addLayout(row)
         self.status = QLabel()
         self.status.setTextFormat(Qt.PlainText)
@@ -199,7 +211,10 @@ class RelationshipDialog(QDialog):
         editor.addWidget(self.status)
         self.relation.textChanged.connect(self.refresh_editor)
 
-        explanation = QLabel("„Auswahl übernehmen“ speichert auch die vorgemerkten Kontakte und die letzte "
+        explanation = QLabel("„Bezugspersonen speichern“ übernimmt vorgemerkte Änderungen lokal. "
+                              "„Abbrechen“ verwirft Änderungen. Die letzte KI-Auswahl bleibt erhalten, "
+                              "soweit sie nach den Änderungen noch gültig ist." if management_only else
+                              "„Auswahl übernehmen“ speichert auch die vorgemerkten Kontakte und die letzte "
                               "aktive Auswahl lokal. „Abbrechen“ verwirft alle Änderungen. "
                               "Eine neu geöffnete KI-Werkstatt startet ohne aktive Auswahl.")
         explanation.setWordWrap(True)
@@ -307,6 +322,8 @@ class RelationshipDialog(QDialog):
         return choice
 
     def _plan_current(self, *, activate):
+        if self.management_only and activate:
+            raise ValueError("In der Charakterverwaltung ist keine KI-Auswahl aktiv.")
         if self.loaded is None:
             raise ValueError("Zuerst ein Charakterprofil laden.")
         choice = make_related(self.loaded, self.relation.text(),
@@ -345,7 +362,7 @@ class RelationshipDialog(QDialog):
         return choice, records, items
 
     def suggest_relationship(self):
-        if (self.main_profile is None or self.loaded is None
+        if (self.management_only or self.main_profile is None or self.loaded is None
                 or _name_key(self.loaded.name) == _name_key(self.subject_name)
                 or self.loaded_ref == self.scope):
             return
@@ -361,7 +378,7 @@ class RelationshipDialog(QDialog):
 
     def refresh_editor(self, *_):
         self.suggest_button.setEnabled(
-            self.main_profile is not None and self.loaded is not None
+            not self.management_only and self.main_profile is not None and self.loaded is not None
             and _name_key(self.loaded.name) != _name_key(self.subject_name)
             and self.loaded_ref != self.scope)
         self.relation.setEnabled(self.loaded is not None)
@@ -381,6 +398,9 @@ class RelationshipDialog(QDialog):
             self.save_button.setEnabled(True)
         except ValueError as exc:
             save_error = str(exc)
+        if self.management_only:
+            self.status.setText(save_error or "Vorschau geprüft? Kontakt lokal vormerken.")
+            return
         try:
             self.current_choice()
         except ValueError as exc:
@@ -487,7 +507,13 @@ class RelationshipDialog(QDialog):
         self.activate_button.setEnabled(record is not None and len(self.items) < MAX_RELATED
                                         and all(_name_key(i.name) != _name_key(record.related.name) for i in self.items))
         self.last_button.setEnabled(any(self._record(i) is not None for i in self.last_active))
-        self.accept_button.setText(f"Auswahl übernehmen ({len(self.items)}/{MAX_RELATED})")
+        if self.management_only:
+            self.accept_button.setText("Bezugspersonen speichern")
+            self.accept_button.setEnabled(self.snapshot is not None)
+            self.activate_button.setEnabled(False)
+            self.last_button.setEnabled(False)
+        else:
+            self.accept_button.setText(f"Auswahl übernehmen ({len(self.items)}/{MAX_RELATED})")
         self.book_preview.setPlainText(json.dumps(related_payload((record.related,))[0],
                                                    ensure_ascii=False, indent=2) if record is not None else "")
 
@@ -516,6 +542,8 @@ class RelationshipDialog(QDialog):
                              "Andernfalls Kontakt bearbeiten und aus Profil aktualisieren.")
 
     def activate_saved(self):
+        if self.management_only:
+            return
         record = self._selected_record()
         if record is None:
             return
@@ -586,6 +614,8 @@ class RelationshipDialog(QDialog):
         self.refresh_editor()
 
     def load_last(self):
+        if self.management_only:
+            return
         ids = tuple(i for i in self.last_active if self._record(i) is not None)
         if not ids:
             return
@@ -604,10 +634,15 @@ class RelationshipDialog(QDialog):
         self.refresh_editor()
 
     def accept_selection(self):
+        if self.management_only and self.snapshot is None:
+            self._warn("Lokaler Bestand nicht sicher lesbar. Keine Änderung möglich.")
+            return
         try:
             related_payload(self.items, subject_name=self.subject_name)
             if self.loaded is not None and self.relation.text().strip():
-                if not self._confirm("Der geladene Kontakt wurde noch nicht vorgemerkt. Nur den bisherigen Bestand und die aktive Auswahl übernehmen?"):
+                prompt = ("Der geladene Kontakt wurde noch nicht vorgemerkt. Nur den bisherigen Bestand speichern?"
+                          if self.management_only else "Der geladene Kontakt wurde noch nicht vorgemerkt. Nur den bisherigen Bestand und die aktive Auswahl übernehmen?")
+                if not self._confirm(prompt):
                     return
             if self.snapshot is None:
                 if not self._confirm("Lokaler Bestand nicht sicher lesbar. Auswahl nur temporär übernehmen, ohne die Datei zu ändern?"):

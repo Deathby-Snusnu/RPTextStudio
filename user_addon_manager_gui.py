@@ -133,7 +133,7 @@ class UserAddonManagerPanel(QWidget):
         self.toc_button = QPushButton("TOC-Vorschau…")
         self.toc_button.clicked.connect(self.preview_selected_toc)
         top.addWidget(self.toc_button)
-        self.character_texts_button = QPushButton("Zu Charakteren & RP-Texten" if embedded else "Persönliche RP-Texte…")
+        self.character_texts_button = QPushButton("Zu meinen Charakteren" if embedded else "Persönliche RP-Texte…")
         self.character_texts_button.setEnabled(False)
         self.character_texts_button.clicked.connect(self.open_character_texts)
         top.addWidget(self.character_texts_button)

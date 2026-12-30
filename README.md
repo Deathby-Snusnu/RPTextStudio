@@ -63,6 +63,13 @@ GitHub-Versionsabgleich ausdrücklich starten, geprüfte Updates/Installationen
 mit den bestehenden Schutzmechanismen ausführen. Expertenansicht behält den
 bisherigen Dialog. Laufende AddOn-Vorgänge blockieren Ansichtswechsel.
 
+**U02 (unveröffentlicht):** „Meine Charaktere“ und „Meine RP-Texte“ sind
+getrennte Aufgabenbereiche mit derselben Auswahl von WoW-Client, Account,
+Realm und Charakter. Profile, Lore, Sprachstil und Bezugspersonen lokal ansehen
+und über die bekannten Editoren pflegen; keine AddOn-Datei oder KI-Anfrage
+für die Charakterübersicht erforderlich. Bezugspersonen lassen sich ohne
+aktive KI-Auswahl verwalten.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

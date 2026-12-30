@@ -38,7 +38,17 @@ Client-/Pfadauswahl und manuellem lokalen/Online-Abgleich. Bestehende
 geschützte Installations- und Updateabläufe werden gemeinsam mit dem
 Expertendialog weiterverwendet. Laufende Prüfungen und Updateketten blockieren
 Ansichtswechsel und Fensterschließung; Charakter-Arbeitsbereich mit dem
-gewählten Client direkt erreichbar. Windows-CI und Praxisabnahme ausstehend.
+gewählten Client direkt erreichbar. Alle sieben CI-Workflows erfolgreich (PR #105), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U02 (unveröffentlicht):** „Meine Charaktere“
+als eigener Anwender-Arbeitsbereich mit gemeinsamer WoW-/Charakterauswahl und
+direktem Wechsel zu „Meine RP-Texte“. Gespeicherte RP-Grunddaten, Lore, Sprachstil
+und Bezugspersonen unabhängig von AddOn-Dateien lokal lesen. Neue Profile und
+Kontakte bewusst über die vorhandenen Editoren verwalten; Kontaktmodus ohne
+aktive KI-Auswahl oder Anbieteranfrage, letzte gültige Auswahlliste bleibt
+erhalten. Fehlende/defekte Profile und Kontakte getrennt ausweisen, keine
+automatische Ersatzwahl nach verschwundenem Charakter. Expertentexte bleiben
+im selben Panel. Windows-CI und Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

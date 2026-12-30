@@ -202,7 +202,7 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 | ID | Arbeitsbereich |
 | --- | --- |
 | U01 | Meine AddOns – Installation, Updates, Status (implementiert, Abnahme offen) |
-| U02 | Meine Charaktere – Profil, Beziehungen, Lore |
+| U02 | Meine Charaktere – Profil, Beziehungen, Lore (implementiert, Abnahme offen) |
 | U03 | Meine RP-Texte – persönliche Pools, Priorität, manuelle Bearbeitung |
 | U04 | KI-Textwerkstatt – erstellen, überarbeiten, ergänzen, Sammlungen |
 | U05 | Übersetzungen – DE/EN/FR |
@@ -211,7 +211,8 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 | U08 | Einstellungen, Hilfe, Feedback und Unterstützung |
 
 - [x] Erste seitliche Anwendernavigation und Startseite: Meine AddOns, Charaktere & RP-Texte, WoW-Installation, KI-Einstellungen und Hilfe. U01–U08 werden schrittweise vertieft, keine doppelten Editoren.
-- [x] U01: Integrierter AddOn-Arbeitsbereich, lokale Übersicht und Statusfilter, explizite WoW-Zielauswahl, lokaler/Online-Abgleich und Übergang in denselben Charakter-Arbeitsbereich. Bestehende geprüfte Vorgänge gemeinsam mit Expertendialog; Navigation und Schließen während laufender Vorgänge gesperrt. Windows-CI und praktische Abnahme offen.
+- [x] U01: Integrierter AddOn-Arbeitsbereich, lokale Übersicht und Statusfilter, explizite WoW-Zielauswahl, lokaler/Online-Abgleich und Übergang in denselben Charakter-Arbeitsbereich. Bestehende geprüfte Vorgänge gemeinsam mit Expertendialog; Navigation und Schließen während laufender Vorgänge gesperrt. Alle sieben CI-Workflows erfolgreich (PR #105), praktische Abnahme offen.
+- [x] U02: Eigener Charakter-Arbeitsbereich mit gemeinsamer Client-/Charakterauswahl und getrenntem RP-Textbereich. Lokale Profil-, Lore-, Stil- und Kontaktübersicht unabhängig vom AddOn-Bestand; vorhandene Editoren und sichere lokale Speicherpfade wiederverwenden. Kontaktverwaltung ohne aktive KI-Auswahl; keine automatische Ersatzwahl bei verschwundenem Charakter, keine Übermittlung. Windows-CI und praktische Abnahme offen.
 - [ ] Zentrale Aktionssuche (z. B. Strg+K); Suche nach lesbaren Fähigkeitsnamen und technischen Schlüsseln.
 - [ ] Charakterzentrierte Navigation: nach Auswahl sämtliche tatsächlich relevanten AddOns und Textarten anzeigen, ohne technische Kenntnisse vorauszusetzen.
 - [ ] Aufgabenbezogene KI-Presets: fehlende Texte ergänzen, Varianten erzeugen, persönlicher/kürzer/abwechslungsreicher formulieren, Stil vereinheitlichen oder übersetzen.

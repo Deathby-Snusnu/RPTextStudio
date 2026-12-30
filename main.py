@@ -105,6 +105,7 @@ class Studio(QMainWindow):
         self.expert_workspace = center
         self.workspaces.addTab(center, 'Allgemeine AddOn-Texte')
         self.personal_workspace = CharacterWorkspacePage(self.workspaces)
+        self.personal_workspace.texts_requested.connect(self.open_personal_texts)
         self.workspaces.addTab(self.personal_workspace, 'Persönliche RP-Texte')
         main=QVBoxLayout(center)
         filters=QHBoxLayout()
@@ -216,12 +217,14 @@ class Studio(QMainWindow):
                 # Display the same personal workspace in both views; never
                 # recreate the editor or clear its drafts on a view change.
                 if user:
+                    self.personal_workspace.set_section("characters", refresh=False)
                     self.workspaces.setCurrentWidget(self.personal_workspace)
                     self.workspaces.setTabEnabled(0, False)
                     self.workspaces.setTabVisible(0, False)
                     self.workspaces.tabBar().hide()
                     self.workspace_stack.setCurrentWidget(self.user_home)
                 else:
+                    self.personal_workspace.set_section("texts", refresh=False)
                     self.workspaces.setTabVisible(0, True)
                     self.workspaces.setTabEnabled(0, True)
                     self.workspaces.tabBar().show()
@@ -266,9 +269,16 @@ class Studio(QMainWindow):
         self.user_home.addons_button.setFocus()
         return True
 
+    def open_characters(self):
+        return self.open_character_section("characters" if self.view_mode == USER else "texts")
+
     def open_personal_texts(self):
+        return self.open_character_section("texts")
+
+    def open_character_section(self, section):
         if not self.addons_can_leave():
             return False
+        self.personal_workspace.set_section(section, refresh=False)
         self.workspace_stack.setCurrentWidget(self.workspaces)
         if self.workspaces.currentWidget() is not self.personal_workspace:
             self.workspaces.setCurrentWidget(self.personal_workspace)
@@ -277,7 +287,7 @@ class Studio(QMainWindow):
         return True
 
     def choose_user_installation(self):
-        if self.open_personal_texts():
+        if self.open_characters():
             self.personal_workspace.choose_installation()
 
     def workspace_changed(self, _index):
@@ -293,7 +303,9 @@ class Studio(QMainWindow):
             return
         for action in self.source_actions:
             action.setEnabled(not user and not personal and not home)
-        self.user_navigation.set_active("home" if home else "addons" if addons else "personal")
+        self.user_navigation.set_active(
+            "home" if home else "addons" if addons else
+            "characters" if personal and user and self.personal_workspace.section == "characters" else "personal")
         if personal:
             self.personal_workspace.refresh()
         self.update_status()
@@ -440,8 +452,17 @@ class Studio(QMainWindow):
                 dialog.deleteLater()
 
     def open_personal_from_addons(self, client):
-        if self.addons_can_leave() and self.personal_workspace.open_client(client):
-            self.open_personal_texts()
+        if not self.addons_can_leave():
+            return
+        previous = self.personal_workspace.section
+        # A new client reached from the AddOn page should open the read-only
+        # overview directly, not load or preselect a personal text target.
+        section = "characters" if self.view_mode == USER else "texts"
+        self.personal_workspace.set_section(section, refresh=False)
+        if self.personal_workspace.open_client(client):
+            self.open_characters()
+        else:
+            self.personal_workspace.set_section(previous, refresh=False)
 
     def open_addon_manager(self):
         from addon_manager_gui import AddonManagerDialog
@@ -493,6 +514,7 @@ class Studio(QMainWindow):
         source_hidden = home or personal or self.view_mode == USER
         self.project_status.setText('Anwender-Startseite' if home else
                                     'Meine AddOns' if addons else
+                                    'Meine Charaktere' if personal and self.view_mode == USER and self.personal_workspace.section == 'characters' else
                                     'Persönliche RP-Texte' if personal else
                                     (self.root.name if self.root else 'Kein Projekt'))
         self.language_status.setVisible(not source_hidden)
