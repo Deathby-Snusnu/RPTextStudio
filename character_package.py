@@ -127,7 +127,7 @@ def validate_package(package):
             raise CharacterDataError("Ungültige Textpriorität im Charakterpaket.")
         if entry.output_language is not None and entry.output_language not in LOCALES:
             raise CharacterDataError("Unbekannte Ausgabesprache im Charakterpaket.")
-        if entry.pools is None and entry.priority is None and entry.output_language is None:
+        if not entry.pools and entry.priority is None and entry.output_language is None:
             raise CharacterDataError("Leerer AddOn-Eintrag im Charakterpaket.")
 
 
