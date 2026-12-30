@@ -48,6 +48,10 @@ für mehrere AddOns als portables JSON. Zielcharakter ausdrücklich auswählen,
 Bestandteile einzeln prüfen und übernehmen. Keine automatische Kopie von
 Accountbindungen, Zugangsdaten, Altbestand oder KI-Kontaktauswahlen.
 
+**C07 (unveröffentlicht):** „Textqualität…“ prüft persönliche Sprachbestände
+lokal auf technische Befunde und Dubletten; optional KI-Hinweise für ausdrücklich
+gewählte Stichproben mit Kostenfreigabe. Keine automatische Korrektur.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

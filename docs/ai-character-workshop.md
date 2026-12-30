@@ -362,3 +362,36 @@ haben 3000 Ausgabetokens je Sprach-Anfrage; ein erreichtes Limit kann die
 Anfrage fehlschlagen lassen, ohne automatisch erneut zu senden.
 Anbieterreferenzen: [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses/object),
 [Ollama Chat API](https://docs.ollama.com/api/chat).
+
+
+## Persönliche Textqualität (C07, unveröffentlicht)
+
+Im Charakter-Arbeitsbereich den gewünschten Charakter und das AddOn auswählen,
+dann **Textqualität…**. Der lokale Bericht prüft deDE/enUS/frFR des gewählten
+AddOns, nicht die Standardquellen oder die effektive Laufzeitauswahl.
+- Technik: bestehender persönlicher Textvertrag (Platzhalter, Kontext, Emote,
+  Format, Länge); Hinweise mit Original-Zeilennummern.
+- Dubletten im selben Pool und Wiederverwendung über Pools derselben Sprache
+  (Unicode-NFC und Leerraum; Großschreibung, Zeichen, Sterne bleiben relevant).
+  Wiederverwendung kann gewollt sein. Befundgruppen können sich überschneiden.
+- Fehlende **persönliche** Sprachvarianten derselben Schlüssel-/Kontext-Identität
+  nur bei vollständig lesbarem Bestand. Kein Übersetzungsnachweis, keine Aussage
+  über sprachunabhängigen Altbestand oder Standard-Fallback.
+
+Sprache und Pool filtern, Originalzeilen ansehen; **Neu einlesen** erneuert die
+Momentaufnahme. Bei Teilbestand können die Nummern nur sichtbare Einträge
+bezeichnen; es werden keine fehlenden Sprachvarianten behauptet.
+Alle Schritte sind zunächst offline und schreibgeschützt. Für den gewählten,
+vollständig lesbaren Pool **Ausgewählten Pool mit KI prüfen…** öffnen und 1–8
+Zeilen markieren. Optional Stilregler und einzeln ausgewählte Profilfelder sowie
+bis zu vier gespeicherte Bezugspersonen auswählen (nur RP-Namen und
+Beziehungsbeschreibungen, keine IDs, weiteren Profilfelder oder letzte Auswahl).
+Ohne Auswahl werden keine Profile oder Kontakte an das Modell übermittelt.
+Die vollständige Anfrage, Ziel, Ausgabelimit und C06-Kostenschätzung vor dem
+Senden prüfen; Abbruch und Nutzungsauskunft wie in den anderen KI-Dialogen.
+Die Antwort enthält unverbindliche Beobachtungen zu Wiederholungen, Lore,
+Sprachstil und Kontakteinbindung mit tatsächlichen Zeilennummern der Stichprobe.
+Eine fehlende Beobachtung garantiert keinen fehlerfreien Text. Kein automatischer
+KI-Aufruf, keine automatische Wiederholung, keine Übernahme oder Speicherung;
+Änderungen sind separat in den bestehenden Bearbeitungs-/Überarbeitungsdialogen
+mit den üblichen Prüfungen und Sicherungen vorzunehmen.
