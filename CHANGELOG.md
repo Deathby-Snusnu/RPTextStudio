@@ -38,7 +38,19 @@ den Entwurf nach Bestätigung (RP-Name standardmäßig beibehalten). Separate
 lokale Bibliothek, portabler JSON-Import/-Export, bestehendes Profilformat,
 explizites Ersetzen/Löschen und Schutz gegen zwischenzeitlich geänderte
 Bibliotheksdateien. Keine WoW-Daten, gespeicherten Bezugspersonen, API-Anfragen
-oder automatische Speicherung des Zielprofils. CI-/Praxisabnahme offen.
+oder automatische Speicherung des Zielprofils. CI erfolgreich (PR #100), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – C05 (unveröffentlicht):** „Charakterpaket…“
+im Charakter-Arbeitsbereich exportiert ausgewählte Bestandteile der lokalen
+Momentaufnahme: Profil, portable Bezugspersonen, persönliche lokalisierte Pools
+mehrerer AddOns, Prioritäten und unterstützte RP-Ausgabesprachen. Paketimport
+auf den ausdrücklich gewählten Zielcharakter, je Bestandteil mit separater
+Vorschau/Freigabe; kein dateiübergreifendes automatisches Schreiben. Profilkopie
+mit Sicherung, Kontakte nur ergänzen, Textpools je AddOn/Sprache und Einstellungen
+mit bestehender WoW-Prozess-, Konflikt- und Sicherungsprüfung. Keine Übernahme
+lokaler Accountbindungen, Kontakt-IDs, letzter KI-Auswahl, Altbestände, anderer
+Einstellungen oder API-Daten; unlesbare Komponenten werden gemeldet.
+CI-/Praxisabnahme offen.
 
 ## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (29. Dezember 2026)
 

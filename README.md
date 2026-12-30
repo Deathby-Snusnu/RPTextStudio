@@ -42,6 +42,12 @@ anpassen, Entwurf als Vorlage speichern, JSON importieren/exportieren und
 gezielt in andere Profilentwürfe übernehmen. Bibliothek lokal und getrennt
 von Charakterprofil, SavedVariables, Bezugspersonen und KI-Einstellungen.
 
+**C05 (unveröffentlicht):** „Charakterpaket…“ bündelt ausgewählte lokale
+Profil-, Beziehungs-, Text- und Einstellungsdaten (Priorität, RP-Ausgabesprache)
+für mehrere AddOns als portables JSON. Zielcharakter ausdrücklich auswählen,
+Bestandteile einzeln prüfen und übernehmen. Keine automatische Kopie von
+Accountbindungen, Zugangsdaten, Altbestand oder KI-Kontaktauswahlen.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

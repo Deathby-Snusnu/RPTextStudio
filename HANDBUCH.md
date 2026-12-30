@@ -119,7 +119,67 @@ Die Bibliothek läuft offline und speichert keine automatisch ermittelten
 Account-/Realm-/Installationsbindungen, API-Einstellungen, persönlichen
 RP-Textpools oder gespeicherten Bezugspersonen-Adressbücher. Bewusst
 eingegebene Lore- und Beziehungsfelder verbleiben in der Profilkopie; vor
-dem Export prüfen. Vollständige Charakterpakete folgen separat in C05.
+dem Export prüfen. Für ein umfassenderes Paket siehe C05.
+
+## Charakterpakete (C05, unveröffentlicht)
+
+Im Reiter **Persönliche RP-Texte** oder im bisherigen Charakterdialog zunächst
+WoW-Installation und Quellcharakter auswählen, dann **Charakterpaket…** öffnen.
+
+1. **Lokalen Bestand für Export einlesen** wählen. Die Übersicht enthält
+   auswertbare Profil-, Beziehungs- und AddOn-Bestandteile dieses Charakters.
+   Fehlende oder nicht sicher übertragbare Daten werden nicht ergänzt;
+   Hinweise unterhalb der Vorschau nennen ausgelassene/unklare Komponenten.
+2. Zeilen auswählen, um deren Inhalt zu prüfen. Gewünschte Komponenten per
+   Haken markieren oder **Alle auswählen** verwenden. **Auswahl als Paket
+   exportieren…** speichert eine neue JSON-Datei (kein Überschreiben).
+   Es handelt sich um eine Momentaufnahme mehrerer Dateien, nicht um eine
+   atomare Sicherung des gesamten WoW-Kontos.
+3. Am Ziel den gewünschten Charakter explizit auswählen und erneut
+   **Charakterpaket… → Paketdatei für Import öffnen…**. Quell-Dateiname,
+   Zielcharakter, Account und Realm im Dialog kontrollieren. Wähle jeweils
+   einen Bestandteil und **Ausgewählten Bestandteil prüfen & übernehmen…**.
+   Öffnen allein ändert keine Datei. Weitere Bestandteile nacheinander
+   übernehmen; ein Abbruch betrifft nur die aktuelle Prüfung, bereits
+   bestätigte Übernahmen bleiben bestehen.
+
+**Profil:** vollständiges RP-Profil einschließlich Stilreglern, mit
+Vorher-/Nachher-Vorschau. Der RP-Name des Zielcharakters bleibt standardmäßig
+erhalten. Bestehende Profilkopie wird vor Änderung als neue JSON-Datei im
+lokalen Profilverzeichnis unter `package_backups` gesichert; sie kann über den
+normalen Profilimport wieder eingelesen werden. Bei einem Konflikt mit einer
+vorhandenen Bezugsperson wird eine Namensänderung blockiert.
+
+**Bezugspersonen:** nur fehlende RP-Namen werden als neue ungebundene
+Kontakte hinzugefügt. Gleiche RP-Namen und der Zielcharakter selbst werden
+mit Hinweis ausgelassen. Vorhandene Kontakte, Verknüpfungen und die letzte
+KI-Auswahl bleiben unverändert. Importierte Kontakte müssen für eine
+spätere KI-Anfrage wieder ausdrücklich ausgewählt werden.
+
+**Persönliche Texte:** je AddOn alle Paketsprachen oder nur Deutsch,
+Englisch oder Französisch auswählen. Standardmodus „Nur fehlende Pools
+hinzufügen“; gezieltes Ersetzen passender Pools nur nach Wahl und
+Änderungsvorschau. Unbeteiligte Pools, Legacy-Daten und andere WoW-Einstellungen
+bleiben unverändert.
+
+**Priorität und RP-Ausgabesprache:** die gespeicherte persönliche
+Textpriorität und ein bestätigter expliziter `outputLanguage`-Wert
+(deDE/enUS/frFR) können einzeln übernommen werden. Keine Übernahme anderer
+Sprach-/Chat-/Volkseinstellungen. Eine kompatible installierte AddOn-Version
+und vorhandene lesbare SavedVariables sind Voraussetzung für diese
+Einstellungsänderungen. Alle WoW-Text-/Einstellungsimporte erfordern die
+bestehende Prozessprüfung, Ziel-Snapshot-Prüfung, Vorschau und Sicherung vor
+atomarem Einzeldateiaustausch. Fehlende SavedVariables werden nicht neu
+erzeugt. Die bisherige Sicherungswiederherstellung betrifft nur Textpools;
+für Priorität/Sprache vor dem Import ein Zielpaket exportieren, wenn die
+Werte später erneut eingelesen werden sollen.
+
+Das Paket enthält keine automatisch ermittelten Account-/Realm-/Pfadbindungen,
+API-Keys, aktiven KI-Kontaktauswahlen, Kontakt-IDs, Altbestände, allgemeinen
+AddOn-Quelltexte oder sonstige SavedVariables. Bewusst eingegebene RP-Namen,
+Lore, Beziehungsbeschreibungen und persönliche Texte vor dem Teilen prüfen.
+Keine KI-Anfrage und keine automatische Mehrdateiübernahme; Tagebuch und
+weitere Einstellungen sind spätere Erweiterungen.
 
 ## Status und Diagnose (ab 2.6.2)
 
