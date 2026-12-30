@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 )
 from character_texts import LOCALES, CharacterDataError
 from character_text_edit import CONTEXTS, validate_key, validate_entries
+from character_text_presentation import LANGUAGE_LABELS, AREA_LABELS, CONTEXT_LABELS
 from character_pool_kinds import (
     ORDINARY, AMBIENT, MUSIC, KIND_LABELS, available_kinds, ambient_keys,
     pool_kind, key_options, editor_key,
@@ -14,24 +15,34 @@ from character_pool_kinds import (
 
 class PoolEditDialog(QDialog):
     def __init__(self, *, pool=None, keys=(), registry_keys=(), addon="RPChatMod",
-                 default_kind=ORDINARY, default_locale="deDE", parent=None):
+                 default_kind=ORDINARY, default_locale="deDE", parent=None, friendly=False, target=""):
         super().__init__(parent)
         self.setWindowTitle("Persönlichen Textpool bearbeiten" if pool else "Persönlichen Textpool anlegen")
         self.resize(730, 510)
         self.pool = pool
         self.addon = addon
+        self.friendly = friendly
         self.keys = tuple(keys)
         self.registry_keys = tuple(registry_keys)
         layout = QVBoxLayout(self)
+        if target:
+            identity = QLabel(target)
+            identity.setTextFormat(Qt.PlainText)
+            identity.setWordWrap(True)
+            layout.addWidget(identity)
         form = QFormLayout()
         self.locale = QComboBox()
         self.locale.addItems(LOCALES)
         self.locale.setCurrentText(pool.locale if pool else default_locale)
         self.locale.setEnabled(pool is None)
+        if friendly:
+            for i, lang in enumerate(LOCALES):
+                self.locale.setItemData(i, LANGUAGE_LABELS[lang], Qt.ToolTipRole)
+            self.locale.setToolTip("deDE = Deutsch · enUS = Englisch · frFR = Französisch")
         form.addRow("Sprache:", self.locale)
         self.kind = QComboBox()
         for kind in available_kinds(addon):
-            self.kind.addItem(KIND_LABELS[kind], kind)
+            self.kind.addItem(AREA_LABELS[kind] if friendly else KIND_LABELS[kind], kind)
         initial = pool_kind(addon, pool.key) if pool else default_kind
         self.kind.setCurrentIndex(max(0, self.kind.findData(initial)))
         self.kind.setEnabled(pool is None)
@@ -44,6 +55,10 @@ class PoolEditDialog(QDialog):
         self.context.addItems(CONTEXTS)
         self.context.setCurrentText(pool.context if pool else "direkt")
         self.context.setEnabled(pool is None)
+        if friendly:
+            for i, context in enumerate(CONTEXTS):
+                self.context.setItemData(i, CONTEXT_LABELS.get(context, context), Qt.ToolTipRole)
+            self.context.setToolTip("Direkt = ohne Zielkontext · Ziel = auf ein Ziel bezogen · Gruppe = Gruppen-RP")
         form.addRow("Kontext:", self.context)
         layout.addLayout(form)
         self.hint = QLabel()

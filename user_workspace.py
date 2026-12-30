@@ -77,7 +77,7 @@ class UserHomePage(QScrollArea):
                                       "AddOns verwalten", lambda: studio.open_user_addon_manager())
         self.character_button = self.task(layout, "Meine Charaktere", "Charaktere auswählen, RP-Profile, Hintergrundgeschichte und Bezugspersonen pflegen.",
                                          "Charaktere verwalten", studio.open_characters)
-        self.texts_button = self.task(layout, "Meine RP-Texte", "Persönliche Texte bearbeiten, mit KI erstellen, prüfen und als Paket sichern.",
+        self.texts_button = self.task(layout, "Meine RP-Texte", "Eigene RP-Texte nach AddOn, Sprache und Bereich durchsuchen, anlegen, bearbeiten und ihre Priorität festlegen.",
                                      "RP-Texte öffnen", studio.open_personal_texts)
         self.installation_button = self.task(layout, "WoW-Installation", "Wähle die Installation, in der du deine Charaktere verwaltest.",
                                              "Installation auswählen…", studio.choose_user_installation)
@@ -106,7 +106,7 @@ class UserHomePage(QScrollArea):
             self.context.setText("Noch keine WoW-Installation für persönliche Texte ausgewählt.")
         else:
             count = len(panel.characters)
-            selection = panel.character.currentText() if count else "Kein Charakter ausgewählt"
+            selection = panel.character.currentText() or "Kein Charakter ausgewählt"
             self.context.setText(f"WoW-Installation: {panel.client_root} · {count} Charakter(e) · {selection}")
         self.drafts.setText("Ungespeicherte Änderungen im Experteneditor vorhanden. Beim Ansichtswechsel bleiben sie erhalten.")
         self.drafts.setVisible(bool(dirty))

@@ -116,6 +116,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character dialog test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_overview.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character overview tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_addon_scope.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character addon scope tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_rp_text_workspace.py -v
+          if ($LASTEXITCODE -ne 0) { throw "User RP text workspace tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_view_mode.py -v
           if ($LASTEXITCODE -ne 0) { throw "User and expert view navigation tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_comparison.py -v
