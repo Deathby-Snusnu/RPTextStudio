@@ -219,7 +219,7 @@ class _CharacterTexts:
             elif self.section == "characters":
                 # Never silently change to another profile when a character disappears.
                 self.character.setCurrentIndex(-1)
-            elif self.characters:
+            elif self.characters and previous is None:
                 self.character.setCurrentIndex(0)
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
