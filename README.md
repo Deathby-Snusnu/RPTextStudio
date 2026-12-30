@@ -57,6 +57,12 @@ Werkzeugleiste oder Menü wechseln. Aufgabenorientierte Startseite mit
 Anwendernavigation; alle bestehenden Editoren/Workflows bleiben erhalten,
 auch ungespeicherte Quellentwürfe. Ansicht lokal merken.
 
+**U01 (unveröffentlicht):** „Meine AddOns“ direkt im Hauptfenster:
+WoW-Installation wählen, lokalen Bestand nach Status filtern,
+GitHub-Versionsabgleich ausdrücklich starten, geprüfte Updates/Installationen
+mit den bestehenden Schutzmechanismen ausführen. Expertenansicht behält den
+bisherigen Dialog. Laufende AddOn-Vorgänge blockieren Ansichtswechsel.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

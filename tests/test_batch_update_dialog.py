@@ -17,16 +17,16 @@ from wow_client_profiles import ClientProfile
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class BatchUpdateDialogTests(unittest.TestCase):
     def setUp(self):
-        from user_addon_manager_gui import UserAddonManagerDialog
+        from user_addon_manager_gui import UserAddonManagerPanel
         self.app = QApplication.instance() or QApplication([])
         self.target = Path("test-client") / "Interface" / "AddOns"
         self.profile = ClientProfile(Path("test-client"), "forever", "16001", "manual")
-        with patch.object(UserAddonManagerDialog, "_start"):
-            self.dlg = UserAddonManagerDialog()
+        self.dlg = UserAddonManagerPanel(auto_discover=False)
         self.addCleanup(self.dlg.close)
         self.dlg.candidates = [SimpleNamespace(addons_path=self.target, client_root=self.profile.client_root)]
         self.dlg.installations.blockSignals(True)
         self.dlg.installations.addItem("Test")
+        self.dlg.installations.setCurrentIndex(0)
         self.dlg.installations.blockSignals(False)
         self.dlg._done("local", [
             InstalledAddon("JaegerRP", "1.0", "16001", "Installiert"),

@@ -1084,8 +1084,8 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere & RP-Texte“,
   Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
-  führt zur Startseite, zum selben Charakter-Arbeitsbereich und zu bestehenden
-  Dialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
+  führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
+  im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
   Ein Wechsel speichert oder verwirft keine ungespeicherten Projekttexte oder
   Übersetzungszuordnungen; sie bleiben im selben Editor, und der vorherige
@@ -1095,6 +1095,25 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   Bearbeitung. Beim Beenden gilt weiterhin die bisherige Speicherabfrage.
   Ansichtswechsel allein startet keine WoW-Erkennung, Installation, Änderung
   von Spieldateien oder KI-Anfrage.
+
+### Meine AddOns (U01, unveröffentlicht)
+
+- Öffne **Meine AddOns** von Startseite oder Navigation. Erst dann startet
+  einmalig die lokale WoW-Erkennung. Wähle die gewünschte bestätigte Installation;
+  ein bereits im Charakter-Arbeitsbereich ausgewählter Client wird übernommen,
+  falls er erkannt wird. Mit **Pfad wählen…** kann ein weiterer Pfad geprüft werden.
+- Die Bestandsübersicht zeigt installierte, fehlende und ungeklärte Katalog-AddOns.
+  Filter verändern nur die Ansicht, nicht Dateien. Mit **Lokal neu einlesen**
+  wird der Bestand aktualisiert; bei späterem Wiederöffnen bleibt die letzte
+  Übersicht zunächst erhalten.
+- **GitHub-Versionen prüfen** ist ein eigener, ausdrücklich gestarteter Abgleich.
+  Erkannte Updates können markiert und über die bisherigen geschützten
+  Vorschauen einzeln oder gemeinsam freigegeben werden. Ein Wechsel des
+  GitHub-Kanals verwirft die bisherige Versionsübersicht.
+- **Zu Charakteren & RP-Texten** öffnet den gemeinsamen Charakter-Arbeitsbereich
+  mit demselben ausgewählten WoW-Client. Während einer laufenden Prüfung oder
+  Updatekette bleiben Navigation, Ansichtswechsel und Fensterschließung gesperrt.
+  Der Expertendialog verwendet dieselbe AddOn-Verwaltung und Sicherheitslogik.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,

@@ -54,6 +54,7 @@ class Studio(QMainWindow):
         self.view_mode = None
         self._expert_tab = 0
         self._switching_mode = False
+        self.user_addons_panel = None
         self.setWindowTitle(window_title())
         logo_path = Path(__file__).resolve().parent / 'assets' / 'rp_text_studio_icon.svg'
         logo_renderer = QSvgRenderer(str(logo_path))
@@ -194,7 +195,15 @@ class Studio(QMainWindow):
 
     def set_view_mode(self, mode, *, persist=True):
         if not valid_mode(mode):
-            return
+            return False
+        if mode != self.view_mode and not self.addons_can_leave():
+            self.mode_combo.blockSignals(True)
+            try:
+                self.mode_combo.setCurrentIndex(self.mode_combo.findData(self.view_mode))
+            finally:
+                self.mode_combo.blockSignals(False)
+            self.mode_actions[self.view_mode].setChecked(True)
+            return False
         if mode != self.view_mode:
             previous = self.view_mode
             if previous == EXPERT:
@@ -236,37 +245,56 @@ class Studio(QMainWindow):
             if self.ui_settings.status() != QSettings.Status.NoError:
                 self.statusBar().showMessage('Ansicht gewechselt, konnte aber nicht gespeichert werden.', 12000)
 
+        return True
+
+    def addons_can_leave(self):
+        return self.user_addons_panel is None or self.user_addons_panel.can_leave()
+
+    def _addon_busy_changed(self, busy):
+        self.user_navigation.setEnabled(not busy)
+        self.mode_combo.setEnabled(not busy)
+        for action in self.mode_actions.values():
+            action.setEnabled(not busy)
+
     def open_user_home(self):
+        if not self.addons_can_leave():
+            return False
         if self.view_mode != USER:
             self.set_view_mode(USER)
         self.workspace_stack.setCurrentWidget(self.user_home)
         self.workspace_changed(self.workspaces.currentIndex())
         self.user_home.addons_button.setFocus()
+        return True
 
     def open_personal_texts(self):
+        if not self.addons_can_leave():
+            return False
         self.workspace_stack.setCurrentWidget(self.workspaces)
         if self.workspaces.currentWidget() is not self.personal_workspace:
             self.workspaces.setCurrentWidget(self.personal_workspace)
         else:
             self.workspace_changed(self.workspaces.currentIndex())
+        return True
 
     def choose_user_installation(self):
-        self.open_personal_texts()
-        self.personal_workspace.choose_installation()
+        if self.open_personal_texts():
+            self.personal_workspace.choose_installation()
 
     def workspace_changed(self, _index):
         if self._switching_mode:
             return
         user = self.view_mode == USER
         home = self.workspace_stack.currentWidget() is self.user_home
-        personal = self.workspaces.currentWidget() is self.personal_workspace
-        if user and not personal:
+        addons = self.user_addons_panel is not None and self.workspace_stack.currentWidget() is self.user_addons_panel
+        personal_tab = self.workspaces.currentWidget() is self.personal_workspace
+        personal = self.workspace_stack.currentWidget() is self.workspaces and personal_tab
+        if user and not personal_tab:
             self.workspaces.setCurrentWidget(self.personal_workspace)
             return
         for action in self.source_actions:
             action.setEnabled(not user and not personal and not home)
-        self.user_navigation.set_active(home)
-        if personal and not home:
+        self.user_navigation.set_active("home" if home else "addons" if addons else "personal")
+        if personal:
             self.personal_workspace.refresh()
         self.update_status()
 
@@ -391,8 +419,29 @@ class Studio(QMainWindow):
             self.statusBar().showMessage(f'WoW-AddOns-Verzeichnis gespeichert: {dialog.selected_path}', 12000)
 
     def open_user_addon_manager(self):
-        from user_addon_manager_gui import UserAddonManagerDialog
-        UserAddonManagerDialog(self).exec()
+        from user_addon_manager_gui import UserAddonManagerDialog, UserAddonManagerPanel
+        if self.view_mode == USER:
+            if self.user_addons_panel is None:
+                personal = self.personal_workspace.panel
+                panel = UserAddonManagerPanel(self.workspace_stack, embedded=True, auto_discover=False,
+                                               preferred_client=personal.client_root if personal else None)
+                self.user_addons_panel = panel
+                self.workspace_stack.addWidget(panel)
+                panel.busy_changed.connect(self._addon_busy_changed)
+                panel.character_client_requested.connect(self.open_personal_from_addons)
+            self.workspace_stack.setCurrentWidget(self.user_addons_panel)
+            self.workspace_changed(self.workspaces.currentIndex())
+            self.user_addons_panel.activate()
+        else:
+            dialog = UserAddonManagerDialog(self)
+            try:
+                dialog.exec()
+            finally:
+                dialog.deleteLater()
+
+    def open_personal_from_addons(self, client):
+        if self.addons_can_leave() and self.personal_workspace.open_client(client):
+            self.open_personal_texts()
 
     def open_addon_manager(self):
         from addon_manager_gui import AddonManagerDialog
@@ -439,9 +488,11 @@ class Studio(QMainWindow):
         if not hasattr(self,'project_status'):
             return
         home = self.workspace_stack.currentWidget() is self.user_home
-        personal = self.workspaces.currentWidget() is self.personal_workspace
+        addons = self.user_addons_panel is not None and self.workspace_stack.currentWidget() is self.user_addons_panel
+        personal = self.workspace_stack.currentWidget() is self.workspaces and self.workspaces.currentWidget() is self.personal_workspace
         source_hidden = home or personal or self.view_mode == USER
         self.project_status.setText('Anwender-Startseite' if home else
+                                    'Meine AddOns' if addons else
                                     'Persönliche RP-Texte' if personal else
                                     (self.root.name if self.root else 'Kein Projekt'))
         self.language_status.setVisible(not source_hidden)
@@ -1438,6 +1489,9 @@ class Studio(QMainWindow):
         else:QMessageBox.information(self,'Prüfbericht',f'{n} Textpools geprüft. Keine Auffälligkeiten.')
 
     def closeEvent(self,event):
+        if not self.addons_can_leave():
+            event.ignore()
+            return
         if self.app_updates.defer_close():
             event.ignore()
             return
@@ -1445,11 +1499,15 @@ class Studio(QMainWindow):
             # Update shutdown does not offer a Discard path. Save explicitly
             # and close the other dialogs before confirming installation again.
             if self.app_updates.approve_close_for_install():
+                if self.user_addons_panel is not None:
+                    self.user_addons_panel.discard_prepared()
                 event.accept()
             else:
                 event.ignore()
             return
         if self.maybe_save():
+            if self.user_addons_panel is not None:
+                self.user_addons_panel.discard_prepared()
             self.app_updates.close_without_install()
             event.accept()
         else:
