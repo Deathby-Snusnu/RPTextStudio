@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 
 from ai_credentials import credentials
+from ai_costs import UsageTracker
 from ai_provider_settings import preferences
 from ai_provider_settings_dialog import KEY_TOOLTIP, ProviderSettingsDialog
 
@@ -102,8 +103,9 @@ class ProviderControl(QWidget):
             if not self.cloud_disabled.isChecked():
                 raise GenerationError("Bitte den lokalen Modellbetrieb und die deaktivierte Ollama-Cloud bestätigen.")
             return OllamaProvider(self.local_model.text(), self.port.value(), self.timeout.value(),
-                                  cancelled=cancelled)
-        return OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled)
+                                  cancelled=cancelled, usage=UsageTracker("ollama", self.local_model.text()))
+        return OpenAIProvider(self.key.text(), self.model.text(), cancelled=cancelled,
+                              usage=UsageTracker("openai", self.model.text()))
 
 
 def provider_name(provider):

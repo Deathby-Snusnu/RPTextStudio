@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from threading import Event
 
+from ai_costs_dialog import finish_usage, usage_label
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFormLayout, QGridLayout, QGroupBox,
@@ -69,6 +70,7 @@ class RelationshipSuggestionDialog(QDialog):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.usage_label = usage_label(layout)
         layout.addWidget(QLabel("Vorschlag (bearbeitbar, noch nicht übernommen)"))
         self.edit = QPlainTextEdit()
         self.edit.setReadOnly(True)
@@ -135,6 +137,7 @@ class RelationshipSuggestionDialog(QDialog):
         self.accept_button.setEnabled(False)
         self.cancel_button.setEnabled(True)
         self.status.setText(f"{provider_name(provider)}-Anfrage läuft. Keine automatische Wiederholung.")
+        self.usage_label.setText("Nutzungsdaten für diese Anfrage werden erfasst.")
         self.worker = _Worker(request, provider, self, runner=suggest, cancelled=cancelled.is_set)
         self.worker.succeeded.connect(self._receive)
         self.worker.failed.connect(self._failed)
@@ -153,6 +156,7 @@ class RelationshipSuggestionDialog(QDialog):
 
     def _finished(self):
         worker, self.worker = self.worker, None
+        finish_usage(self.usage_label, worker)
         worker.deleteLater()
         if self.cancelled.is_set():
             self.draft = None

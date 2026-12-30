@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
+from ai_costs import UsageTracker, tracked_fetch
 from character_generation import GenerationError, INSTRUCTIONS, Request, unique_pairs
 from character_relationship_suggestion import (
     RelationshipRequest, INSTRUCTIONS as RELATIONSHIP_SUGGESTION_INSTRUCTIONS,
@@ -284,6 +285,7 @@ class OpenAIProvider:
     model: str = DEFAULT_MODEL
     timeout: int = 60
     cancelled: Callable[[], bool] | None = field(default=None, repr=False, compare=False)
+    usage: UsageTracker | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if not re.fullmatch(r"[!-~]{1,512}", self.api_key.strip()):
@@ -313,8 +315,8 @@ class OpenAIProvider:
             headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},
             method="POST",
         )
-        raw = (_fetch_with_deadline(req, self.timeout) if self.cancelled is None
-               else _fetch_with_deadline(req, self.timeout, self.cancelled))
+        raw = (tracked_fetch(self.usage, _fetch_with_deadline, req, self.timeout) if self.cancelled is None
+               else tracked_fetch(self.usage, _fetch_with_deadline, req, self.timeout, self.cancelled))
         return extract_openai_text(raw)
 
 

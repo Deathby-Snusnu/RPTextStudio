@@ -168,6 +168,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Status and diagnostics tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_ai_provider_settings*.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Central AI settings and Windows credential tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_ai_costs.py -v
+          if ($LASTEXITCODE -ne 0) { throw "AI cost preview and usage tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_ai_translation.py -v
           if ($LASTEXITCODE -ne 0) { throw "OpenAI translation test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_edit.py -v

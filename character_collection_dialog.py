@@ -5,6 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from threading import Event
 
+from ai_costs_dialog import add_cost_preview, finish_usage, usage_label
 from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
@@ -46,6 +47,7 @@ class _BatchWorker(QThread):
     def __init__(self, job, provider, cancelled, parent=None, *, offset=0, prior=()):
         super().__init__(parent)
         self.job, self.provider, self.cancelled = job, provider, cancelled
+        self.usage = getattr(provider, "usage", None)
         self.offset, self.prior = offset, tuple(prior)
         self.checkpointed = Event()
 
@@ -111,6 +113,8 @@ def preview_job(parent, job, provider, *, resumed=False):
     cancel = QPushButton("Abbrechen")
     cancel.setDefault(True)
     cancel.clicked.connect(dialog.reject)
+    if getattr(provider, "usage", None) is not None:
+        add_cost_preview(layout, provider.usage, (provider.payload(request) for request in job.requests), send)
     row.addWidget(send)
     row.addWidget(cancel)
     layout.addLayout(row)
@@ -343,6 +347,7 @@ class CollectionDialog(QDialog):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.usage_label = usage_label(layout)
         row = QHBoxLayout()
         self.cancel_button = QPushButton("Lauf abbrechen")
         self.cancel_button.clicked.connect(self.cancel_run)
@@ -634,6 +639,7 @@ class CollectionDialog(QDialog):
         self.tabs.setCurrentIndex(1)
         self.status.setText(f"{provider_name(provider)}-Lauf gestartet: {offset} erfolgreich, "
                             f"{len(job.requests)} Anfragen werden ausgeführt. Keine automatische Wiederholung.")
+        self.usage_label.setText("Nutzungsdaten für diesen Ausführungsversuch werden erfasst; frühere Läufe nicht enthalten.")
         self.worker = _BatchWorker(job, provider, cancelled, self, offset=offset, prior=self.drafts)
         self.worker.step.connect(self.receive)
         self.worker.outcome.connect(self.finish_outcome)
@@ -727,6 +733,8 @@ class CollectionDialog(QDialog):
         finally:
             self.review.blockSignals(False)
         self.progress.setValue(completed)
+        if self.worker is not None:
+            finish_usage(self.usage_label, self.worker)
         self.refresh_review()
         try:
             if not self.persist_checkpoint() and self.worker is not None:
@@ -751,6 +759,7 @@ class CollectionDialog(QDialog):
 
     def _finished(self):
         worker, self.worker = self.worker, None
+        finish_usage(self.usage_label, worker)
         worker.deleteLater()
         try:
             self.refresh_review()

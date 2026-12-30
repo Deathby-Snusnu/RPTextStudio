@@ -1,22 +1,44 @@
 """Review-first OpenAI translation dialog. API key stays in memory."""
 from __future__ import annotations
 from ai_credentials import credentials
+from ai_costs import UsageTracker
+from ai_costs_dialog import confirm_cost, finish_usage, usage_label
+from character_generation_openai import OpenAIProvider
 from ai_provider_settings import preferences
 from ai_provider_settings_dialog import KEY_TOOLTIP, open_settings_for_fields
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,
     QLabel,QPushButton,QHBoxLayout,QMessageBox,QCheckBox)
-from ai_translation import translate, inspect_translation
+from ai_translation import translate, inspect_translation, translation_payload
+
+def review_translation(parent, source, config):
+    """Freeze the same source/config used by the worker before paid dispatch."""
+    try:
+        provider = OpenAIProvider(config["api_key"], config["model"])
+        tracker = UsageTracker("openai", provider.model)
+        params = {k: v for k, v in config.items() if k != "api_key"}
+        payloads = [translation_payload(source, lang, **params) for lang in ("enUS", "frFR")]
+    except ValueError as exc:
+        QMessageBox.warning(parent, "Übersetzung nicht möglich", str(exc))
+        return None
+    if not confirm_cost(parent, tracker, payloads, "OpenAI-Übersetzung freigeben",
+                        "Zwei Anfragen (Englisch, Französisch) an OpenAI. Ausgangstext, AddOn, "
+                        "Rasse und Stil werden übermittelt. Keine automatische Wiederholung. "
+                        "Bereits gesendete Anfragen können Kosten verursachen."):
+        return None
+    return tracker
+
 
 class Worker(QThread):
     translated = Signal(dict)
     failed = Signal(str)
-    def __init__(self, source, config):
+    def __init__(self, source, config, *, usage=None):
         super().__init__()
         self.source, self.config = source, config
+        self.usage = usage
     def run(self):
         try:
-            self.translated.emit({lang: translate(self.source, lang, **self.config)
+            self.translated.emit({lang: translate(self.source, lang, usage=self.usage, **self.config)
                                   for lang in ("enUS","frFR")})
         except (ValueError, RuntimeError) as exc:
             self.failed.emit(str(exc))
@@ -63,6 +85,7 @@ class TranslationDialog(QDialog):
         self.message=QLabel("API-Anfrage nur nach Klick auf „Vorschläge erzeugen“. Kosten möglich.")
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
+        self.usage_label = usage_label(layout)
         row=QHBoxLayout()
         self.generate=QPushButton("Vorschläge erzeugen")
         self.generate.clicked.connect(self.request)
@@ -78,13 +101,18 @@ class TranslationDialog(QDialog):
         if not self.api_key.text().strip():
             QMessageBox.warning(self,"API-Key fehlt","OPENAI_API_KEY setzen oder Schlüssel eingeben.")
             return
-        self.generate.setEnabled(False)
-        self.settings_button.setEnabled(False)
         config=dict(api_key=self.api_key.text(),model=self.model.text(),addon=self.addon,
                     race=self.race.text(),character_style=self.style.text())
-        self.worker=Worker(self.source,config)
+        usage = review_translation(self, self.source, config)
+        if usage is None:
+            return
+        self.generate.setEnabled(False)
+        self.settings_button.setEnabled(False)
+        self.usage_label.setText("Nutzungsdaten werden erfasst.")
+        self.worker=Worker(self.source,config,usage=usage)
         self.worker.translated.connect(self.show_results)
         self.worker.failed.connect(self.show_error)
+        self.worker.finished.connect(lambda:finish_usage(self.usage_label, self.worker))
         self.worker.finished.connect(lambda:self.generate.setEnabled(True))
         self.worker.finished.connect(lambda:self.settings_button.setEnabled(True))
         self.worker.start()

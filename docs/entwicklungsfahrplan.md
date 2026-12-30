@@ -2,7 +2,7 @@
 
 **Stand:** 30. Dezember 2026  
 **Ausgangsversion:** 2.6.2 (veröffentlicht am 29. Dezember 2026)  
-**Planungsstatus:** S01–S13 gemergt, 2.6.2 mit signiertem Installer-Manifest veröffentlicht; C01a–C04 gemergt (CI erfolgreich); C05 im nachfolgenden Entwicklungsstand.  
+**Planungsstatus:** S01–S13 gemergt, 2.6.2 mit signiertem Installer-Manifest veröffentlicht; C01a–C05 gemergt (CI erfolgreich); C06 im nachfolgenden Entwicklungsstand.  
 Vollständiger Upgrade-Praxistest und übrige Abnahme offen; weitere C-/UX-/Kreativpakete in Planung.
 
 ## 1. Vision und Leitmotiv
@@ -35,7 +35,7 @@ Die bisherige Funktionstiefe bleibt erhalten. Der nächste Schwerpunkt ist die Z
 | --- | --- | --- |
 | 2.6.1 | Bestehende KI-Charakterwerkstatt und Praxistests | Veröffentlicht |
 | 2.6.2 | Stabilität, App-Updates, Feedback und unmittelbare Komfortverbesserungen | S01–S13 gemergt; [v2.6.2 veröffentlicht](https://github.com/Deathby-Snusnu/RPTextStudio/releases/tag/v2.6.2), signiertes Manifest vorhanden; vollständiger Upgrade-Praxistest offen |
-| 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | C01a–C04 gemergt; C05 im Quellstand, weitere Schritte in Planung |
+| 2.7.x | Charakterzentrierte Verwaltung, Textinventur, Wiederverwendung und Qualitätswerkzeuge | C01a–C05 gemergt; C06 im Quellstand, weitere Schritte in Planung |
 | 3.0 | Intuitive Anwenderoberfläche, Expertenmodus und einheitliches Designsystem | Strategisches Ziel |
 | Spätere 3.x-Versionen | Kreative Charakterentwicklung, Tagebuch und weitere Ideen | Offen |
 
@@ -158,8 +158,8 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | C02 | Vergleich und Übernahme allgemeiner/persönlicher Texte | Hoch – gemergt (PR #98), CI erfolgreich, Praxisabnahme offen |
 | C03 | Charakterbezogene Textinventur und fehlende Pools | Hoch – gemergt (PR #99), CI erfolgreich, Praxisabnahme offen |
 | C04 | Wiederverwendbare Stilvorlagen und Profilbibliothek | Mittel – gemergt (PR #100), CI erfolgreich, Praxisabnahme offen |
-| C05 | Vollständige Charakterpakete | Mittel – implementiert, CI/Praxisabnahme offen |
-| C06 | Token- und KI-Kostenübersicht | Mittel |
+| C05 | Vollständige Charakterpakete | Mittel – gemergt (PR #101), CI erfolgreich, Praxisabnahme offen |
+| C06 | Token- und KI-Kostenübersicht | Mittel – implementiert, CI/Praxisabnahme offen |
 | C07 | Technische und KI-gestützte Textqualitätsprüfung | Mittel |
 
 - [x] C01a (unveröffentlicht): eigener Reiter „Persönliche RP-Texte“ mit ausdrücklich gewählter WoW-Installation, Account/Realm/Charakter, AddOn, Sprach-/Bereichsfilter, Pool, Kontext und persönlicher Priorität. Gemeinsame Oberfläche mit bisherigem Dialog; vereinfachte Vorschau der ersten Variante mit tatsächlichem Charakternamen. Keine Änderungen ohne den bestehenden Prüf-/Sicherungsweg. Quelltext-Aktionen im Reiter gesperrt; Quelltext-Entwürfe bleiben erhalten. CI erfolgreich (PR #97), Praxisabnahme offen.
@@ -171,9 +171,10 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [x] C04 (unveröffentlicht): lokale, charakterübergreifende Vorlagenbibliothek im Profil-Editor. Fünf integrierte unveränderliche Stil-Ausgangspunkte (ausgewogen, rustikal, episch, sarkastisch, naturverbunden); sechs vorhandene Regler frei nachjustierbar. Eigene benannte Stile aus dem Entwurf speichern und optional das Sprachstil-Feld einschließen, einzeln als JSON importieren/exportieren. Nur Regler plus ausdrücklich gewählter Sprachstil ändern sich im Entwurf.
 - [x] C04: benannte vollständige RP-Profilkopien lokal speichern, prüfen, importieren/exportieren (bestehendes portables Profilformat), gezielt anwenden/löschen. Name des Zielentwurfs standardmäßig beibehalten, übrige Profilfelder nur nach Bestätigung ersetzen. Maximal 128 eigene Vorlagen, keine automatische Übernahme von Bezugspersonen-Adressbüchern, WoW-/Accountdaten, persönlichen Texten oder Zugangsdaten. Bibliothek separat mit Konfliktprüfung atomar speichern; Charakterentwurf erst bei ausdrücklichem „Speichern“ übernehmen. Keine KI-Anfrage. CI erfolgreich (PR #100), Praxisabnahme offen.
 - [x] C05 (unveröffentlicht): portables Charakterpaket im gemeinsamen Charakter-Arbeitsbereich. Ausgewählte Bestandteile einer lokalen Momentaufnahme exportieren: Profil, portable Bezugspersonen, persönliche lokalisierte Textpools je AddOn, nachweisbare Textpriorität sowie explizite unterstützte RP-Ausgabesprache (deDE/enUS/frFR). Sprachunabhängiger Altbestand, unlesbare Inhalte, fremde SavedVariables-Einstellungen, lokale Account-/Pfadbindungen, Kontakt-IDs/Verknüpfungen/letzte KI-Auswahl und Zugangsdaten nicht exportieren. Fehler/ausgelassene Komponenten ausweisen.
-- [x] C05: Paket auf ausdrücklich gewählten Zielcharakter anwenden. Einzelne Bestandteile auswählen und vor jedem Speichern prüfen, kein dateiübergreifendes Alles-oder-nichts-Versprechen. Texte je AddOn/optional Sprache (nur fehlende oder passende Pools ausdrücklich ersetzen), Priorität und Ausgabesprache mit bestehender Prozess-, Konflikt- und Sicherungsprüfung; keine neuen SavedVariables erzeugen. Profil nach Vorschau übernehmen (RP-Name standardmäßig behalten, bestehendes Profil sichern); Bezugspersonen nur fehlende RP-Namen ergänzen, bestehende Kontakte und aktive Auswahl nicht ändern. Alle Operationen offline. CI/Praxisabnahme offen.
+- [x] C05: Paket auf ausdrücklich gewählten Zielcharakter anwenden. Einzelne Bestandteile auswählen und vor jedem Speichern prüfen, kein dateiübergreifendes Alles-oder-nichts-Versprechen. Texte je AddOn/optional Sprache (nur fehlende oder passende Pools ausdrücklich ersetzen), Priorität und Ausgabesprache mit bestehender Prozess-, Konflikt- und Sicherungsprüfung; keine neuen SavedVariables erzeugen. Profil nach Vorschau übernehmen (RP-Name standardmäßig behalten, bestehendes Profil sichern); Bezugspersonen nur fehlende RP-Namen ergänzen, bestehende Kontakte und aktive Auswahl nicht ändern. Alle Operationen offline. CI erfolgreich (PR #101), Praxisabnahme offen.
 - [ ] Spätere Charakterpaket-Erweiterungen: Tagebuch, weitere nachgewiesene Einstellungen und gegebenenfalls komfortabler Wiederherstellungsassistent für mehrere Dateien; keine automatische KI-Übernahme.
-- [ ] Tokenverbrauch und geschätzte/tatsächliche Kosten anzeigen, soweit Anbieter und Preis-/Verbrauchsdaten dies erlauben; Warnschwellen vor großen Läufen, keine versteckten Wiederholungen.
+- [x] C06 (unveröffentlicht): Vor KI-Freigabe Anzahl Anfragen, grobe Eingabetokenschätzung aus der tatsächlichen Nutzlast, Summe der Ausgabelimits und modellbezogene USD-Schätzung bei hinterlegten Preisen zeigen. Lokale Preisliste je exakter OpenAI-Modellkennung, optional bestätigter Cache-Preis, einstellbare Warnschwellen für Tokens, Anfragen und USD. Mehrere Cloud-Anfragen ohne Preisangaben warnen; Warnung bei Sammlung/Übersetzung ausdrücklich bestätigen. Keine Preis- oder Kontostandsabfrage, kein verlässliches Kostenlimit.
+- [x] C06: Nach dem Lauf tatsächlich gemeldete Ein-/Ausgabetokens, bekannte Cache-Eingabetokens und aus den hinterlegten Preisen errechneten Betrag zeigen; bei fehlender Nutzung keine Kostenfreiheit behaupten. Auch unvollständige/ungültige Antworten zählen, sofern Nutzungsdaten vorliegen. Gilt für Charakterwerkstatt (einschließlich Sammlungen/Übersetzung/Fortsetzung), Sprachvergleich, Arbeitsassistent und Generierungstest; Ollama lokal ohne direkte OpenAI-Gebühr, keine lokalen Strom-/Hardwarekosten. Nur aktueller Lauf, keine historische Rechnung, keine versteckten Wiederholungen. CI/Praxisabnahme offen.
 - [ ] Lokale Prüfungen für Platzhalter, Duplikate, fehlende Übersetzungen; optional KI-Prüfung auf Wiederholungen, Lore-Konsistenz, Sprachstil und übermäßige Kontakteinbindung. Keine Änderung ohne Freigabe.
 
 Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben technisch getrennt. Bestehende Editor-, Import-, Export- und Backup-Funktionen dienen als Grundlage.
@@ -276,4 +277,4 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 
 **S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt; signierter Download und kontrollierter Installer-Start seit v2.6.2 veröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release v2.6.2 veröffentlicht; praktische Upgrade-Abnahme bleibt offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
 
-**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und archivierte Abnahmecheckliste für 2.6.2 liegen vor. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil des veröffentlichten Releases. C01a–C04 sind gemergt (PR #97/#98/#99/#100, CI erfolgreich); C05 folgt im nachfolgenden Entwicklungsstand.
+**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und archivierte Abnahmecheckliste für 2.6.2 liegen vor. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil des veröffentlichten Releases. C01a–C05 sind gemergt (PR #97/#98/#99/#100/#101, CI erfolgreich); C06 folgt im nachfolgenden Entwicklungsstand.

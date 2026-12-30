@@ -11,6 +11,7 @@ import urllib.request
 from urllib.parse import quote
 
 from ai_credentials import validate_key
+from ai_costs import tracked_fetch
 from character_generation import GenerationError, unique_pairs
 from character_generation_ollama import DEFAULT_PORT, DEFAULT_TIMEOUT, OllamaProvider
 from character_generation_openai import (DEFAULT_MODEL, MAX_RESPONSE_BYTES, OpenAIProvider,
@@ -134,13 +135,9 @@ def test_openai_access(key: str, model: str):
         raise SettingsError("OpenAI-Modellantwort ist ungültig.") from None
 
 
-def test_openai_generation(key: str, model: str):
-    """One explicit, potentially billable structured-output smoke test; no user content."""
-    key = validate_key(key)
-    p = validate_preferences(ProviderPreferences(openai_model=model), secret=key)
-    provider = OpenAIProvider(key, p.openai_model)
-    payload = {
-        "model": provider.model,
+def generation_test_payload(model):
+    return {
+        "model": model.strip(),
         "instructions": "Return exactly the JSON object with the boolean property ok set to true.",
         "input": "Synthetic RPTextStudio connection test; no user data.",
         "store": False,
@@ -149,11 +146,19 @@ def test_openai_generation(key: str, model: str):
                             "schema": {"type": "object", "properties": {"ok": {"type": "boolean"}},
                                        "required": ["ok"], "additionalProperties": False}}},
     }
+
+
+def test_openai_generation(key: str, model: str, *, usage=None):
+    """One explicit, potentially billable structured-output smoke test; no user content."""
+    key = validate_key(key)
+    p = validate_preferences(ProviderPreferences(openai_model=model), secret=key)
+    provider = OpenAIProvider(key, p.openai_model)
+    payload = generation_test_payload(provider.model)
     req = urllib.request.Request(
         provider.endpoint, data=json.dumps(payload).encode("utf-8"),
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}, method="POST",
     )
-    text = extract_openai_text(_fetch_with_deadline(req, provider.timeout))
+    text = extract_openai_text(tracked_fetch(usage, _fetch_with_deadline, req, provider.timeout))
     try:
         data = json.loads(text, object_pairs_hook=unique_pairs)
         if type(data) is not dict or set(data) != {"ok"} or data["ok"] is not True:

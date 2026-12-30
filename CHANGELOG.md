@@ -3,6 +3,16 @@
 Die dokumentierte Historie wird nach Versionen geordnet. Undatierte
 Versionen erhalten kein nachträglich angenommenes Release-Datum.
 
+**Nachfolgende Entwicklung – C06 (unveröffentlicht):** KI-Kostenübersicht vor und
+nach Generierung, Sammlung, Überarbeitung, Beziehungsvorschlägen, Übersetzungen
+und potenziell kostenpflichtigem Generierungstest. Grobe Eingabetokenschätzung, Ausgabelimits,
+lokal hinterlegte Modellpreise (USD je Million Tokens), bestätigte Cache-Preise,
+Warnschwellen und unbekannte Kosten ausdrücklich ausweisen. Gemeldete Tokens
+auch bei fehlgeschlagener Entwurfsvalidierung erfassen; bei Abbruch/Fehler können
+Kosten unbekannt bleiben. Kein zusätzlicher API-Aufruf, keine Wiederholung,
+kein Abrechnungshistorikum. Einzelübersetzungen erhalten ein Ausgabelimit von
+3000 Tokens je Anfrage. CI/Praxisabnahme offen.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben

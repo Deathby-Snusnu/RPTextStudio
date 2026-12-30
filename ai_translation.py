@@ -5,6 +5,7 @@ import json
 import re
 import urllib.request
 
+from ai_costs import tracked_fetch
 from character_generation import GenerationError
 from character_generation_openai import OpenAIProvider, _fetch_with_deadline, extract_openai_text
 
@@ -28,20 +29,12 @@ def inspect_translation(source: str, result: str) -> list[str]:
         problems.append("Steuerzeichen oder Zeilenumbruch nicht zulässig.")
     return problems
 
-def translate(source: str, language: str, *, api_key: str, model: str,
-              addon: str, race: str = "", character_style: str = "", timeout: int = 60) -> str:
-    """Request one translation from OpenAI's Responses API.
-
-    The source text, addon, race, style and target language are sent to the
-    service. The returned text is not automatically approved or validated;
-    callers should review it and use ``inspect_translation`` before applying it.
-    Invalid input raises ValueError; HTTP and network failures raise RuntimeError.
-    """
+def translation_payload(source: str, language: str, *, model: str, addon: str,
+                        race: str = "", character_style: str = ""):
     if language not in LANGUAGES:
         raise ValueError("Unbekannte Zielsprache.")
     if not source.strip():
         raise ValueError("Ausgangstext ist erforderlich.")
-    provider = OpenAIProvider(api_key, model, timeout)
     instructions = (
         "Translate one German World of Warcraft roleplay line into the requested language. "
         "Preserve character voice, fantasy tone, humor, meaning, and formality. "
@@ -50,19 +43,29 @@ def translate(source: str, language: str, *, api_key: str, model: str,
         "Keep * at beginning and end only when source is a *...* emote. "
         "Return ONLY the translated sentence, with no quotes, Markdown or line breaks."
     )
-    payload = {
-        "model": provider.model.strip(), "instructions": instructions,
+    return {
+        "model": model.strip(), "instructions": instructions,
         "input": json.dumps({"language": LANGUAGES[language], "addon": addon,
                              "race": race, "style": character_style, "source": source}, ensure_ascii=False),
         "store": False,
+        "max_output_tokens": 3000,
     }
+
+
+def translate(source: str, language: str, *, api_key: str, model: str,
+              addon: str, race: str = "", character_style: str = "", timeout: int = 60,
+              usage=None) -> str:
+    """One explicit, bounded translation request; caller reviews the response."""
+    provider = OpenAIProvider(api_key, model, timeout)
+    payload = translation_payload(source, language, model=model, addon=addon,
+                                  race=race, character_style=character_style)
     req = urllib.request.Request(
         "https://api.openai.com/v1/responses",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Authorization": "Bearer " + provider.api_key.strip(), "Content-Type": "application/json"},
         method="POST")
     try:
-        raw = _fetch_with_deadline(req, provider.timeout)
+        raw = tracked_fetch(usage, _fetch_with_deadline, req, provider.timeout)
         return extract_openai_text(raw).strip()
     except GenerationError as exc:
         raise RuntimeError(str(exc)) from None

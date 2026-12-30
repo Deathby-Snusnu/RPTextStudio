@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from threading import Event
 
+from ai_costs_dialog import finish_usage, usage_label
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFormLayout, QGridLayout, QGroupBox, QHeaderView,
@@ -115,6 +116,7 @@ class RevisionDialog(QDialog):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.usage_label = usage_label(layout)
         actions = QHBoxLayout()
         self.request_button = QPushButton("Anfrage prüfen && überarbeiten…")
         self.request_button.clicked.connect(self.preview_and_request)
@@ -224,6 +226,7 @@ class RevisionDialog(QDialog):
             return
         self.cancelled = cancelled
         self.status.setText(f"{provider_name(provider)}-Anfrage läuft. Keine automatische Wiederholung.")
+        self.usage_label.setText("Nutzungsdaten für diese Anfrage werden erfasst.")
         self.worker = _Worker(request, provider, self, runner=revise, cancelled=cancelled.is_set)
         self.worker.succeeded.connect(self._receive)
         self.worker.failed.connect(self.status.setText)
@@ -257,6 +260,7 @@ class RevisionDialog(QDialog):
 
     def _finished(self):
         worker, self.worker = self.worker, None
+        finish_usage(self.usage_label, worker)
         worker.deleteLater()
         self._busy(False)
 

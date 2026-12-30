@@ -17,7 +17,8 @@ from PySide6.QtWidgets import (
     QCheckBox, QMessageBox, QGroupBox, QSplitter,
 )
 from ai_translation import inspect_translation
-from ai_translation_dialog import Worker
+from ai_translation_dialog import Worker, review_translation
+from ai_costs_dialog import finish_usage, usage_label
 from translation_links import LANGS, pool_id, reference, resolve
 from workspace_structures import plan_spell, create_spell, plan_profile, create_profile
 from lua_text import ParseError
@@ -72,6 +73,7 @@ class WorkspaceWizard(QDialog):
         self._review_page()
         self._structure_page()
 
+        self.usage_label = usage_label(layout)
         nav = QHBoxLayout()
         self.message = QLabel("Entwurf: Noch nichts gespeichert.")
         nav.addWidget(self.message, 1)
@@ -415,6 +417,12 @@ class WorkspaceWizard(QDialog):
         if not self.api.text().strip():
             QMessageBox.warning(self, "API-Schlüssel fehlt", "Bitte OpenAI-Schlüssel eintragen.")
             return
+        source = self.source.toPlainText()
+        config = dict(api_key=self.api.text(), model=self.model.text(),
+                      addon=path.parts[-4], race="", character_style=self.style.text())
+        usage = review_translation(self, source, config)
+        if usage is None:
+            return
         locked_widgets = (
             self.generate, self.settings_button, self.pool, self.line, self.source,
             *self.translations.values(), *self.approve.values(),
@@ -422,12 +430,12 @@ class WorkspaceWizard(QDialog):
         for widget in locked_widgets:
             widget.setEnabled(False)
         self.message.setText("OpenAI-Anfrage läuft …")
-        self.worker = Worker(self.source.toPlainText(), dict(
-            api_key=self.api.text(), model=self.model.text(),
-            addon=path.parts[-4], race="", character_style=self.style.text()))
+        self.usage_label.setText("Nutzungsdaten werden erfasst.")
+        self.worker = Worker(source, config, usage=usage)
         self.worker.translated.connect(self.show_suggestions)
         self.worker.failed.connect(self.show_api_error)
         def request_finished():
+            finish_usage(self.usage_label, self.worker)
             for widget in locked_widgets:
                 widget.setEnabled(True)
         self.worker.finished.connect(request_finished)
