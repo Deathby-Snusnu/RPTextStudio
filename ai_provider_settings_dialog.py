@@ -8,9 +8,11 @@ from PySide6.QtWidgets import (
 )
 
 from ai_credentials import CredentialError, credentials
+from ai_costs import CostError, UsageTracker
+from ai_costs_dialog import CostDialog, finish_usage, usage_label
 from ai_provider_settings import (
     ProviderPreferences, SettingsError, preferences, read_preferences, save_preferences,
-    test_openai_access, test_openai_generation, validate_preferences, list_openai_models, RECOMMENDED_TEXT_MODEL,
+    test_openai_access, test_openai_generation, generation_test_payload, validate_preferences, list_openai_models, RECOMMENDED_TEXT_MODEL,
 )
 from character_generation import GenerationError
 
@@ -20,16 +22,17 @@ KEY_TOOLTIP = "Dialogwert; zentral verwalteter Schlüssel oder OPENAI_API_KEY al
 class _AccessWorker(QThread):
     result = Signal(bool, str)
 
-    def __init__(self, key, model, *, generate=False):
+    def __init__(self, key, model, *, generate=False, usage=None):
         super().__init__()
         self._key = key
         self._model = model
         self._generate = generate
+        self.usage = usage
 
     def run(self):
         try:
             if self._generate:
-                test_openai_generation(self._key, self._model)
+                test_openai_generation(self._key, self._model, usage=self.usage)
                 self.result.emit(True, "Generierungstest bestanden: strukturierte Testantwort empfangen. "
                                        "Keine RP-Daten übermittelt.")
             else:
@@ -95,6 +98,9 @@ class ProviderSettingsDialog(QDialog):
         self.save_defaults = QPushButton("Vorgaben speichern")
         self.save_defaults.clicked.connect(self.save_defaults_clicked)
         form.addRow("", self.save_defaults)
+        self.cost_button = QPushButton("KI-Kosten / Preise …")
+        self.cost_button.clicked.connect(self.open_costs)
+        form.addRow("", self.cost_button)
         defaults_hint = QLabel("Vorgaben ohne API-Key; Sprachvergleich und Arbeitsassistent bleiben bei OpenAI.")
         defaults_hint.setWordWrap(True)
         defaults_hint.setMinimumHeight(34)
@@ -145,6 +151,7 @@ class ProviderSettingsDialog(QDialog):
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(38)
         layout.addWidget(self.status)
+        self.usage_label = usage_label(layout)
         layout.addStretch()
         close = QPushButton("Schließen")
         close.clicked.connect(self.reject)
@@ -237,21 +244,35 @@ class ProviderSettingsDialog(QDialog):
                                 "Einmalig Modell-Metadaten bei api.openai.com mit dem eingegebenen Key "
                                 "abrufen? Keine RP-Texte, Profile oder Textgenerierung.") != QMessageBox.Yes:
             return
+        self.usage_label.clear()
         self.worker = _AccessWorker(self.key.text(), self.model.text())
         self.worker.result.connect(self.test_result)
         self.worker.finished.connect(self.test_finished)
         self.start_worker("OpenAI-Modellzugriff wird geprüft …")
 
+    def open_costs(self):
+        try:
+            dialog = CostDialog(self, self.model.text(), secret=self.key.text().strip())
+        except CostError as exc:
+            self.status.setText(str(exc))
+            return
+        dialog.exec()
+        dialog.deleteLater()
+
     def test_generation_clicked(self):
         if self.worker is not None:
             return
+        usage = UsageTracker("openai", self.model.text())
+        estimate = usage.estimate((generation_test_payload(self.model.text()),))
         if QMessageBox.question(self, "OpenAI-Textgenerierung testen",
                                 "Einmalig eine kurze synthetische JSON-Testanfrage an api.openai.com "
                                 "mit dem eingegebenen Key und Modell senden (maximal 1024 Ausgabetokens)? "
                                 "Die Anfrage kann Kosten verursachen. Keine RP-Texte oder Profile werden übertragen. "
-                                "Keine automatische Wiederholung.") != QMessageBox.Yes:
+                                "Keine automatische Wiederholung.\n\n" + usage.preview(estimate),
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
-        self.worker = _AccessWorker(self.key.text(), self.model.text(), generate=True)
+        self.usage_label.setText("Nutzungsdaten werden erfasst.")
+        self.worker = _AccessWorker(self.key.text(), self.model.text(), generate=True, usage=usage)
         self.worker.result.connect(self.test_result)
         self.worker.finished.connect(self.test_finished)
         self.start_worker("OpenAI-Textgenerierung wird geprüft …")
@@ -263,6 +284,7 @@ class ProviderSettingsDialog(QDialog):
                                 "Einmalig die Modellliste bei api.openai.com mit dem eingegebenen Key "
                                 "abrufen? Keine RP-Texte, Profile oder Textgenerierung.") != QMessageBox.Yes:
             return
+        self.usage_label.clear()
         self.worker = _CatalogWorker(self.key.text())
         self.worker.result.connect(self.catalog_result)
         self.worker.finished.connect(self.test_finished)
@@ -270,7 +292,7 @@ class ProviderSettingsDialog(QDialog):
 
     def start_worker(self, status):
         for widget in (self.key, self.model, self.load_models, self.test, self.test_generation, self.session,
-                       self.persist, self.forget, self.save_defaults):
+                       self.persist, self.forget, self.save_defaults, self.cost_button):
             widget.setEnabled(False)
         self.status.setText(status)
         self.worker.start()
@@ -303,9 +325,10 @@ class ProviderSettingsDialog(QDialog):
 
     def test_finished(self):
         worker, self.worker = self.worker, None
+        finish_usage(self.usage_label, worker)
         worker.deleteLater()
         for widget in (self.key, self.model, self.load_models, self.test, self.test_generation,
-                       self.session, self.forget, self.save_defaults):
+                       self.session, self.forget, self.save_defaults, self.cost_button):
             widget.setEnabled(True)
         self.persist.setEnabled(self.service.store.available)
 

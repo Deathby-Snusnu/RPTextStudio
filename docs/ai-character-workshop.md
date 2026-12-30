@@ -319,3 +319,46 @@ Testserver. Für echtes OpenAI werden ein eigener API-Key und API-Guthaben
 benötigt; bei Ollama ein installiertes geeignetes Modell und ein lokaler Dienst
 mit deaktivierter Cloud. RPTextStudio kann die interne Weiterleitung des
 Dienstes nicht selbst verifizieren.
+
+
+## KI-Kostenübersicht (C06, unveröffentlicht)
+
+Unter **KI-Einstellungen → KI-Kosten / Preise …** lassen sich für die gerade
+eingetragene OpenAI-Modellkennung eigene Preise hinterlegen (USD je Million
+Eingabe-, Ausgabe- und optional Cache-Eingabetokens). Der Dialog ändert keine
+Modell- oder API-Key-Vorgabe. Andere Modelle behalten ihre Preise; bei
+abweichender Kennung gelten Preise nicht automatisch. Preise bitte selbst aus
+der aktuellen Anbieterpreisliste übernehmen. Keine automatische Preisabfrage.
+Die Datei `ai_cost_settings.json` neben den lokalen KI-Vorgaben enthält nur
+Preise und Warnschwellen; keine Schlüssel, Profile, Prompts oder Verlauf.
+
+Vor Freigabe: Anzahl Anfragen, grob geschätzte Eingabetokens (UTF-8-Länge der
+tatsächlichen JSON-Nutzlast geteilt durch drei, einschließlich Schema und
+Anweisungen; kein Modelltokenizer), Summe der Ausgabelimits und bei bekanntem
+Preis eine Schätzung bei Ausschöpfung dieser Limits ohne Cache-Rabatt. Die
+Eingabeschätzung kann zu hoch oder zu niedrig ausfallen. Warnungen gelten ab
+standardmäßig zehn Anfragen, 100.000 geschätzten Tokens einschließlich
+Ausgabelimits oder 0,50 USD geschätzten Kosten; alle drei Werte sind lokal
+änderbar. Mehrere Cloud-Anfragen ohne Modellpreis warnen unabhängig davon.
+Bei Sammlungen und Übersetzungen muss der Warnhinweis zusätzlich bestätigt
+werden. Warnungen sind **keine Kostenobergrenze**.
+
+Nach dem Versand: tatsächlich vom Anbieter gemeldete Eingabe- und
+Ausgabetokens; bei OpenAI zählen Reasoning-Tokens bereits zur Ausgabe. Bei
+gemeldetem Cache-Anteil und hinterlegtem Cache-Preis wird der Rabatt
+berücksichtigt, sonst der normale Eingabepreis. Kosten sind lediglich nach
+den eingetragenen Preisen berechnet, nicht die tatsächliche Rechnung. Bei
+Timeout, Abbruch, fehlenden oder ungültigen Nutzungsdaten kann der Gesamtbetrag
+unbekannt sein. Auch unvollständige/abgelehnte Antworten können Kosten
+verursachen. Vorherige Läufe einschließlich wiederaufgenommener Checkpoints
+sind nicht enthalten; der neue Versuch zeigt nur seinen eigenen Verbrauch.
+Ollama meldet Prompt- und Ausgabetokens, soweit vorhanden; lokale Hardware-
+und Stromkosten sind nicht eingerechnet. Keine zusätzlichen API-Aufrufe,
+automatischen Wiederholungen oder Abfrage des Kontostands.
+
+Die Übersicht gilt auch im normalen OpenAI-Sprachvergleich, Arbeitsassistenten
+und beim synthetischen Generierungstest (keine RP-Daten). Einzelübersetzungen
+haben 3000 Ausgabetokens je Sprach-Anfrage; ein erreichtes Limit kann die
+Anfrage fehlschlagen lassen, ohne automatisch erneut zu senden.
+Anbieterreferenzen: [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses/object),
+[Ollama Chat API](https://docs.ollama.com/api/chat).

@@ -5,6 +5,7 @@ import json
 from threading import Event
 from pathlib import Path
 
+from ai_costs_dialog import add_cost_preview, finish_usage, usage_label
 from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout,
@@ -41,6 +42,7 @@ class _Worker(QThread):
         super().__init__(parent)
         self.request, self.provider, self.runner = request, provider, runner
         self.cancelled = cancelled
+        self.usage = getattr(provider, "usage", None)
 
     def run(self):
         try:
@@ -80,6 +82,8 @@ def preview_request(parent, request, provider):
     cancel.clicked.connect(dialog.reject)
     send.setAutoDefault(False)
     cancel.setDefault(True)
+    if getattr(provider, "usage", None) is not None:
+        add_cost_preview(layout, provider.usage, (provider.payload(request),), send)
     row.addWidget(send)
     row.addWidget(cancel)
     layout.addLayout(row)
@@ -143,6 +147,7 @@ class GenerationDialog(QDialog):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.usage_label = usage_label(layout)
         layout.addWidget(QLabel("Validierte Vorschläge (Entwurf, noch nicht gespeichert)"))
         self.result = QPlainTextEdit()
         self.result.setReadOnly(True)
@@ -223,6 +228,7 @@ class GenerationDialog(QDialog):
         self.cancelled = cancelled
         self._busy(True)
         self.status.setText(f"{provider_name(provider)}-Anfrage läuft. Keine automatische Wiederholung.")
+        self.usage_label.setText("Nutzungsdaten für diese Anfrage werden erfasst.")
         self.worker = _Worker(request, provider, self, cancelled=cancelled.is_set)
         self.worker.succeeded.connect(self._receive)
         self.worker.failed.connect(self._failed)
@@ -250,6 +256,7 @@ class GenerationDialog(QDialog):
 
     def _finished(self):
         worker, self.worker = self.worker, None
+        finish_usage(self.usage_label, worker)
         worker.deleteLater()
         self._busy(False)
         self.export_button.setEnabled(bool(self.drafts))

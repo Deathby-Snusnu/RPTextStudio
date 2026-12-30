@@ -7,6 +7,7 @@ import re
 from typing import Callable
 import urllib.request
 
+from ai_costs import UsageTracker, tracked_fetch
 from character_generation import GenerationError, Request, unique_pairs
 from character_relationship_suggestion import RelationshipRequest
 from character_revision import RevisionRequest
@@ -25,6 +26,7 @@ class OllamaProvider:
     port: int = DEFAULT_PORT
     timeout: int = DEFAULT_TIMEOUT
     cancelled: Callable[[], bool] | None = field(default=None, repr=False, compare=False)
+    usage: UsageTracker | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if (type(self.model) is not str or len(self.model.strip()) > 120
@@ -58,7 +60,7 @@ class OllamaProvider:
             self.endpoint, data=json.dumps(self.payload(request), ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST",
         )
-        raw = _fetch_with_deadline(req, self.timeout, self.cancelled, local=True)
+        raw = tracked_fetch(self.usage, _fetch_with_deadline, req, self.timeout, self.cancelled, local=True)
         if len(raw) > MAX_RESPONSE_BYTES:
             raise GenerationError("Ollama-Antwort überschreitet das Größenlimit.")
         try:

@@ -1050,3 +1050,14 @@ Metadaten und Poolstruktur werden nicht verändert. Neue Motive, Löschen/Reihen
 8. Das Ergebnis enthält die Anzahl aktualisierter und unveränderter AddOns sowie die Pfade der Sicherungen. WoW erst danach starten, Funktion prüfen. AddOns ohne Aktualisierung können anschließend individuell geprüft werden.
 
 Erstinstallation, Einzelprüfung und bestehende manuelle Backup-Wiederherstellung bleiben erhalten. SavedVariables unter WTF werden nicht verändert. Ein passendes Interface-Profil garantiert weiterhin keine API-Kompatibilität.
+
+
+### KI-Kosten und Tokenverbrauch (C06, unveröffentlicht)
+
+**KI-Einstellungen → KI-Kosten / Preise …** speichert selbst eingetragene
+OpenAI-Preise je exakter Modellkennung und globale Warnschwellen. Die Freigabe
+zeigt vor dem Versand eine grobe Schätzung und Ausgabelimits; danach werden die
+verfügbaren gemeldeten Tokens und daraus geschätzten Kosten des aktuellen
+Versuchs angezeigt. Fehlende Preise/Nutzungsdaten bedeuten unbekannte Kosten,
+nicht null. Keine Kontostandsabfrage, keine Abrechnung, kein Kostenlimit.
+Details und Grenzen siehe [KI-Charakterwerkstatt](docs/ai-character-workshop.md#ki-kostenübersicht-c06-unveröffentlicht).
