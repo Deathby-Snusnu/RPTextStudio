@@ -38,9 +38,11 @@ class UserNavigation(QFrame):
         self.home = button("Startseite", studio.open_user_home, checkable=True)
         self.characters = button("Meine Charaktere", studio.open_characters, checkable=True)
         self.personal = button("Meine RP-Texte", studio.open_personal_texts, checkable=True)
+        self.workshop = button("KI-Textwerkstatt", studio.open_ai_workshop, checkable=True)
         layout.addWidget(self.home)
         layout.addWidget(self.characters)
         layout.addWidget(self.personal)
+        layout.addWidget(self.workshop)
         layout.addWidget(button("WoW-Installation…", studio.choose_user_installation))
         self.addons = button("Meine AddOns", lambda: studio.open_user_addon_manager(), checkable=True)
         layout.addWidget(self.addons)
@@ -54,6 +56,7 @@ class UserNavigation(QFrame):
         self.characters.setChecked(page == "characters")
         self.addons.setChecked(page == "addons")
         self.personal.setChecked(page == "personal")
+        self.workshop.setChecked(page == "ai")
 
 
 class UserHomePage(QScrollArea):
@@ -79,6 +82,8 @@ class UserHomePage(QScrollArea):
                                          "Charaktere verwalten", studio.open_characters)
         self.texts_button = self.task(layout, "Meine RP-Texte", "Eigene RP-Texte nach AddOn, Sprache und Bereich durchsuchen, anlegen, bearbeiten und ihre Priorität festlegen.",
                                      "RP-Texte öffnen", studio.open_personal_texts)
+        self.workshop_button = self.task(layout, "KI-Textwerkstatt", "Eigene RP-Texte erstellen, fehlende Pools ergänzen, Varianten hinzufügen oder bestehende Zeilen verbessern.",
+                                         "KI-Textwerkstatt öffnen", studio.open_ai_workshop)
         self.installation_button = self.task(layout, "WoW-Installation", "Wähle die Installation, in der du deine Charaktere verwaltest.",
                                              "Installation auswählen…", studio.choose_user_installation)
         self.ai_button = self.task(layout, "KI-Einstellungen", "OpenAI oder lokales Ollama konfigurieren und Kostenwarnungen festlegen. Keine KI-Anfrage beim bloßen Öffnen.",

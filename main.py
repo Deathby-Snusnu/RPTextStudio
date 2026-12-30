@@ -276,6 +276,9 @@ class Studio(QMainWindow):
     def open_personal_texts(self):
         return self.open_character_section("texts")
 
+    def open_ai_workshop(self):
+        return self.open_character_section("ai")
+
     def open_character_section(self, section):
         if not self.addons_can_leave():
             return False
@@ -306,7 +309,8 @@ class Studio(QMainWindow):
             action.setEnabled(not user and not personal and not home)
         self.user_navigation.set_active(
             "home" if home else "addons" if addons else
-            "characters" if personal and user and self.personal_workspace.section == "characters" else "personal")
+            "characters" if personal and user and self.personal_workspace.section == "characters" else
+            "ai" if personal and self.personal_workspace.section == "ai" else "personal")
         if personal:
             self.personal_workspace.refresh()
         self.update_status()
@@ -516,6 +520,7 @@ class Studio(QMainWindow):
         self.project_status.setText('Anwender-Startseite' if home else
                                     'Meine AddOns' if addons else
                                     'Meine Charaktere' if personal and self.view_mode == USER and self.personal_workspace.section == 'characters' else
+                                    'KI-Textwerkstatt' if personal and self.personal_workspace.section == 'ai' else
                                     'Persönliche RP-Texte' if personal else
                                     (self.root.name if self.root else 'Kein Projekt'))
         self.language_status.setVisible(not source_hidden)

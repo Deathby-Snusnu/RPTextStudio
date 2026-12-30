@@ -61,7 +61,21 @@ und alter Textpools, verschiebbare Textvorschau, manuelle Anlegen-/Bearbeiten-/
 Löschen-Aktionen und verständliche Prioritätsanzeige. Sekundäre Werkzeuge
 weiterhin erreichbar, Expertenansicht behält Direktzugriff. Bestehende
 Prüf-, WoW-Prozess-, Sicherungs- und Speicherpfade unverändert. Keine automatische
-Dateianlage oder KI-Anfrage. Windows-CI und Praxisabnahme offen.
+Dateianlage oder KI-Anfrage. Alle sechs CI-Workflows des finalen Commits
+erfolgreich (PR #107); Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U04 (unveröffentlicht):** „KI-Textwerkstatt“ als
+eigener Anwender-Arbeitsbereich mit gemeinsamer WoW-/Charakter-/AddOn-Auswahl.
+Einzelentwurf, fehlende Pools, neue Varianten oder Überarbeitung mit
+Sprachvorgabe und Ziel (Charakterstimme, Stil, Abwechslung, Kürze) vorbereiten.
+Bestehende Dialoge übernehmen die Voreinstellungen ohne automatische
+Poolwahl, Freigabe, Anfrage oder Wiederherstellung. Lokale Profil- und
+Dateibestände sowie Metadaten eines vorhandenen Sammlungsarbeitsstands
+anzeigen; fehlende/unklare Voraussetzungen und Export-only-Fälle erklären.
+Arbeitsstand in derselben Sammlungswerkstatt prüfen, wiederherstellen oder
+verwerfen. Bestehende Daten-/Kostenfreigabe, Anfrage-, Konflikt-, Backup- und
+WoW-Prozessprüfungen bleiben maßgeblich; Expertenzugänge bleiben verfügbar.
+Windows-CI und Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

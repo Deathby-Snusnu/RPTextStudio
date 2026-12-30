@@ -78,6 +78,14 @@ verschiebbare Vorschau und klare Textpriorität. Weitere KI-, Prüf- und
 Transferwerkzeuge bleiben über ein Menü verfügbar. Änderungen ausschließlich
 über die vorhandene sichere Vorschau, Bestätigung und Sicherung.
 
+**U04 (unveröffentlicht):** „KI-Textwerkstatt“ direkt in der
+Anwendernavigation mit derselben Client-/Charakter-/AddOn-Auswahl.
+Einzelentwürfe, fehlende persönliche Pools, neue Varianten und Überarbeitung
+mit Sprach- und Zielvorgaben; der bestehende Einzeldialog bzw. die
+Sammlungswerkstatt prüft Auswahl, Profildaten und Kosten vor jeder Freigabe.
+Gespeicherte Arbeitsstände werden nur angezeigt und lassen sich ausdrücklich
+im Sammlungsdialog prüfen. Kein automatischer KI-Aufruf oder Schreibzugriff.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler
