@@ -126,6 +126,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character template library test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_package.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character package test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_quality.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Personal character quality review test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_generation.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character generation test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_generation_dialog.py -v

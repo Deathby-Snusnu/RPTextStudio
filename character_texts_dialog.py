@@ -21,6 +21,7 @@ from character_generation import GenerationError
 from character_comparison_dialog import ComparisonDialog
 from character_inventory_dialog import CharacterInventoryDialog
 from character_package_dialog import CharacterPackageDialog
+from character_quality_dialog import CharacterQualityDialog
 from character_generation_dialog import GenerationDialog
 from character_revision_dialog import RevisionDialog
 from character_collection_dialog import CollectionDialog
@@ -155,6 +156,11 @@ class _CharacterTexts:
         self.package_button.setToolTip("Profil, Bezugspersonen und persönliche Texte aller unterstützten AddOns als Paket.")
         self.package_button.clicked.connect(self.open_package)
         transfer.addWidget(self.package_button)
+        self.quality_button = QPushButton("Textqualität…")
+        self.quality_button.setEnabled(False)
+        self.quality_button.setToolTip("Persönliche Texte dieses AddOns in allen Sprachen lokal oder optional per KI prüfen.")
+        self.quality_button.clicked.connect(self.open_quality)
+        transfer.addWidget(self.quality_button)
         transfer.addStretch(1)
         self.export_button.clicked.connect(self.export_collection)
         self.import_button.clicked.connect(self.import_collection)
@@ -189,6 +195,7 @@ class _CharacterTexts:
             self.lore_profile_button.setEnabled(False)
             self.character_inventory_button.setEnabled(False)
             self.package_button.setEnabled(False)
+            self.quality_button.setEnabled(False)
             self.generate_button.setEnabled(False)
             self.collection_button.setEnabled(False)
             self.inventory = None
@@ -219,6 +226,7 @@ class _CharacterTexts:
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
         self.character_inventory_button.setEnabled(0 <= index < len(self.characters))
         self.package_button.setEnabled(0 <= index < len(self.characters))
+        self.quality_button.setEnabled(0 <= index < len(self.characters))
         self.generate_button.setEnabled(0 <= index < len(self.characters))
         self.collection_button.setEnabled(False)
         if not 0 <= index < len(self.characters):
@@ -358,6 +366,16 @@ class _CharacterTexts:
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_quality(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        dialog = CharacterQualityDialog(self.characters[index], self.addon.currentText(), self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def open_package(self):
         index = self.character.currentIndex()

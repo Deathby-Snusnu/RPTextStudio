@@ -20,6 +20,7 @@ from character_relationship_suggestion import (
     SCHEMA as RELATIONSHIP_SUGGESTION_SCHEMA,
 )
 from character_revision import RevisionRequest, INSTRUCTIONS as REVISION_INSTRUCTIONS
+from character_quality import QualityRequest, INSTRUCTIONS as QUALITY_INSTRUCTIONS, SCHEMA as QUALITY_SCHEMA
 from character_translation import TranslationRequest, INSTRUCTIONS as TRANSLATION_INSTRUCTIONS
 
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -268,6 +269,8 @@ def _fetch_with_deadline(req, timeout, cancelled=None, *, local=False):
 
 
 def request_contract(request):
+    if isinstance(request, QualityRequest):
+        return QUALITY_INSTRUCTIONS, "rp_quality", QUALITY_SCHEMA, 3000
     if isinstance(request, RelationshipRequest):
         return (RELATIONSHIP_SUGGESTION_INSTRUCTIONS, "rp_relationship",
                 RELATIONSHIP_SUGGESTION_SCHEMA, 3000)
@@ -299,7 +302,7 @@ class OpenAIProvider:
     def endpoint(self):
         return ENDPOINT
 
-    def payload(self, request: Request | RevisionRequest | RelationshipRequest):
+    def payload(self, request: Request | RevisionRequest | RelationshipRequest | QualityRequest):
         instructions, name, schema, tokens = request_contract(request)
         return {
             "model": self.model.strip(), "instructions": instructions,
@@ -309,7 +312,7 @@ class OpenAIProvider:
                                 "strict": True, "schema": schema}},
         }
 
-    def __call__(self, request: Request | RevisionRequest | RelationshipRequest) -> str:
+    def __call__(self, request: Request | RevisionRequest | RelationshipRequest | QualityRequest) -> str:
         req = urllib.request.Request(
             ENDPOINT, data=json.dumps(self.payload(request), ensure_ascii=False).encode("utf-8"),
             headers={"Authorization": "Bearer " + self.api_key.strip(), "Content-Type": "application/json"},

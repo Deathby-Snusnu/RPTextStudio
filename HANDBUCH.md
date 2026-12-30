@@ -1061,3 +1061,14 @@ verfügbaren gemeldeten Tokens und daraus geschätzten Kosten des aktuellen
 Versuchs angezeigt. Fehlende Preise/Nutzungsdaten bedeuten unbekannte Kosten,
 nicht null. Keine Kontostandsabfrage, keine Abrechnung, kein Kostenlimit.
 Details und Grenzen siehe [KI-Charakterwerkstatt](docs/ai-character-workshop.md#ki-kostenübersicht-c06-unveröffentlicht).
+
+
+### Persönliche Textqualität (C07, unveröffentlicht)
+
+Charakter und AddOn auswählen, dann **Textqualität…**. Lokale Hinweise zu
+Platzhaltern, Format, Dubletten und persönlichen Sprachvarianten aller drei
+Sprachen prüfen. Optional eine Stichprobe von bis zu acht ausgewählten Zeilen
+mit einer vollständig offengelegten KI-Anfrage und C06-Kostenfreigabe auf
+Wiederholungen, Lore, Sprachstil und Kontakteinbindung beurteilen lassen.
+Alles bleibt schreibgeschützt; keine automatischen Korrekturen.
+[Details zur persönlichen Textqualität](docs/ai-character-workshop.md#persönliche-textqualität-c07-unveröffentlicht).

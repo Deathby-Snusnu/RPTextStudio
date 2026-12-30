@@ -89,7 +89,10 @@ class ProjectPathTests(unittest.TestCase):
         self.assertTrue(manual_path().is_file())
 
     def test_gui_opens_collection_addons_and_flat_zip_layout(self):
-        from PySide6.QtWidgets import QApplication, QMessageBox
+        try:
+            from PySide6.QtWidgets import QApplication, QMessageBox
+        except ImportError:
+            self.skipTest("PySide6 unavailable")
         from main import Studio
 
         app = QApplication.instance() or QApplication([])

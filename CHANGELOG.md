@@ -11,7 +11,16 @@ Warnschwellen und unbekannte Kosten ausdrücklich ausweisen. Gemeldete Tokens
 auch bei fehlgeschlagener Entwurfsvalidierung erfassen; bei Abbruch/Fehler können
 Kosten unbekannt bleiben. Kein zusätzlicher API-Aufruf, keine Wiederholung,
 kein Abrechnungshistorikum. Einzelübersetzungen erhalten ein Ausgabelimit von
-3000 Tokens je Anfrage. CI/Praxisabnahme offen.
+3000 Tokens je Anfrage. CI erfolgreich (PR #102), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – C07 (unveröffentlicht):** „Textqualität…“ für
+persönliche Texte des gewählten Charakters/AddOns in deDE, enUS, frFR.
+Lokale Vertragsprüfung, Dubletten, Wiederverwendung und fehlende persönliche
+Sprachvarianten bei vollständigem Bestand; keine Standardquellenbeurteilung.
+Optional explizit freigegebene KI-Stichprobe (bis zu acht Zeilen), Profil-/Stil-
+und Kontaktkontext nur nach Auswahl, Kostenübersicht und unverbindliche Hinweise
+mit Originalzeilennummern. Keine automatische Übernahme oder Speicherung.
+CI/Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
