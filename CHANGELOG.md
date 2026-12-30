@@ -28,7 +28,17 @@ bestehenden Prüf-/Sicherungswege gezielt anlegen; Vergleich und KI-Entwurf
 öffnen die ausgewählte Poolidentität. Fehlende Dateien und nicht vollständig
 auswertbare Bestände werden nicht als sichere Lücken gewertet; Altbestand
 bleibt schreibgeschützt. Keine Prozentabdeckung oder Simulation der Runtime.
-CI-/Praxisabnahme offen.
+CI erfolgreich (PR #99), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – C04 (unveröffentlicht):** „Vorlagenbibliothek…“
+im Charakterprofil mit fünf integrierten Stil-Ausgangspunkten und benannten,
+charakterübergreifenden eigenen Stil- und Profilkopien. Stil-Übernahme betrifft
+nur die sechs Regler und optional das Sprachstil-Feld; Profilkopien ersetzen
+den Entwurf nach Bestätigung (RP-Name standardmäßig beibehalten). Separate
+lokale Bibliothek, portabler JSON-Import/-Export, bestehendes Profilformat,
+explizites Ersetzen/Löschen und Schutz gegen zwischenzeitlich geänderte
+Bibliotheksdateien. Keine WoW-Daten, gespeicherten Bezugspersonen, API-Anfragen
+oder automatische Speicherung des Zielprofils. CI-/Praxisabnahme offen.
 
 ## 2.6.2 – Stabilität, Bedienkomfort und App-Updates (29. Dezember 2026)
 

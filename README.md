@@ -35,6 +35,13 @@ Filter für Sprache, Bereich, AddOn und Status; gezielt vergleichen, eigene
 Varianten bearbeiten/anlegen oder einen KI-Entwurf vorbereiten. Keine
 Laufzeit-Abdeckungsquote, kein automatisches Schreiben oder KI-Aufruf.
 
+**C04 (unveröffentlicht):** Im Charakterprofil öffnet „Vorlagenbibliothek…“
+integrierte Stilvorlagen (ausgewogen, rustikal, episch, sarkastisch,
+naturverbunden) und eigene benannte Stil-/Profilkopien. Stilregler frei
+anpassen, Entwurf als Vorlage speichern, JSON importieren/exportieren und
+gezielt in andere Profilentwürfe übernehmen. Bibliothek lokal und getrennt
+von Charakterprofil, SavedVariables, Bezugspersonen und KI-Einstellungen.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

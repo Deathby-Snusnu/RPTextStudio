@@ -73,6 +73,54 @@ Standardquelle; er bleibt wie bisher ein separat exportierbarer Entwurf.
 Beim Öffnen/Einlesen der Inventur werden keine KI-Anfragen gestellt und keine
 Dateien geschrieben. **Neu einlesen** aktualisiert die lokale Momentaufnahme.
 
+## Vorlagenbibliothek für Stil und Charakterprofile (C04, unveröffentlicht)
+
+Im Charakter-Arbeitsbereich den gewünschten Charakter auswählen und
+**Charakterprofil… → Vorlagenbibliothek…** öffnen. Die Bibliothek gilt für
+alle Charaktere und ist vom gespeicherten Profil unabhängig.
+
+- **Stilvorlage:** „Ausgewogen“, „Rustikal“, „Episch“, „Sarkastisch“ oder
+  „Naturverbunden“ auswählen, Vorschau prüfen und in den Entwurf übernehmen.
+  Nur die sechs Stilregler werden gesetzt. Das optionale Sprachstil-Feld
+  wird nur ersetzt, wenn der entsprechende Haken aktiviert ist. Name,
+  Lore, Beziehungen, Berufe und übrige Felder bleiben unverändert.
+  Die eingebauten Stile sind Ausgangspunkte, keine garantierten KI-Ergebnisse.
+- Im Register **Sprachstil** die Regler nach Wunsch ändern. Bibliothek erneut
+  öffnen, **Stil aus Entwurf speichern…** wählen, einen Namen vergeben;
+  optional das Sprachstil-Feld einschließen. Eigene Stile können nach
+  ausdrücklicher Bestätigung unter demselben Namen ersetzt werden. Die
+  integrierten Stile bleiben unverändert. „Naturverbunden“ enthält zum
+  Beispiel eine optionale naturbezogene Sprachstil-Empfehlung.
+- **Profil aus Entwurf speichern…** legt dagegen eine vollständige benannte
+  RP-Profilkopie an, einschließlich Name, Lore und Beziehungen aus den
+  Profilfeldern. Beim Anwenden eines Profils wird der Ziel-RP-Name
+  standardmäßig beibehalten. Die übrigen Profilfelder werden nach separater
+  Bestätigung ersetzt. Profilkopien sind Momentaufnahmen und werden nicht
+  mit ihren ursprünglichen Charakteren synchronisiert.
+- **JSON importieren…** liest eine einzelne Stil- oder bestehende
+  Charakterprofildatei; Vorschau und Bibliotheksname vor dem Speichern
+  prüfen. **Vorlage exportieren…** schreibt eine einzelne neue JSON-Datei:
+  Stilvorlage im eigenen Format, Profilvorlage im bisherigen portablen
+  Charakterprofilformat. Export überschreibt keine vorhandene Datei. Die
+  Bibliotheksnamen von Profilkopien sind lokale Bezeichnungen; im
+  Profil-JSON bleibt der RP-Name enthalten.
+- Eigene Vorlagen (maximal 128) können gezielt gelöscht werden. Bei
+  Änderungen der Bibliothek durch eine weitere App-Instanz ist **Neu
+  einlesen** erforderlich. Bibliotheksoperationen speichern separat;
+  Abbrechen des Charakterprofils verwirft dessen Entwurf, nicht ausdrücklich
+  angelegte oder gelöschte Bibliotheksvorlagen.
+
+**In Profilentwurf übernehmen** speichert nicht das Zielprofil. Prüfe danach
+die Felder und ändere die Regler gegebenenfalls im Profil-Editor. Erst dort
+mit **Speichern** bestätigen, damit der KI-Generator das aktualisierte Profil
+in späteren ausdrücklich freigegebenen Anfragen nutzt.
+
+Die Bibliothek läuft offline und speichert keine automatisch ermittelten
+Account-/Realm-/Installationsbindungen, API-Einstellungen, persönlichen
+RP-Textpools oder gespeicherten Bezugspersonen-Adressbücher. Bewusst
+eingegebene Lore- und Beziehungsfelder verbleiben in der Profilkopie; vor
+dem Export prüfen. Vollständige Charakterpakete folgen separat in C05.
+
 ## Status und Diagnose (ab 2.6.2)
 
 Unter **Hilfe → Status und Diagnose…** werden lokal gespeicherte und übliche

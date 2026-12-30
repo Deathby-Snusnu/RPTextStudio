@@ -122,6 +122,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character lore profile dialog import failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_profiles_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character lore profile dialog test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_template_library.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Character template library test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_generation.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character generation test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_generation_dialog.py -v

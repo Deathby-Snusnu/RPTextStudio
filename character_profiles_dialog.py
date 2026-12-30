@@ -13,26 +13,8 @@ from character_profiles import (
     default_profile, load_profile, read_profile_file, remove_profile, save_profile,
     serialize_profile, write_profile_file,
 )
-
-
-BASIC_FIELDS = (
-    ("name", "RP-Name"), ("race", "Volk"), ("character_class", "Klasse"),
-    ("gender", "Geschlecht / Anrede"), ("specialization", "Spezialisierung"),
-    ("professions", "Berufe"), ("companions", "Begleiter"),
-)
-LORE_FIELDS = (
-    ("lore", "Hintergrundgeschichte"), ("personality", "Persönlichkeit, Stärken, Schwächen"),
-    ("relationships", "Freunde, Familie, Rivalen"), ("speech", "Sprachstil, Lieblingsausdrücke"),
-    ("music", "Musikalische Vorlieben"), ("avoid", "Unerwünschte Themen und Inhalte"),
-)
-STYLE_FIELDS = (
-    ("humor", "Humor", "ernst", "humorvoll"),
-    ("dialect", "Dialekt", "Hochsprache", "starker Dialekt"),
-    ("epic", "Pathos / Epik", "nüchtern", "episch"),
-    ("lore_reference", "Lore-Bezug", "allgemein", "sehr persönlich"),
-    ("irony", "Ironie / Sarkasmus", "direkt", "ironisch"),
-    ("emote_share", "Klassen-AddOns", "gesprochen (/say)", "Handlungen (/me)"),
-)
+from character_profile_fields import BASIC_FIELDS, LORE_FIELDS, STYLE_FIELDS
+from character_template_library_dialog import TemplateLibraryDialog
 
 
 class CharacterProfileDialog(QDialog):
@@ -63,6 +45,10 @@ class CharacterProfileDialog(QDialog):
         layout.addWidget(self.tabs, 1)
 
         transfers = QHBoxLayout()
+        self.library_button = QPushButton("Vorlagenbibliothek…")
+        self.library_button.setToolTip("Stilvorlagen und Profilkopien lokal verwalten und in den Entwurf übernehmen.")
+        self.library_button.clicked.connect(self.open_library)
+        transfers.addWidget(self.library_button)
         self.import_button = QPushButton("Profil importieren…")
         self.import_button.clicked.connect(self.import_profile)
         transfers.addWidget(self.import_button)
@@ -172,6 +158,18 @@ class CharacterProfileDialog(QDialog):
                              QMessageBox.Ok, self)
         dialog.setTextFormat(Qt.PlainText)
         dialog.exec()
+
+    def open_library(self):
+        try:
+            dialog = TemplateLibraryDialog(self.draft(), self, directory=self.directory)
+            try:
+                if dialog.exec() == QDialog.Accepted and dialog.result_profile is not None:
+                    self.set_profile(dialog.result_profile)
+                    self.status.setText("Vorlage als Entwurf übernommen. Bitte prüfen und speichern.")
+            finally:
+                dialog.deleteLater()
+        except (OSError, ProfileError) as exc:
+            self._warn(exc)
 
     def import_profile(self):
         selected, _ = QFileDialog.getOpenFileName(self, "Charakterprofil importieren",
