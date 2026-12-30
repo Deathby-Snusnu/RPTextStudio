@@ -1,9 +1,15 @@
 # Anwender-Modus für RP-AddOns
 
-**UX-Grundlage (unveröffentlicht):** Der Menüweg bleibt erhalten. In der neuen
-Anwenderansicht ist diese Verwaltung zusätzlich direkt über die Startseite
-unter **Meine AddOns** erreichbar. Die Schutz- und Installationsabläufe bleiben
-unverändert.
+**U01 (unveröffentlicht):** In der Anwenderansicht öffnet **Meine AddOns**
+von Startseite oder Navigation den Arbeitsbereich im Hauptfenster. Erst beim
+ersten Öffnen erfolgt die lokale WoW-Erkennung. Wähle eine bestätigte
+Installation (oder **Pfad wählen…**); ein zuvor im Charakter-Arbeitsbereich
+gewählter Client wird übernommen, sofern erkannt. Die Übersicht und Statusfilter
+zeigen den letzten lokalen Bestand bzw. ausdrücklich abgefragte GitHub-Versionen.
+**Lokal neu einlesen** aktualisiert den Bestand. Die Schaltfläche **Zu Charakteren &
+RP-Texten** übernimmt den ausgewählten Client. Während laufender Vorgänge und
+Updateketten sind Ansichtswechsel und Schließen gesperrt. Der Expertendialog nutzt
+dieselbe Verwaltung; Schutz- und Installationsabläufe bleiben erhalten.
 
 Unter **AddOns → Anwender: Installierte AddOns prüfen…** kann RPTextStudio die installierten RP-AddOns ohne ein geöffnetes Entwicklungsprojekt anzeigen.
 
@@ -11,7 +17,7 @@ Unter **AddOns → Anwender: Installierte AddOns prüfen…** kann RPTextStudio 
 
 - Suche nach gespeicherten und bekannten WoW-Installationen im Hintergrund.
 - Bestätigte Clients auswählbar; Anzeige lokaler TOC-Versionen und
-  Interface-Nummern der sieben AddOns im mitgelieferten Katalog, einschließlich MagierRP.
+  Interface-Nummern der AddOns im mitgelieferten Katalog.
 - Öffentliche GitHub-Versionen lassen sich ohne Anmeldung prüfen; `GH_TOKEN`
   oder `GITHUB_TOKEN` sind optional. Für private Repositories kann vorhandene
   Authentifizierung über `GH_TOKEN` oder `GITHUB_TOKEN` verwendet werden.
@@ -30,7 +36,7 @@ Unter **AddOns → Anwender: Installierte AddOns prüfen…** kann RPTextStudio 
 - Fehlende bekannte AddOns lassen sich auswählen, gemeinsam vorbereiten und
   nach einer gemeinsamen Vorschau installieren; siehe
   [Erstinstallation](FIRST-INSTALL-RP-ADDONS.md).
-- Die Auswahl weiterer WoW-Pfade erfolgt weiterhin über Projekt → WoW-Installation suchen; danach den Anwenderdialog erneut öffnen.
+- Weitere WoW-Pfade können direkt über **Pfad wählen…** bestätigt werden.
 
 ## Entwicklerfunktionen
 

@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QThread, Signal, Slot, Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton,
     QTableWidget, QTableWidgetItem, QMessageBox, QFileDialog, QInputDialog,
-    QDialogButtonBox, QListWidget, QListWidgetItem, QAbstractItemView,
+    QDialogButtonBox, QListWidget, QListWidgetItem, QAbstractItemView, QWidget, QGridLayout,
 )
 from addon_catalog import load_catalog
 from wow_installations import load_paths
@@ -67,11 +67,16 @@ class UserScanWorker(QObject):
             self.failed.emit(str(exc))
 
 
-class UserAddonManagerDialog(QDialog):
-    def __init__(self, parent=None):
+class UserAddonManagerPanel(QWidget):
+    """One authoritative manager for the embedded and traditional modal entry points."""
+    busy_changed = Signal(bool)
+    character_client_requested = Signal(object)
+
+    def __init__(self, parent=None, *, embedded=False, auto_discover=True, preferred_client=None):
         super().__init__(parent)
-        self.setWindowTitle("RP Text Studio · AddOn-Verwaltung (Anwender)")
-        self.resize(1080, 600)
+        self.embedded = embedded
+        self._preferred_client = preferred_client
+        self._activated = False
         self.thread = None
         self.worker = None
         self.candidates = []
@@ -90,33 +95,69 @@ class UserAddonManagerDialog(QDialog):
         self.version_checks = {}
         self._scan_after_cleanup = False
         self._operation = None
+        self._reviewing = False
+        self._cleanup_pending = False
+        self._local_read = False
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Anwender-Modus: GitHub-Pakete prüfen und nach Bestätigung mit Bestandsschutz installieren."))
+        layout.setSpacing(8)
+        heading = QLabel("Meine AddOns")
+        font = heading.font(); font.setBold(True); font.setPointSizeF(max(13, font.pointSizeF() * 1.35))
+        heading.setFont(font)
+        layout.addWidget(heading)
+        intro = QLabel("Lokalen Bestand ansehen, GitHub-Versionen prüfen und Änderungen ausdrücklich bestätigen.")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
         top = QHBoxLayout()
         self.installations = QComboBox()
+        self.installations.setPlaceholderText("WoW-Installation wählen")
+        self.installations.setAccessibleName("WoW-Installation für AddOns")
+        self.installations.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.installations.setMinimumContentsLength(22)
         self.installations.currentIndexChanged.connect(self.select_installation)
         self.find_button = QPushButton("WoW suchen")
         self.find_button.clicked.connect(lambda: self._start("discover"))
         top.addWidget(QLabel("WoW:"))
         top.addWidget(self.installations, 1)
         top.addWidget(self.find_button)
+        self.choose_button = QPushButton("Pfad wählen…")
+        self.choose_button.clicked.connect(self.choose_client)
+        top.addWidget(self.choose_button)
+        layout.addLayout(top)
+        top = QHBoxLayout()
+        self.refresh_button = QPushButton("Lokal neu einlesen")
+        self.refresh_button.clicked.connect(self.select_installation)
+        top.addWidget(self.refresh_button)
         self.profile_button = QPushButton("Interface-Profil…")
         self.profile_button.clicked.connect(self.edit_client_profile)
         top.addWidget(self.profile_button)
         self.toc_button = QPushButton("TOC-Vorschau…")
         self.toc_button.clicked.connect(self.preview_selected_toc)
         top.addWidget(self.toc_button)
-        self.character_texts_button = QPushButton("Persönliche RP-Texte…")
+        self.character_texts_button = QPushButton("Zu Charakteren & RP-Texten" if embedded else "Persönliche RP-Texte…")
         self.character_texts_button.setEnabled(False)
         self.character_texts_button.clicked.connect(self.open_character_texts)
         top.addWidget(self.character_texts_button)
+        top.addStretch(1)
         layout.addLayout(top)
+
+        overview = QHBoxLayout()
+        self.summary = QLabel("Noch kein lokaler Bestand eingelesen.")
+        self.summary.setTextFormat(Qt.PlainText)
+        self.summary.setWordWrap(True)
+        overview.addWidget(self.summary, 1)
+        self.filter = QComboBox()
+        self.filter.setAccessibleName("AddOns nach Status filtern")
+        for title, value in (("Alle AddOns", "all"), ("Installiert", "installed"),
+                             ("Fehlen", "missing"), ("Updates verfügbar", "updates")):
+            self.filter.addItem(title, value)
+        overview.addWidget(self.filter)
+        layout.addLayout(overview)
 
         self.table = QTableWidget(0, 5)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.ExtendedSelection)
-        self.table.setHorizontalHeaderLabels(("AddOn", "Installiert", "Interface", "GitHub", "Status"))
+        self.table.setHorizontalHeaderLabels(("AddOn", "Version lokal", "Interface", "Version GitHub", "Status"))
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
 
@@ -138,49 +179,135 @@ class UserAddonManagerDialog(QDialog):
         actions.addWidget(self.stage_button)
         actions.addStretch(1)
         layout.addLayout(actions)
-        actions = QHBoxLayout()
+        actions = QGridLayout()
         self.select_updates_button = QPushButton("Verfügbare Updates markieren")
         self.select_updates_button.clicked.connect(self._select_available_updates)
-        actions.addWidget(self.select_updates_button)
+        actions.addWidget(self.select_updates_button, 0, 0)
         self.batch_update_button = QPushButton("Gemeinsam aktualisieren…")
         self.batch_update_button.clicked.connect(self.prepare_batch_update)
-        actions.addWidget(self.batch_update_button)
+        actions.addWidget(self.batch_update_button, 0, 1)
         self.update_button = QPushButton("Einzeln aktualisieren…")
         self.update_button.setToolTip("Ausgewählte AddOns mit individueller Dateifreigabe aktualisieren")
         self.update_button.clicked.connect(self.update_selected)
-        actions.addWidget(self.update_button)
+        actions.addWidget(self.update_button, 0, 2)
         self.install_button = QPushButton("Geprüftes Paket installieren…")
         self.install_button.clicked.connect(self.install_selected)
         self.install_button.setEnabled(False)
-        actions.addWidget(self.install_button)
+        actions.addWidget(self.install_button, 1, 0)
         self.missing_button = QPushButton('AddOns auswählen und installieren…')
         self.missing_button.clicked.connect(self.handle_missing)
-        actions.addWidget(self.missing_button)
-        actions.addStretch(1)
+        actions.addWidget(self.missing_button, 1, 1, 1, 2)
         layout.addLayout(actions)
-        self.status = QLabel("Suche nach vorhandenen WoW-Installationen …")
+        self.status = QLabel("WoW-Installation suchen oder auswählen.")
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         self.github_budget = QLabel("GitHub: Cache bereit")
+        self.github_budget.setWordWrap(True)
         layout.addWidget(self.github_budget)
         layout.addWidget(self.status)
         self.channel.currentIndexChanged.connect(self._clear_version_checks)
-        self._start("discover")
+        self.filter.currentIndexChanged.connect(self._filter_rows)
+        self._set_busy(False)
+        if auto_discover:
+            self.activate()
+
+    def activate(self):
+        """Only the first explicit visit starts local discovery; never query GitHub automatically."""
+        if not self._activated:
+            self._activated = True
+            self._start("discover")
+
+    def navigation_blocked(self):
+        # A queued or reviewed update is still active between worker threads.
+        return bool(self.thread is not None or self._batch_update_target is not None
+                    or self.update_batch is not None or self._reviewing
+                    or self._scan_after_cleanup or self._batch_result is not None
+                    or self._batch_error is not None)
+
+    def can_leave(self):
+        if self.navigation_blocked():
+            self.status.setText("Bitte den laufenden AddOn-Vorgang abschließen. Danach kannst du die Ansicht wechseln.")
+            return False
+        return True
+
+    def discard_prepared(self):
+        """Called only on actual, guarded window close, never a page change."""
+        if self.missing_batch is not None:
+            discard_missing(self.missing_batch)
+            self.missing_batch = None
+        if self.update_batch is not None:
+            discard_updates(self.update_batch)
+            self.update_batch = None
+
+    def choose_client(self):
+        if self.navigation_blocked():
+            return
+        from wow_detection_dialog import WoWDetectionDialog
+        dialog = WoWDetectionDialog(self)
+        try:
+            if dialog.exec() == QDialog.Accepted and dialog.selected_path is not None:
+                self._preferred_client = Path(dialog.selected_path).parent.parent
+                self._start("discover")
+        finally:
+            dialog.deleteLater()
+
+    def _reset_filter(self):
+        self.filter.blockSignals(True)
+        self.filter.setCurrentIndex(self.filter.findData("all"))
+        self.filter.blockSignals(False)
+        self._filter_rows()
+
+    def _filter_rows(self, *_):
+        self.table.clearSelection()
+        self.table.setCurrentCell(-1, -1)
+        mode = self.filter.currentData()
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, 0)
+            name = (item.data(Qt.UserRole) or item.text()) if item else None
+            entry = self.installed.get(name)
+            check = self.version_checks.get(name)
+            visible = (mode == "all" or
+                       (mode == "installed" and entry is not None and entry.state == "Installiert") or
+                       (mode == "missing" and entry is not None and entry.state == "Nicht installiert") or
+                       (mode == "updates" and check is not None and check.status == "Update verfügbar"))
+            self.table.setRowHidden(row, not visible)
+        self._refresh_summary()
+        self._set_busy(self.thread is not None)
+
+    def _refresh_summary(self):
+        if not self._local_read:
+            self.summary.setText("Noch kein lokaler Bestand eingelesen.")
+            return
+        installed = sum(row.state == "Installiert" for row in self.installed.values())
+        missing = sum(row.state == "Nicht installiert" for row in self.installed.values())
+        unknown = len(self.installed) - installed - missing
+        counts = f"{installed} installiert · {missing} fehlen · {unknown} ungeklärt"
+        if self.version_checks:
+            updates = sum(row.status == "Update verfügbar" for row in self.version_checks.values())
+            counts += f" · {updates} Updates erkannt"
+        else:
+            counts += " · Online-Versionen noch nicht geprüft"
+        self.summary.setText(counts + " (letzte Prüfung)")
 
     def _set_busy(self, busy):
+        busy = bool(busy or self.navigation_blocked())
         state = github_api_status()
         quota = ("%s/%s" % (state["remaining"], state["limit"])) if state["limit"] is not None else "unbekannt"
         self.github_budget.setText("GitHub API: %s verbleibend | Cache: %d | Pause: %ds" % (quota, state["cached"], state["blocked_seconds"]))
         self.find_button.setEnabled(not busy)
+        self.choose_button.setEnabled(not busy)
+        self.refresh_button.setEnabled(not busy and self.current_target() is not None)
+        self.filter.setEnabled(not busy)
+        self.table.setEnabled(not busy)
         self.profile_button.setEnabled(not busy and self.current_target() is not None)
         self.character_texts_button.setEnabled(not busy and self.current_target() is not None)
         self.toc_button.setEnabled(not busy and self.current_target() is not None and
-                                   0 <= self.table.currentRow() < self.table.rowCount())
+                                   self._selected_addon_id() is not None)
         self.installations.setEnabled(not busy)
         self.channel.setEnabled(not busy)
         self.check_button.setEnabled(not busy and self.current_target() is not None)
         self.stage_button.setEnabled(not busy and self.current_target() is not None and
-                                     0 <= self.table.currentRow() < self.table.rowCount())
+                                     self._selected_addon_id() is not None)
         selected_names = self._selected_addon_ids()
         selected_installed = any(
             name in self.installed and self.installed[name].state == "Installiert"
@@ -192,6 +319,7 @@ class UserAddonManagerDialog(QDialog):
         self.install_button.setEnabled(not busy and self.current_target() is not None and
                                         self.selected_staged() is not None)
         self.missing_button.setEnabled(not busy and self.current_target() is not None)
+        self.busy_changed.emit(busy)
 
     def _clear_version_checks(self, *_):
         self.version_checks.clear()
@@ -204,10 +332,11 @@ class UserAddonManagerDialog(QDialog):
             if entry:
                 self.table.setItem(row, 4, QTableWidgetItem(
                     entry.state + (": " + entry.integrity if entry.integrity else "")))
-        self._set_busy(self.thread is not None)
+        self._reset_filter()
 
     def _select_available_updates(self):
         from PySide6.QtCore import QItemSelectionModel
+        self.filter.setCurrentIndex(self.filter.findData("updates"))
         self.table.clearSelection()
         for row in range(self.table.rowCount()):
             item = self.table.item(row, 0)
@@ -299,12 +428,15 @@ class UserAddonManagerDialog(QDialog):
         names = []
         for index in self.table.selectionModel().selectedRows():
             item = self.table.item(index.row(), 0)
-            if item:
+            if item and not self.table.isRowHidden(index.row()):
                 names.append(item.data(Qt.UserRole) or item.text())
         return names
 
     def _selected_addon_id(self):
-        item = self.table.item(self.table.currentRow(), 0)
+        row = self.table.currentRow()
+        if not 0 <= row < self.table.rowCount() or self.table.isRowHidden(row):
+            return None
+        item = self.table.item(row, 0)
         return (item.data(Qt.UserRole) or item.text()) if item else None
 
     def current_target(self):
@@ -315,8 +447,12 @@ class UserAddonManagerDialog(QDialog):
         index = self.installations.currentIndex()
         if self.thread is not None or not 0 <= index < len(self.candidates):
             return
-        from character_texts_dialog import CharacterTextsDialog
-        CharacterTextsDialog(self.candidates[index].client_root, self).exec()
+        client_root = self.candidates[index].client_root
+        if self.embedded:
+            self.character_client_requested.emit(client_root)
+        else:
+            from character_texts_dialog import CharacterTextsDialog
+            CharacterTextsDialog(client_root, self).exec()
 
     def edit_client_profile(self):
         target = self.current_target()
@@ -343,6 +479,8 @@ class UserAddonManagerDialog(QDialog):
         if root is None or self.thread is not None or row < 0:
             return
         name = self._selected_addon_id()
+        if name is None:
+            return
         profile = get_profile(self.candidates[self.installations.currentIndex()].client_root)
         if profile is None:
             QMessageBox.information(self, 'TOC-Vorschau', 'Bitte zuerst das Interface-Profil speichern.')
@@ -458,11 +596,8 @@ class UserAddonManagerDialog(QDialog):
         self._start("prepare_missing", staging_target=profile, selected_names=selected)
 
     def selected_staged(self):
-        row = self.table.currentRow()
-        if not 0 <= row < self.table.rowCount():
-            return None
-        item = self.table.item(row, 0)
-        return self.staged_packages.get(item.data(Qt.UserRole) or item.text()) if item else None
+        name = self._selected_addon_id()
+        return self.staged_packages.get(name) if name else None
 
     def _choose_overwrites(self, plan):
         """Require affirmative per-file selection; unchecked means preserve."""
@@ -647,6 +782,8 @@ class UserAddonManagerDialog(QDialog):
             self._batch_update_target = None
             if finished_target is not None and self.current_target() == finished_target:
                 self.select_installation()
+            else:
+                self._set_busy(False)
             return
         name = self._update_queue.pop(0)
         self._guided_update_name = name
@@ -663,6 +800,8 @@ class UserAddonManagerDialog(QDialog):
         if not 0 <= row < self.table.rowCount():
             return
         name = self._selected_addon_id()
+        if name is None:
+            return
         channel = self.channel.currentData()
         # Use a private temporary staging location, never a WoW directory.
         destination = Path(tempfile.gettempdir()) / ("rptextstudio-" + name + "-" + uuid4().hex)
@@ -698,7 +837,14 @@ class UserAddonManagerDialog(QDialog):
 
     @Slot(object)
     def _on_done(self, results):
-        self._done(self._operation, results)
+        self._reviewing = True
+        try:
+            self._done(self._operation, results)
+        finally:
+            self._reviewing = False
+            if self._cleanup_pending:
+                self._cleanup_pending = False
+                self._cleanup()
 
     def _done(self, operation, results):
         if operation == "discover":
@@ -707,22 +853,33 @@ class UserAddonManagerDialog(QDialog):
                 self.missing_batch = None
                 self.missing_button.setText("AddOns auswählen und installieren…")
             self.staged_packages.clear()
+            index = self.installations.currentIndex()
+            previous = self.candidates[index].client_root if 0 <= index < len(self.candidates) else None
+            preferred = self._preferred_client or previous
+            self._preferred_client = None
             self.candidates = [x for x in results if x.verified]
             self.installed.clear()
             self.version_checks.clear()
+            self._local_read = False
             self.table.setRowCount(0)
             self.installations.blockSignals(True)
             self.installations.clear()
             for found in self.candidates:
                 self.installations.addItem(f"{found.display_name} · {found.client_root}")
+            chosen = next((i for i, item in enumerate(self.candidates) if item.client_root == preferred), -1)
+            if chosen < 0 and not self.embedded and self.candidates and preferred is None:
+                chosen = 0  # legacy modal behaviour
+            self.installations.setCurrentIndex(chosen)
             self.installations.blockSignals(False)
+            self._reset_filter()
             if self.candidates:
-                self.status.setText(f"{len(self.candidates)} WoW-Installation(en) erkannt.")
+                self.status.setText(f"{len(self.candidates)} WoW-Installation(en) erkannt. Bitte gewünschtes Ziel auswählen.")
             else:
-                self.status.setText("Keine bestätigte Installation gefunden. Über 'WoW-Installation suchen…' einen Pfad speichern.")
+                self.status.setText("Keine verifizierte Installation gefunden. Über 'Pfad wählen…' einen lokalen Client suchen; für AddOn-Änderungen muss er eindeutig erkannt werden.")
         elif operation == "local":
             self.version_checks.clear()
             self.installed = {x.name: x for x in results}
+            self._local_read = True
             self.table.setRowCount(len(results))
             for i, entry in enumerate(results):
                 catalog_entry = self.catalog.get(entry.name)
@@ -736,6 +893,7 @@ class UserAddonManagerDialog(QDialog):
                             item.setToolTip(catalog_entry.description or catalog_entry.repository)
                     self.table.setItem(i, j, item)
             self.table.resizeRowsToContents()
+            self._filter_rows()
             self.status.setText("Lokale RP-AddOns eingelesen. Keine Änderungen vorgenommen.")
         elif operation == "prepare_missing":
             self.missing_batch = results
@@ -801,6 +959,7 @@ class UserAddonManagerDialog(QDialog):
             open_button = dialog.addButton("Backup-Ordner öffnen", QMessageBox.ActionRole)
             dialog.addButton("Schließen", QMessageBox.RejectRole)
             dialog.exec()
+            self._scan_after_cleanup = True
             if dialog.clickedButton() is open_button:
                 from PySide6.QtCore import QUrl
                 from PySide6.QtGui import QDesktopServices
@@ -822,13 +981,17 @@ class UserAddonManagerDialog(QDialog):
                     self.table.setItem(i, 4, status_item)
             self.table.resizeRowsToContents()
             available = sum(row.status == "Update verfügbar" for row in results)
+            self._filter_rows()
             self.status.setText(f"Versionsvergleich abgeschlossen: {available} Updates verfügbar. "
                                 "Für gemeinsame Prüfung verfügbare Updates markieren.")
-        if operation == "discover" and self.candidates:
+        if operation == "discover" and self.current_target() is not None:
             self._scan_after_cleanup = True
 
     def _review_guided_update(self, name, target):
         if not self.isVisible() or self.current_target() != target:
+            # Abort a stale review, never carry its queue into a different client.
+            self._update_queue.clear()
+            self._advance_update_queue()
             return
         if self.thread is not None:
             from PySide6.QtCore import QTimer
@@ -837,6 +1000,9 @@ class UserAddonManagerDialog(QDialog):
         for row in range(self.table.rowCount()):
             item = self.table.item(row, 0)
             if item and (item.data(Qt.UserRole) or item.text()) == name:
+                if self.table.isRowHidden(row):
+                    self._reset_filter()
+                self.table.setCurrentCell(row, 0)
                 self.table.selectRow(row)
                 self._batch_waiting_install = True
                 self.install_selected()
@@ -845,9 +1011,20 @@ class UserAddonManagerDialog(QDialog):
                     from PySide6.QtCore import QTimer
                     QTimer.singleShot(0, self._advance_update_queue)
                 return
+        self._advance_update_queue()
 
     @Slot(str)
     def _failed(self, message):
+        self._reviewing = True
+        try:
+            self._handle_failed(message)
+        finally:
+            self._reviewing = False
+            if self._cleanup_pending:
+                self._cleanup_pending = False
+                self._cleanup()
+
+    def _handle_failed(self, message):
         if self._operation in ("prepare_updates", "install_updates"):
             if self.update_batch is not None:
                 discard_updates(self.update_batch)
@@ -869,7 +1046,11 @@ class UserAddonManagerDialog(QDialog):
         if refresh_batch:
             QMessageBox.warning(self, "Prüfung fehlgeschlagen", message)
 
+    @Slot()
     def _cleanup(self):
+        if self._reviewing:
+            self._cleanup_pending = True
+            return
         review_batch = self._operation == "prepare_updates" and self.update_batch is not None
         completed_install = self._operation == "install" and self._batch_waiting_install
         if self.thread:
@@ -880,10 +1061,12 @@ class UserAddonManagerDialog(QDialog):
         self._set_busy(False)
         if review_batch:
             self._review_batch_update()
+            self._set_busy(self.thread is not None)
             return
         # Show completion/error only once the worker has finished. Opening a
         # modal dialog inside _done/_failed would create a nested event loop.
         if self._batch_result is not None:
+            self._reviewing = True
             results, skipped = self._batch_result
             self._batch_result = None
             dialog = QMessageBox(self)
@@ -894,10 +1077,17 @@ class UserAddonManagerDialog(QDialog):
                                       "Übersprungene AddOns und SavedVariables blieben unverändert.")
             dialog.setDetailedText("\n".join(str(path) for path in results))
             dialog.addButton("Schließen", QMessageBox.AcceptRole)
-            dialog.exec()
+            try:
+                dialog.exec()
+            finally:
+                self._reviewing = False
         if self._batch_error is not None:
             message, self._batch_error = self._batch_error, None
-            QMessageBox.warning(self, "Gemeinsames Update fehlgeschlagen", message)
+            self._reviewing = True
+            try:
+                QMessageBox.warning(self, "Gemeinsames Update fehlgeschlagen", message)
+            finally:
+                self._reviewing = False
         if completed_install:
             self._scan_after_cleanup = False  # Batch scan once after last addon.
             self._batch_waiting_install = False
@@ -906,6 +1096,7 @@ class UserAddonManagerDialog(QDialog):
         if self._scan_after_cleanup:
             self._scan_after_cleanup = False
             self.select_installation()
+        self._set_busy(self.thread is not None)
 
     def select_installation(self, *_):
         if self.thread is not None:
@@ -915,18 +1106,40 @@ class UserAddonManagerDialog(QDialog):
             self.missing_batch = None
             self.missing_button.setText("AddOns auswählen und installieren…")
         self.version_checks.clear()
+        self.installed.clear()
+        self._local_read = False
         self.table.setRowCount(0)
+        self._reset_filter()
         if self.current_target() is not None:
             self._start("local")
+        else:
+            self.status.setText("Bitte eine WoW-Installation auswählen.")
+
+
+class UserAddonManagerDialog(QDialog):
+    """Traditional modal entry; embeds the same panel and protection paths."""
+    def __init__(self, parent=None, *, auto_discover=True):
+        super().__init__(parent)
+        self.setWindowTitle("RP Text Studio · AddOn-Verwaltung (Anwender)")
+        self.resize(1080, 660)
+        layout = QVBoxLayout(self)
+        self.panel = UserAddonManagerPanel(self, auto_discover=False)
+        layout.addWidget(self.panel, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.panel.busy_changed.connect(lambda busy: buttons.setEnabled(not busy))
+        if auto_discover:
+            self.panel.activate()
 
     def reject(self):
-        if self.thread is not None:
-            self.status.setText("Laufender Vorgang wird abgeschlossen. Danach kann das Fenster geschlossen werden.")
+        if not self.panel.can_leave():
             return
-        if self.missing_batch is not None:
-            discard_missing(self.missing_batch)
-            self.missing_batch = None
-        if self.update_batch is not None:
-            discard_updates(self.update_batch)
-            self.update_batch = None
+        self.panel.discard_prepared()
         super().reject()
+
+    def closeEvent(self, event):
+        if not self.panel.can_leave():
+            event.ignore()
+            return
+        super().closeEvent(event)

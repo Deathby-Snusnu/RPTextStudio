@@ -29,7 +29,16 @@ Charakter-/RP-Text-, WoW- und KI-Einstellungsabläufen. Experteneditor bleibt
 unverändert erreichbar; ungespeicherte Texte/Zuordnungen bleiben beim Wechsel
 erhalten, Quellaktionen/Shortcuts im Anwenderbereich gesperrt. Lokale
 Ansichtsvorliebe; ohne gültigen Wert bisherige Expertenansicht. Kein
-automatischer Schreib- oder KI-Zugriff durch Navigation. CI/Praxisabnahme offen.
+automatischer Schreib- oder KI-Zugriff durch Navigation. CI erfolgreich (PR #104), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U01 (unveröffentlicht):** „Meine AddOns“ als
+eigener Anwender-Arbeitsbereich im Hauptfenster mit lokaler Bestandsübersicht,
+Filtern für installierte/fehlende AddOns und erkannte Updates, expliziter
+Client-/Pfadauswahl und manuellem lokalen/Online-Abgleich. Bestehende
+geschützte Installations- und Updateabläufe werden gemeinsam mit dem
+Expertendialog weiterverwendet. Laufende Prüfungen und Updateketten blockieren
+Ansichtswechsel und Fensterschließung; Charakter-Arbeitsbereich mit dem
+gewählten Client direkt erreichbar. Windows-CI und Praxisabnahme ausstehend.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

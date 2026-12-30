@@ -26,7 +26,7 @@ def button(text, callback, *, checkable=False):
 
 
 class UserNavigation(QFrame):
-    """Only navigation changes page; modal actions reuse existing dialogs."""
+    """Page navigation and shared settings/help actions."""
     def __init__(self, studio):
         super().__init__(studio)
         self.setFrameShape(QFrame.StyledPanel)
@@ -40,15 +40,17 @@ class UserNavigation(QFrame):
         layout.addWidget(self.home)
         layout.addWidget(self.personal)
         layout.addWidget(button("WoW-Installation…", studio.choose_user_installation))
-        layout.addWidget(button("Meine AddOns…", lambda: studio.open_user_addon_manager()))
+        self.addons = button("Meine AddOns", lambda: studio.open_user_addon_manager(), checkable=True)
+        layout.addWidget(self.addons)
         layout.addStretch(1)
         layout.addWidget(button("KI-Einstellungen…", lambda: studio.open_ai_settings()))
         layout.addWidget(button("Hilfe", lambda: studio.show_help()))
-        self.set_active(True)
+        self.set_active("home")
 
-    def set_active(self, home):
-        self.home.setChecked(bool(home))
-        self.personal.setChecked(not home)
+    def set_active(self, page):
+        self.home.setChecked(page == "home")
+        self.addons.setChecked(page == "addons")
+        self.personal.setChecked(page == "personal")
 
 
 class UserHomePage(QScrollArea):
@@ -69,7 +71,7 @@ class UserHomePage(QScrollArea):
         self.drafts.hide()
         layout.addWidget(self.drafts)
         self.addons_button = self.task(layout, "Meine AddOns", "Installierte RP-AddOns prüfen, fehlende installieren und Updates vorbereiten.",
-                                      "AddOns verwalten…", lambda: studio.open_user_addon_manager())
+                                      "AddOns verwalten", lambda: studio.open_user_addon_manager())
         self.character_button = self.task(layout, "Meine Charaktere & RP-Texte", "Charakterprofil und Bezugspersonen pflegen, persönliche Texte bearbeiten, mit KI erstellen, prüfen und als Paket sichern.",
                                          "Charakter-Arbeitsbereich öffnen", studio.open_personal_texts)
         self.installation_button = self.task(layout, "WoW-Installation", "Wähle die Installation, in der du deine Charaktere verwaltest.",
