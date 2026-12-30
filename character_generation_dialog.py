@@ -209,6 +209,8 @@ class GenerationDialog(QDialog):
             self.status.setToolTip("")
         if self.explicit_pool:
             self.pool.setCurrentIndex(-1)
+        elif self.pool.count():
+            self.pool.setCurrentIndex(0)
         self._selection_changed()
 
     def _selection_changed(self, *_):
