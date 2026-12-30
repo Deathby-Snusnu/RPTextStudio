@@ -1140,6 +1140,42 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
 - Profile und Kontakte werden in den lokalen RPTextStudio-Einstellungen
   gepflegt. Kein Speichern in WoW und keine KI-Anfrage durch Navigation.
 
+### Meine RP-Texte (U03, unveröffentlicht)
+
+- Öffne **Meine RP-Texte** in der Anwenderansicht. Wähle die WoW-Installation
+  und ausdrücklich den Charakter (Account/Realm bleiben unterscheidbar).
+  Ein beim Neueinlesen verschwundener Charakter wird nicht automatisch ersetzt.
+- Die AddOn-Auswahl zeigt standardmäßig lokal belegte bzw. unklare Einträge:
+  AddOn-Ordner und charakterbezogene Datei werden nur auf Vorhandensein und
+  lokale Lesbarkeit geprüft. Das ist kein Live-Ladestatus, keine
+  Kompatibilitäts- oder Inhaltsprüfung. Auch persönliche Altbestände ohne
+  AddOn-Ordner sind erreichbar. **Alle unterstützten AddOns anzeigen** erweitert
+  die Liste; bei nicht mehr sichtbarer Auswahl erneut ein AddOn wählen.
+- Sprache und Textbereich filtern, nach RP-Text, Originalschlüssel, lesbarer
+  Schlüsselform oder Kontext suchen. Schlüssel in der Liste werden optisch
+  aufbereitet, nicht umbenannt oder als bestätigte lokalisierte Zaubernamen
+  ausgegeben. Der Originalschlüssel steht im Tooltip und in den auswählbaren
+  Detailangaben. Anzahl eigener Pools und Zeilen bezieht sich auf den lokal
+  auswertbaren Bestand, bei Hinweisen auf einen möglichen Teilbestand.
+- Einen Pool auswählen; die untere, größenverstellbare Vorschau zeigt seine
+  Varianten und eine einfache Beispielausgabe. **Anlegen…**, **Bearbeiten…**
+  (alternativ Doppelklick auf einen bearbeitbaren Pool) und **Löschen…** nutzen
+  den vorhandenen Editor und die genaue Änderungsvorschau. Sprachunabhängiger
+  Altbestand ist nur lesbar. Fehlende Charakterdateien werden nicht automatisch
+  angelegt; AddOn zuerst im Spiel nutzen und WoW anschließend vollständig beenden.
+- **Priorität ändern…** ist bei belegter ausreichender lokaler AddOn-Version
+  und lesbarer Datei verfügbar: 0 % nur Standard, 100 % eigene Texte bevorzugen,
+  dazwischen gewichtete Auswahl mit Rückfall. Nicht die allgemeine Ausgabechance.
+  Jede Änderung benötigt dieselbe ausdrückliche Bestätigung, erneute Datei- und
+  WoW-Prozessprüfung und Sicherung wie bisher.
+- **Standardtexte vergleichen…** und **Alle Textpools…** öffnen die bestehende
+  Vergleichs-/Inventuransicht. **Weitere Werkzeuge** enthält Profil, KI-Entwurf,
+  KI-Sammlung, Überarbeitung, Textqualität sowie Import, Export, Sicherung und
+  Charakterpaket. Keine KI-Anfrage beim bloßen Öffnen oder Filtern.
+- In der Expertenansicht bleiben sämtliche unterstützten AddOns, technische
+  Bezeichnungen und direkte Schaltflächen zugänglich. Client, Charakter und
+  weiterhin gültige Auswahl werden beim Wechsel im gemeinsamen Editor erhalten.
+
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,
 Aktionssuche, Designsystem und Barrierearmut folgen in weiteren Schritten.

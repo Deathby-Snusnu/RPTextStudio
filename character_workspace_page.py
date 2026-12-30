@@ -15,6 +15,7 @@ class CharacterWorkspacePage(QWidget):
         super().__init__(parent)
         self.panel = None
         self.section = "texts"
+        self.user_mode = False
         self.layout_root = QVBoxLayout(self)
         self.choose_button = QPushButton("WoW-Installation auswählen…")
         self.choose_button.clicked.connect(self.choose_installation)
@@ -47,7 +48,7 @@ class CharacterWorkspacePage(QWidget):
         # Reuse the exact same inventory, confirmation and backup paths as the
         # existing AddOn-manager dialog. No copy of the editing backend.
         from character_texts_dialog import CharacterTextsPanel
-        panel = CharacterTextsPanel(candidate.client_root, self, section=self.section)
+        panel = CharacterTextsPanel(candidate.client_root, self, section=self.section, user_mode=self.user_mode)
         panel.overview.texts_requested.connect(lambda: self.texts_requested.emit())
         if self.panel is not None:
             self.layout_root.removeWidget(self.panel)
@@ -60,6 +61,11 @@ class CharacterWorkspacePage(QWidget):
         self.layout_root.addWidget(panel, 1)
         self.choose_button.setText("WoW-Installation wechseln…")
         return True
+
+    def set_user_mode(self, user_mode, *, refresh=True):
+        self.user_mode = bool(user_mode)
+        if self.panel is not None:
+            self.panel.set_user_mode(self.user_mode, refresh=refresh)
 
     def set_section(self, section, *, refresh=True):
         self.section = "characters" if section == "characters" else "texts"

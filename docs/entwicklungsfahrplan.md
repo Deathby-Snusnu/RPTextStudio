@@ -203,7 +203,7 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 | --- | --- |
 | U01 | Meine AddOns – Installation, Updates, Status (implementiert, Abnahme offen) |
 | U02 | Meine Charaktere – Profil, Beziehungen, Lore (implementiert, Abnahme offen) |
-| U03 | Meine RP-Texte – persönliche Pools, Priorität, manuelle Bearbeitung |
+| U03 | Meine RP-Texte – persönliche Pools, Priorität, manuelle Bearbeitung (implementiert, Abnahme offen) |
 | U04 | KI-Textwerkstatt – erstellen, überarbeiten, ergänzen, Sammlungen |
 | U05 | Übersetzungen – DE/EN/FR |
 | U06 | RP-Simulator – kontrollierte Vorschau |
@@ -212,9 +212,10 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 
 - [x] Erste seitliche Anwendernavigation und Startseite: Meine AddOns, Charaktere & RP-Texte, WoW-Installation, KI-Einstellungen und Hilfe. U01–U08 werden schrittweise vertieft, keine doppelten Editoren.
 - [x] U01: Integrierter AddOn-Arbeitsbereich, lokale Übersicht und Statusfilter, explizite WoW-Zielauswahl, lokaler/Online-Abgleich und Übergang in denselben Charakter-Arbeitsbereich. Bestehende geprüfte Vorgänge gemeinsam mit Expertendialog; Navigation und Schließen während laufender Vorgänge gesperrt. Alle sieben CI-Workflows erfolgreich (PR #105), praktische Abnahme offen.
-- [x] U02: Eigener Charakter-Arbeitsbereich mit gemeinsamer Client-/Charakterauswahl und getrenntem RP-Textbereich. Lokale Profil-, Lore-, Stil- und Kontaktübersicht unabhängig vom AddOn-Bestand; vorhandene Editoren und sichere lokale Speicherpfade wiederverwenden. Kontaktverwaltung ohne aktive KI-Auswahl; keine automatische Ersatzwahl bei verschwundenem Charakter, keine Übermittlung. Windows-CI und praktische Abnahme offen.
+- [x] U02: Eigener Charakter-Arbeitsbereich mit gemeinsamer Client-/Charakterauswahl und getrenntem RP-Textbereich. Lokale Profil-, Lore-, Stil- und Kontaktübersicht unabhängig vom AddOn-Bestand; vorhandene Editoren und sichere lokale Speicherpfade wiederverwenden. Kontaktverwaltung ohne aktive KI-Auswahl; keine automatische Ersatzwahl bei verschwundenem Charakter, keine Übermittlung. Alle sieben CI-Workflows erfolgreich (PR #106), praktische Abnahme offen.
+- [x] U03: Manuelle persönliche Textpflege im gemeinsamen Editor mit expliziter Charakterauswahl und lokal belegten/unklaren AddOns, optional vollständiger unterstützter Liste. Verständliche Sprach-/Bereichs-/Kontextfilter, Originalschlüssel zugänglich und lesbare Schlüsselform durchsuchbar, eigene/Alt-Poolzahlen und Vorschau, Priorität sowie direkte manuelle Werkzeuge. Vorhandene Prüfvorschau, Schreibschutz, WoW-Prozessprüfung und Backup unverändert; weitere Werkzeuge weiterhin erreichbar. Windows-CI und praktische Abnahme offen.
 - [ ] Zentrale Aktionssuche (z. B. Strg+K); Suche nach lesbaren Fähigkeitsnamen und technischen Schlüsseln.
-- [ ] Charakterzentrierte Navigation: nach Auswahl sämtliche tatsächlich relevanten AddOns und Textarten anzeigen, ohne technische Kenntnisse vorauszusetzen.
+- [ ] Charakterzentrierte Navigation weiter vertiefen: U03 zeigt lokal belegte AddOns und unterstützte Textarten; Live-Ladestatus nicht bekannt, bestätigte lokalisierte Fähigkeitsnamen und weitergehende Aufgabenfilter offen.
 - [ ] Aufgabenbezogene KI-Presets: fehlende Texte ergänzen, Varianten erzeugen, persönlicher/kürzer/abwechslungsreicher formulieren, Stil vereinheitlichen oder übersetzen.
 - [ ] Kontextbezogene Hilfestellung, geführte Arbeitsabläufe, konsistente Begriffe und Buttons; möglichst wenige Dialogverschachtelungen.
 - [ ] Sichtbare Zustände: WoW läuft/beendet, SavedVariables geändert, Entwurf vorhanden, noch ungespeicherte Änderungen, Sicherung.

@@ -214,6 +214,7 @@ class Studio(QMainWindow):
                 self.view_mode = mode
                 user = mode == USER
                 self.user_navigation.setVisible(user)
+                self.personal_workspace.set_user_mode(user, refresh=False)
                 # Display the same personal workspace in both views; never
                 # recreate the editor or clear its drafts on a view change.
                 if user:

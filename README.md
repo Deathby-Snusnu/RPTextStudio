@@ -70,6 +70,14 @@ und über die bekannten Editoren pflegen; keine AddOn-Datei oder KI-Anfrage
 für die Charakterübersicht erforderlich. Bezugspersonen lassen sich ohne
 aktive KI-Auswahl verwalten.
 
+**U03 (unveröffentlicht):** „Meine RP-Texte“ konzentriert sich auf die
+manuelle Textpflege. Lokal belegte AddOn-Ordner bzw. Charakterdateien erscheinen
+in der Auswahl; weitere unterstützte AddOns lassen sich einblenden (kein
+Ingame-Ladestatus). Sprach-/Bereichsfilter, Suchfeld, Textpool-Zahlen,
+verschiebbare Vorschau und klare Textpriorität. Weitere KI-, Prüf- und
+Transferwerkzeuge bleiben über ein Menü verfügbar. Änderungen ausschließlich
+über die vorhandene sichere Vorschau, Bestätigung und Sicherung.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

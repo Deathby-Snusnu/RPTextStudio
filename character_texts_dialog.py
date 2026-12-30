@@ -6,13 +6,15 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
     QFileDialog, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget, QStackedWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget, QStackedWidget, QCheckBox, QMenu, QSplitter,
 )
 
 from character_texts import (
     ADDONS, LOCALES, LEGACY, CharacterDataError, discover_characters,
     read_personal_bytes, inventory_from_bytes,
 )
+from character_addon_scope import discover_addon_scope
+from character_text_presentation import LANGUAGE_LABELS, AREA_LABELS, CONTEXT_LABELS, readable_key, matches_pool
 from character_text_edit import prepare_edit, apply_edit, suggest_keys, KEY_PATTERN, RESERVED
 from character_pool_kinds import ORDINARY, KIND_LABELS, available_kinds, pool_kind
 from character_profiles import ProfileError
@@ -37,20 +39,23 @@ from character_text_transfer import (
 
 class _CharacterTexts:
     """Shared UI and reviewed write paths for the dialog and main-window page."""
-    def setup_character_texts(self, client_root: Path, *, with_overview=False, section="texts"):
+    def setup_character_texts(self, client_root: Path, *, with_overview=False, section="texts", user_mode=False):
         self.client_root = Path(client_root)
         self.characters = ()
         self.inventory = None
         self.snapshot = None
         self.visible_pools = []
         self.overview = None
+        self.user_mode = bool(user_mode and with_overview)
+        self._addon_scope_initialized = False
+        self.addon_scope = None
         self.section = section if with_overview else "texts"
         root_layout = QVBoxLayout(self)
         layout = root_layout
-        intro = QLabel("Persönliche RP-Texte für den ausgewählten Charakter. "
+        self.intro = QLabel("Persönliche RP-Texte für den ausgewählten Charakter. "
                        "Vor dem Speichern alle WoW-Clients vollständig beenden. "
                        "Sprachunabhängiger Altbestand bleibt schreibgeschützt.")
-        intro.setWordWrap(True)
+        self.intro.setWordWrap(True)
         location = QLabel(str(self.client_root))
         location.setTextFormat(Qt.PlainText)
         location.setWordWrap(True)
@@ -72,7 +77,13 @@ class _CharacterTexts:
         root_layout.addWidget(self.sections, 1)
         layout = QVBoxLayout(self.texts_page)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(intro)
+        self.text_heading = QLabel("Meine RP-Texte")
+        font = self.text_heading.font()
+        font.setBold(True)
+        font.setPointSizeF(max(13, font.pointSizeF() * 1.35))
+        self.text_heading.setFont(font)
+        layout.addWidget(self.text_heading)
+        layout.addWidget(self.intro)
         controls = QHBoxLayout()
         self.lore_profile_button = QPushButton("Charakterprofil…")
         self.lore_profile_button.setEnabled(False)
@@ -86,14 +97,27 @@ class _CharacterTexts:
         controls.addWidget(self.character_inventory_button)
         controls.addWidget(QLabel("AddOn:"))
         self.addon = QComboBox()
+        self.addon.setAccessibleName("RP-AddOn auswählen")
+        self.addon.setPlaceholderText("AddOn auswählen")
         self.addon.addItems(ADDONS)
+        self.addon.setCurrentIndex(0)
         controls.addWidget(self.addon, 1)
+        self.show_all_addons = QCheckBox("Alle unterstützten AddOns anzeigen")
+        self.show_all_addons.setToolTip("Auch AddOns ohne lokal belegten Ordner oder Charakterdatei anzeigen. "
+                                       "Der tatsächliche Ladezustand im Spiel ist nicht bekannt.")
+        controls.addWidget(self.show_all_addons)
         layout.addLayout(controls)
+        self.addon_hint = QLabel()
+        self.addon_hint.setTextFormat(Qt.PlainText)
+        self.addon_hint.setWordWrap(True)
+        layout.addWidget(self.addon_hint)
         priority_row = QHBoxLayout()
         self.priority_label = QLabel("Persönliche Textpriorität: –")
         self.priority_label.setWordWrap(True)
         priority_row.addWidget(self.priority_label, 1)
         self.priority_button = QPushButton("Priorität ändern…")
+        self.priority_button.setToolTip("0 % = nur Standard, 100 % = persönliche Texte bevorzugen; "
+                                       "dazwischen gewichtete Auswahl mit Rückfall. Keine allgemeine Ausgabechance.")
         self.priority_button.setEnabled(False)
         self.priority_button.clicked.connect(self.edit_priority)
         priority_row.addWidget(self.priority_button)
@@ -129,16 +153,34 @@ class _CharacterTexts:
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.horizontalHeader().setStretchLastSection(True)
-        layout.addWidget(self.table, 2)
+        self.pool_summary = QLabel()
+        self.pool_summary.setTextFormat(Qt.PlainText)
+        self.pool_summary.setWordWrap(True)
+        layout.addWidget(self.pool_summary)
+        self.pool_splitter = QSplitter(Qt.Vertical)
+        self.pool_splitter.setChildrenCollapsible(False)
+        self.pool_splitter.addWidget(self.table)
+        preview_box = QWidget()
+        preview_layout = QVBoxLayout(preview_box)
+        preview_layout.setContentsMargins(0, 0, 0, 0)
+        self.selection_hint = QLabel("Textpool auswählen.")
+        self.selection_hint.setTextFormat(Qt.PlainText)
+        self.selection_hint.setWordWrap(True)
+        self.selection_hint.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        preview_layout.addWidget(self.selection_hint)
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setPlaceholderText("Textpool auswählen")
-        layout.addWidget(self.preview, 2)
+        preview_layout.addWidget(self.preview, 1)
         self.character_preview = QLabel()
         self.character_preview.setTextFormat(Qt.PlainText)
         self.character_preview.setWordWrap(True)
         self.character_preview.setToolTip("Vereinfachte Vorschau der ersten Variante; Platzhalter bleiben erhalten. Keine Simulation der AddOn-Laufzeit.")
-        layout.addWidget(self.character_preview)
+        preview_layout.addWidget(self.character_preview)
+        self.pool_splitter.addWidget(preview_box)
+        self.pool_splitter.setStretchFactor(0, 3)
+        self.pool_splitter.setStretchFactor(1, 2)
+        layout.addWidget(self.pool_splitter, 1)
         actions = QHBoxLayout()
         self.add_button = QPushButton("Textpool anlegen…")
         self.edit_button = QPushButton("Textpool bearbeiten…")
@@ -153,6 +195,10 @@ class _CharacterTexts:
             button.setEnabled(False)
             actions.addWidget(button)
         actions.addWidget(self.comparison_button)
+        self.more_button = QPushButton("Weitere Werkzeuge")
+        self.more_menu = QMenu(self.more_button)
+        self.more_button.setMenu(self.more_menu)
+        actions.addWidget(self.more_button)
         actions.addStretch(1)
         self.add_button.clicked.connect(self.create_pool)
         self.edit_button.clicked.connect(self.edit_pool)
@@ -181,6 +227,18 @@ class _CharacterTexts:
         self.import_button.clicked.connect(self.import_collection)
         self.restore_button.clicked.connect(self.restore_collection)
         layout.addLayout(transfer)
+        # Reuse the exact existing buttons/handlers; expert keeps direct actions.
+        self._secondary_buttons = (
+            self.lore_profile_button, self.generate_button, self.collection_button,
+            self.revision_button, self.ai_settings_button, self.quality_button,
+            self.export_button, self.import_button, self.restore_button, self.package_button,
+        )
+        self._secondary_actions = []
+        for button in self._secondary_buttons:
+            action = self.more_menu.addAction(button.text())
+            action.triggered.connect(lambda _checked=False, target=button: target.click())
+            self._secondary_actions.append((action, button))
+        self.more_menu.aboutToShow.connect(self._sync_more_menu)
         self.status = QLabel()
         self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
@@ -191,13 +249,101 @@ class _CharacterTexts:
         self.kind.currentIndexChanged.connect(self.refresh_table)
         self.search.textChanged.connect(self.refresh_table)
         self.table.itemSelectionChanged.connect(self.show_pool)
+        self.table.cellDoubleClicked.connect(self._open_selected_on_double_click)
+        self.show_all_addons.toggled.connect(self.load_inventory)
         self.reload_button.clicked.connect(self.reload)
         if with_overview:
             from character_overview import CharacterOverview
             self.overview = CharacterOverview(self)
             self.sections.addWidget(self.overview)
+        self.set_user_mode(self.user_mode, refresh=False)
         self.set_section(self.section, refresh=False)
         self.reload()
+
+    def _sync_more_menu(self):
+        for action, button in self._secondary_actions:
+            action.setEnabled(button.isEnabled())
+
+    def _open_selected_on_double_click(self, *_):
+        if self.user_mode and self.edit_button.isEnabled():
+            self.edit_pool()
+
+    def set_user_mode(self, user_mode, *, refresh=True):
+        self.user_mode = bool(user_mode)
+        self.text_heading.setVisible(self.user_mode)
+        self.show_all_addons.setVisible(self.user_mode)
+        self.addon_hint.setVisible(self.user_mode)
+        self.pool_summary.setVisible(self.user_mode)
+        self.selection_hint.setVisible(self.user_mode)
+        self.more_button.setVisible(self.user_mode)
+        for button in self._secondary_buttons:
+            button.setVisible(not self.user_mode)
+        for button, short, long in (
+            (self.add_button, "Anlegen…", "Textpool anlegen…"),
+            (self.edit_button, "Bearbeiten…", "Textpool bearbeiten…"),
+            (self.delete_button, "Löschen…", "Textpool löschen…"),
+        ):
+            button.setText(short if self.user_mode else long)
+        self.character_inventory_button.setText("Alle Textpools…" if self.user_mode else "Textinventur…")
+        self.search.setPlaceholderText("RP-Schlüssel, Text oder Bereich suchen" if self.user_mode
+                                       else "Textschlüssel oder RP-Text suchen")
+        for index in range(1, self.locale.count()):
+            value = self.locale.itemData(index)
+            self.locale.setItemText(index, LANGUAGE_LABELS.get(value, value) if self.user_mode else value)
+        for index in range(1, self.kind.count()):
+            value = self.kind.itemData(index)
+            self.kind.setItemText(index, AREA_LABELS[value] if self.user_mode else KIND_LABELS[value])
+        self.table.setHorizontalHeaderLabels(("Sprache", "Bereich", "RP-Schlüssel", "Kontext", "Texte")
+                                             if self.user_mode else
+                                             ("Sprache", "Bereich", "Schlüssel", "Kontext", "Texte"))
+        if refresh:
+            self.load_inventory()
+
+    def _refresh_addon_choices(self, character):
+        previous = self.addon.currentText()
+        initialized = self._addon_scope_initialized
+        self.addon_scope = None
+        warning = ""
+        if self.user_mode:
+            if character is not None:
+                try:
+                    self.addon_scope = discover_addon_scope(character)
+                except (OSError, CharacterDataError) as exc:
+                    warning = f"Lokale AddOns nicht sicher prüfbar: {exc}"
+                else:
+                    if not self.addon_scope.folder_checked:
+                        warning = "AddOns-Ordner fehlt oder ist nicht lokal lesbar."
+            entries = (self.addon_scope.choices(show_all=self.show_all_addons.isChecked())
+                       if self.addon_scope else
+                       ADDONS if character is not None and self.show_all_addons.isChecked() else ())
+        else:
+            entries = ADDONS
+
+        labels = {entry.addon: entry.description for entry in self.addon_scope.entries} if self.addon_scope else {}
+        self.addon.blockSignals(True)
+        try:
+            if tuple(self.addon.itemText(i) for i in range(self.addon.count())) != tuple(entries):
+                self.addon.clear()
+                self.addon.addItems(entries)
+            for i, addon in enumerate(entries):
+                self.addon.setItemData(i, labels.get(addon, ""), Qt.ToolTipRole)
+            if previous in entries:
+                self.addon.setCurrentIndex(entries.index(previous))
+            elif entries and (not self.user_mode or not initialized):
+                self.addon.setCurrentIndex(0)
+            else:
+                self.addon.setCurrentIndex(-1)
+        finally:
+            self.addon.blockSignals(False)
+        self._addon_scope_initialized = character is not None
+        self.show_all_addons.setEnabled(character is not None)
+        self.addon.setEnabled(bool(entries))
+        if self.user_mode:
+            count = len(self.addon_scope.choices()) if self.addon_scope else 0
+            status = (f"{count} lokal belegte/unklare AddOns · kein Live-Ladestatus."
+                      if character is not None else "Zuerst einen Charakter auswählen.")
+            description = labels.get(self.addon.currentText(), "")
+            self.addon_hint.setText(" ".join(part for part in (status, warning, description) if part))
 
     def set_section(self, section, *, refresh=True):
         self.section = "characters" if section == "characters" and self.overview is not None else "texts"
@@ -216,8 +362,8 @@ class _CharacterTexts:
                 self.character.addItem(f"{character.name} – {character.realm} ({character.account})")
             if previous in self.characters:
                 self.character.setCurrentIndex(self.characters.index(previous))
-            elif self.section == "characters":
-                # Never silently change to another profile when a character disappears.
+            elif self.section == "characters" or self.user_mode:
+                # User tasks require an explicit character and never substitute a disappeared one.
                 self.character.setCurrentIndex(-1)
             elif self.characters and previous is None:
                 self.character.setCurrentIndex(0)
@@ -231,6 +377,8 @@ class _CharacterTexts:
             self.collection_button.setEnabled(False)
             self.inventory = None
             self.snapshot = None
+            if self.section == "texts":
+                self._refresh_addon_choices(None)
             self.refresh_priority()
             self.refresh_table()
             self.status.setText(f"Charaktersuche fehlgeschlagen: {exc}")
@@ -250,33 +398,39 @@ class _CharacterTexts:
             self.refresh_table()
             self.overview.refresh()
             return
+        index = self.character.currentIndex()
+        character = self.characters[index] if 0 <= index < len(self.characters) else None
+        self._refresh_addon_choices(character)
+        addon = self.addon.currentText()
         # Preserve a valid filter on character changes; reset on unsupported add-ons.
         previous = self.kind.currentData()
         self.kind.blockSignals(True)
         self.kind.clear()
         self.kind.addItem("Alle", "")
-        for kind in available_kinds(self.addon.currentText()):
-            self.kind.addItem(KIND_LABELS[kind], kind)
+        for kind in available_kinds(addon):
+            self.kind.addItem(AREA_LABELS[kind] if self.user_mode else KIND_LABELS[kind], kind)
         index = self.kind.findData(previous)
         self.kind.setCurrentIndex(max(0, index))
         self.kind.blockSignals(False)
         self.inventory = None
         self.snapshot = None
         self.refresh_priority()
-        index = self.character.currentIndex()
-        self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
-        self.character_inventory_button.setEnabled(0 <= index < len(self.characters))
-        self.package_button.setEnabled(0 <= index < len(self.characters))
-        self.quality_button.setEnabled(0 <= index < len(self.characters))
-        self.generate_button.setEnabled(0 <= index < len(self.characters))
+        self.lore_profile_button.setEnabled(character is not None)
+        self.character_inventory_button.setEnabled(character is not None)
+        self.package_button.setEnabled(character is not None)
+        self.quality_button.setEnabled(character is not None and addon in ADDONS)
+        self.generate_button.setEnabled(character is not None and addon in ADDONS)
         self.collection_button.setEnabled(False)
-        if not 0 <= index < len(self.characters):
+        if character is None or addon not in ADDONS:
             self.refresh_table()
-            self.status.setText("Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
+            self.status.setText(
+                ("Bitte einen Charakter auswählen." if self.characters else
+                 "Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
+                if character is None else "Bitte ein RP-AddOn auswählen. Weitere unterstützte AddOns können eingeblendet werden.")
             return
         try:
-            raw = read_personal_bytes(self.characters[index], self.addon.currentText())
-            self.inventory = inventory_from_bytes(raw, self.addon.currentText())
+            raw = read_personal_bytes(character, addon)
+            self.inventory = inventory_from_bytes(raw, addon)
             self.snapshot = raw
         except (OSError, CharacterDataError) as exc:
             self.refresh_table()
@@ -301,6 +455,9 @@ class _CharacterTexts:
         if not supported:
             suffix += f" · benötigt {addon} {minimum_version(addon)} oder neuer"
         self.priority_label.setText(f"Persönliche Textpriorität: {priority.value} %{suffix}")
+        if self.user_mode:
+            self.priority_label.setText(self.priority_label.text() +
+                                        " · 0 % Standard / 100 % persönliche Texte bevorzugen")
         self.priority_button.setEnabled(supported)
 
     def edit_priority(self):
@@ -338,6 +495,8 @@ class _CharacterTexts:
         self.table.clearSelection()
         self.table.setRowCount(0)
         self.visible_pools = []
+        self.pool_summary.clear()
+        self.selection_hint.setText("Wähle einen Textpool zum Ansehen oder Bearbeiten.")
         available = self.snapshot is not None and self.inventory is not None
         self.add_button.setEnabled(available)
         self.comparison_button.setEnabled(self.inventory is not None and 0 <= self.character.currentIndex() < len(self.characters))
@@ -350,7 +509,9 @@ class _CharacterTexts:
         if self.inventory is None:
             return
         if not self.inventory.present:
-            self.status.setText("Keine persönliche SavedVariables-Datei dieses AddOns vorhanden.")
+            self.status.setText("Keine persönliche SavedVariables-Datei dieses AddOns vorhanden."
+                                + (" AddOn zuerst im Spiel verwenden und WoW vollständig beenden. "
+                                   "RPTextStudio legt diese Datei nicht automatisch an." if self.user_mode else ""))
             return
         locale = self.locale.currentData()
         kind = self.kind.currentData()
@@ -360,16 +521,30 @@ class _CharacterTexts:
             p for p in self.inventory.pools
             if (not locale or p.locale == locale) and
             (not kind or pool_kind(addon, p.key) == kind) and
-            (not search or search in p.key.casefold() or
-             any(search in line.casefold() for line in p.entries))
+            matches_pool(p, pool_kind(addon, p.key), search, friendly=self.user_mode)
         ]
         self.table.setRowCount(len(self.visible_pools))
         for row, pool in enumerate(self.visible_pools):
-            for col, value in enumerate((pool.locale, KIND_LABELS[pool_kind(addon, pool.key)], pool.key, pool.context, str(len(pool.entries)))):
-                self.table.setItem(row, col, QTableWidgetItem(value))
+            area = pool_kind(addon, pool.key)
+            values = (LANGUAGE_LABELS.get(pool.locale, pool.locale), AREA_LABELS[area],
+                      readable_key(pool.key), CONTEXT_LABELS.get(pool.context, pool.context), str(len(pool.entries))
+                      ) if self.user_mode else (pool.locale, KIND_LABELS[area], pool.key, pool.context, str(len(pool.entries)))
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if col == 2:
+                    item.setToolTip(pool.key)
+                    item.setData(Qt.UserRole, pool.key)
+                self.table.setItem(row, col, item)
         self.table.resizeColumnsToContents()
         total = len(self.inventory.pools)
         summary = f"{len(self.visible_pools)} von {total} persönlichen Textpools."
+        if self.user_mode:
+            own = tuple(p for p in self.inventory.pools if p.locale in LOCALES)
+            legacy = tuple(p for p in self.inventory.pools if p.locale == LEGACY)
+            qualifier = "Mindestens " if self.inventory.warnings else ""
+            self.pool_summary.setText(
+                f"{qualifier}{len(own)} lokalisierte Pools · {sum(len(p.entries) for p in own)} RP-Zeilen "
+                f"· {len(legacy)} sprachunabhängige Alt-Pools (nur lesbar)")
         if not total and not self.inventory.warnings:
             summary += " Keine persönlichen Texte in dieser Datei gespeichert."
         elif not total:
@@ -390,6 +565,11 @@ class _CharacterTexts:
         self.edit_button.setEnabled(editable)
         self.delete_button.setEnabled(editable)
         self.revision_button.setEnabled(editable)
+        if pool:
+            note = " · Änderung erst nach Prüfung und Bestätigung" if editable else " · nur lesbar"
+            self.selection_hint.setText(f"{pool.key} · {pool.locale} · {pool.context} · {len(pool.entries)} Texte" + note)
+        else:
+            self.selection_hint.setText("Wähle einen Textpool zum Ansehen oder Bearbeiten.")
         self.preview.setPlainText("\n".join(pool.entries) if pool else "")
         self.character_preview.clear()
         index = self.character.currentIndex()
@@ -410,7 +590,7 @@ class _CharacterTexts:
 
     def open_quality(self):
         index = self.character.currentIndex()
-        if not 0 <= index < len(self.characters):
+        if not 0 <= index < len(self.characters) or self.addon.currentText() not in ADDONS:
             return
         dialog = CharacterQualityDialog(self.characters[index], self.addon.currentText(), self)
         try:
@@ -486,7 +666,10 @@ class _CharacterTexts:
         locale = self.locale.currentData()
         dialog = PoolEditDialog(pool=pool, keys=keys, registry_keys=registry_keys,
                                 addon=addon, default_kind=self.kind.currentData() or ORDINARY,
-                                default_locale=locale if locale in LOCALES else "deDE", parent=self)
+                                default_locale=locale if locale in LOCALES else "deDE", parent=self,
+                                friendly=self.user_mode,
+                                target=f"{character.name} – {character.realm} ({character.account}) · {addon}"
+                                if self.user_mode else "")
         if not dialog.exec():
             return
         entries = tuple(dialog.entries.toPlainText().splitlines())
@@ -558,7 +741,7 @@ class _CharacterTexts:
 
     def open_generator(self):
         index = self.character.currentIndex()
-        if not 0 <= index < len(self.characters):
+        if not 0 <= index < len(self.characters) or self.addon.currentText() not in ADDONS:
             return
         try:
             GenerationDialog(self.characters[index], self.addon.currentText(), self).exec()
@@ -664,9 +847,9 @@ class _CharacterTexts:
 
 class CharacterTextsPanel(QWidget, _CharacterTexts):
     """Character workspace embedded in the main window (no modal close button)."""
-    def __init__(self, client_root: Path, parent=None, *, section="texts"):
+    def __init__(self, client_root: Path, parent=None, *, section="texts", user_mode=False):
         super().__init__(parent)
-        self.setup_character_texts(client_root, with_overview=True, section=section)
+        self.setup_character_texts(client_root, with_overview=True, section=section, user_mode=user_mode)
 
 
 class CharacterTextsDialog(QDialog, _CharacterTexts):

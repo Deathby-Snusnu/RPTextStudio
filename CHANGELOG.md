@@ -48,7 +48,20 @@ Kontakte bewusst über die vorhandenen Editoren verwalten; Kontaktmodus ohne
 aktive KI-Auswahl oder Anbieteranfrage, letzte gültige Auswahlliste bleibt
 erhalten. Fehlende/defekte Profile und Kontakte getrennt ausweisen, keine
 automatische Ersatzwahl nach verschwundenem Charakter. Expertentexte bleiben
-im selben Panel. Windows-CI und Praxisabnahme offen.
+im selben Panel. Alle sieben CI-Workflows erfolgreich (PR #106), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U03 (unveröffentlicht):** „Meine RP-Texte“ mit
+lokal belegten/unklaren AddOn-Einträgen des gewählten Charakters (Ordner und
+Charakterdatei prüfen, kein Live-Ladestatus), optional alle unterstützten AddOns
+anzeigen. Explizite Charakterauswahl, keine automatische Ersatzwahl bei
+verschwundenem Charakter oder zuvor gewähltem gefilterten AddOn. Verständliche
+Sprach-/Bereichsbezeichnungen, Suchfilter für Text, technischen RP-Schlüssel und
+lesbare Schlüsselform; keine erfundenen lokalisierten Zaubernamen. Anzahl eigener
+und alter Textpools, verschiebbare Textvorschau, manuelle Anlegen-/Bearbeiten-/
+Löschen-Aktionen und verständliche Prioritätsanzeige. Sekundäre Werkzeuge
+weiterhin erreichbar, Expertenansicht behält Direktzugriff. Bestehende
+Prüf-, WoW-Prozess-, Sicherungs- und Speicherpfade unverändert. Keine automatische
+Dateianlage oder KI-Anfrage. Windows-CI und Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
