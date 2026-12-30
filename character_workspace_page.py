@@ -1,7 +1,7 @@
 """Main-window entry point for the existing reviewed character-text workflows."""
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 from wow_detection import inspect_client
@@ -9,9 +9,12 @@ from wow_detection_dialog import WoWDetectionDialog
 
 
 class CharacterWorkspacePage(QWidget):
+    texts_requested = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.panel = None
+        self.section = "texts"
         self.layout_root = QVBoxLayout(self)
         self.choose_button = QPushButton("WoW-Installation auswählen…")
         self.choose_button.clicked.connect(self.choose_installation)
@@ -44,7 +47,8 @@ class CharacterWorkspacePage(QWidget):
         # Reuse the exact same inventory, confirmation and backup paths as the
         # existing AddOn-manager dialog. No copy of the editing backend.
         from character_texts_dialog import CharacterTextsPanel
-        panel = CharacterTextsPanel(candidate.client_root, self)
+        panel = CharacterTextsPanel(candidate.client_root, self, section=self.section)
+        panel.overview.texts_requested.connect(lambda: self.texts_requested.emit())
         if self.panel is not None:
             self.layout_root.removeWidget(self.panel)
             self.panel.hide()
@@ -56,6 +60,11 @@ class CharacterWorkspacePage(QWidget):
         self.layout_root.addWidget(panel, 1)
         self.choose_button.setText("WoW-Installation wechseln…")
         return True
+
+    def set_section(self, section, *, refresh=True):
+        self.section = "characters" if section == "characters" else "texts"
+        if self.panel is not None:
+            self.panel.set_section(self.section, refresh=refresh)
 
     def refresh(self):
         if self.panel is not None:

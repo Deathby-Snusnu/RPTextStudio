@@ -1082,7 +1082,7 @@ Ansicht wird lokal gespeichert; ohne bekannte Einstellung startet die bisherige
 Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
-- Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere & RP-Texte“,
+- Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
   Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
@@ -1110,10 +1110,35 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   Erkannte Updates können markiert und über die bisherigen geschützten
   Vorschauen einzeln oder gemeinsam freigegeben werden. Ein Wechsel des
   GitHub-Kanals verwirft die bisherige Versionsübersicht.
-- **Zu Charakteren & RP-Texten** öffnet den gemeinsamen Charakter-Arbeitsbereich
+- **Zu meinen Charakteren** öffnet den gemeinsamen Charakter-Arbeitsbereich
   mit demselben ausgewählten WoW-Client. Während einer laufenden Prüfung oder
   Updatekette bleiben Navigation, Ansichtswechsel und Fensterschließung gesperrt.
   Der Expertendialog verwendet dieselbe AddOn-Verwaltung und Sicherheitslogik.
+
+### Meine Charaktere (U02, unveröffentlicht)
+
+- Öffne **Meine Charaktere** in der Anwenderansicht und wähle zunächst eine
+  WoW-Installation, dann den gewünschten Charakter. Gleichnamige Charaktere
+  bleiben über ihren Realm und Account unterscheidbar. Verschwindet der
+  ausgewählte Charakter beim Einlesen, bleibt die Auswahl leer.
+- Die Übersicht zeigt RP-Grunddaten, Hintergrundgeschichte, Persönlichkeit,
+  Sprachstil und gespeicherte Beziehungen. Leere Angaben werden nicht aus
+  WoW abgeleitet. Die Charakterübersicht liest keine persönlichen AddOn-Texte.
+- **Charakterprofil anlegen… / bearbeiten…** öffnet den bisherigen Profil-Editor
+  mit seinen Vorlagen sowie Import/Export und Speicherprüfung. Ein unlesbares
+  Profil wird nicht überschrieben; zunächst die Datei prüfen.
+- **Bezugspersonen verwalten…** öffnet die gleiche lokale Kontaktverwaltung
+  wie die KI-Werkstatt, aber ohne aktive Auswahl, KI-Vorschlag oder Anfrage.
+  Kontakte vormerken und anschließend ausdrücklich **Bezugspersonen speichern**
+  wählen; Abbrechen verwirft vorgemerkte Änderungen. Die letzte gültige
+  KI-Auswahl bleibt für die Werkstatt erhalten. Ein defekter Kontaktbestand
+  wird nicht automatisch ersetzt.
+- **Zu meinen RP-Texten** oder der gleichnamige Navigationsbereich öffnet
+  denselben Texteditor mit derselben Charakter-/Clientauswahl. Zurück zu
+  **Meine Charaktere** wechselt nur die Aufgabe. Die Expertenansicht behält
+  ihren persönlichen RP-Text-Reiter und ihre bisherigen Funktionen.
+- Profile und Kontakte werden in den lokalen RPTextStudio-Einstellungen
+  gepflegt. Kein Speichern in WoW und keine KI-Anfrage durch Navigation.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,

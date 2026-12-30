@@ -6,8 +6,8 @@ ersten Öffnen erfolgt die lokale WoW-Erkennung. Wähle eine bestätigte
 Installation (oder **Pfad wählen…**); ein zuvor im Charakter-Arbeitsbereich
 gewählter Client wird übernommen, sofern erkannt. Die Übersicht und Statusfilter
 zeigen den letzten lokalen Bestand bzw. ausdrücklich abgefragte GitHub-Versionen.
-**Lokal neu einlesen** aktualisiert den Bestand. Die Schaltfläche **Zu Charakteren &
-RP-Texten** übernimmt den ausgewählten Client. Während laufender Vorgänge und
+**Lokal neu einlesen** aktualisiert den Bestand. Die Schaltfläche **Zu meinen Charakteren**
+übernimmt den ausgewählten Client in die Charakterübersicht. Während laufender Vorgänge und
 Updateketten sind Ansichtswechsel und Schließen gesperrt. Der Expertendialog nutzt
 dieselbe Verwaltung; Schutz- und Installationsabläufe bleiben erhalten.
 

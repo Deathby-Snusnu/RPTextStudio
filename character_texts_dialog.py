@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
     QFileDialog, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget, QStackedWidget,
 )
 
 from character_texts import (
@@ -37,18 +37,20 @@ from character_text_transfer import (
 
 class _CharacterTexts:
     """Shared UI and reviewed write paths for the dialog and main-window page."""
-    def setup_character_texts(self, client_root: Path):
+    def setup_character_texts(self, client_root: Path, *, with_overview=False, section="texts"):
         self.client_root = Path(client_root)
         self.characters = ()
         self.inventory = None
         self.snapshot = None
         self.visible_pools = []
-        layout = QVBoxLayout(self)
+        self.overview = None
+        self.section = section if with_overview else "texts"
+        root_layout = QVBoxLayout(self)
+        layout = root_layout
         intro = QLabel("Persönliche RP-Texte für den ausgewählten Charakter. "
                        "Vor dem Speichern alle WoW-Clients vollständig beenden. "
                        "Sprachunabhängiger Altbestand bleibt schreibgeschützt.")
         intro.setWordWrap(True)
-        layout.addWidget(intro)
         location = QLabel(str(self.client_root))
         location.setTextFormat(Qt.PlainText)
         location.setWordWrap(True)
@@ -56,7 +58,22 @@ class _CharacterTexts:
         controls = QHBoxLayout()
         controls.addWidget(QLabel("Charakter:"))
         self.character = QComboBox()
+        self.character.setAccessibleName("Charakter auswählen")
+        self.character.setPlaceholderText("Charakter auswählen")
+        self.character.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.character.setMinimumContentsLength(22)
         controls.addWidget(self.character, 2)
+        self.reload_button = QPushButton("Neu einlesen")
+        controls.addWidget(self.reload_button)
+        layout.addLayout(controls)
+        self.sections = QStackedWidget()
+        self.texts_page = QWidget()
+        self.sections.addWidget(self.texts_page)
+        root_layout.addWidget(self.sections, 1)
+        layout = QVBoxLayout(self.texts_page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(intro)
+        controls = QHBoxLayout()
         self.lore_profile_button = QPushButton("Charakterprofil…")
         self.lore_profile_button.setEnabled(False)
         self.lore_profile_button.setToolTip("Lore und Sprachstil für diesen Charakter, unabhängig vom AddOn.")
@@ -71,8 +88,6 @@ class _CharacterTexts:
         self.addon = QComboBox()
         self.addon.addItems(ADDONS)
         controls.addWidget(self.addon, 1)
-        self.reload_button = QPushButton("Neu einlesen")
-        controls.addWidget(self.reload_button)
         layout.addLayout(controls)
         priority_row = QHBoxLayout()
         self.priority_label = QLabel("Persönliche Textpriorität: –")
@@ -177,7 +192,18 @@ class _CharacterTexts:
         self.search.textChanged.connect(self.refresh_table)
         self.table.itemSelectionChanged.connect(self.show_pool)
         self.reload_button.clicked.connect(self.reload)
+        if with_overview:
+            from character_overview import CharacterOverview
+            self.overview = CharacterOverview(self)
+            self.sections.addWidget(self.overview)
+        self.set_section(self.section, refresh=False)
         self.reload()
+
+    def set_section(self, section, *, refresh=True):
+        self.section = "characters" if section == "characters" and self.overview is not None else "texts"
+        self.sections.setCurrentWidget(self.overview if self.section == "characters" else self.texts_page)
+        if refresh:
+            self.load_inventory()
 
     def reload(self):
         index = self.character.currentIndex()
@@ -190,6 +216,11 @@ class _CharacterTexts:
                 self.character.addItem(f"{character.name} – {character.realm} ({character.account})")
             if previous in self.characters:
                 self.character.setCurrentIndex(self.characters.index(previous))
+            elif self.section == "characters":
+                # Never silently change to another profile when a character disappears.
+                self.character.setCurrentIndex(-1)
+            elif self.characters and previous is None:
+                self.character.setCurrentIndex(0)
         except (OSError, CharacterDataError) as exc:
             self.characters = ()
             self.lore_profile_button.setEnabled(False)
@@ -203,12 +234,22 @@ class _CharacterTexts:
             self.refresh_priority()
             self.refresh_table()
             self.status.setText(f"Charaktersuche fehlgeschlagen: {exc}")
+            if self.section == "characters":
+                self.overview.refresh(discovery_error=f"Charaktersuche fehlgeschlagen: {exc}")
             return
         finally:
             self.character.blockSignals(False)
         self.load_inventory()
 
     def load_inventory(self, *_):
+        if self.section == "characters":
+            # The profile/contact page is independent of SavedVariables.
+            self.inventory = None
+            self.snapshot = None
+            self.refresh_priority()
+            self.refresh_table()
+            self.overview.refresh()
+            return
         # Preserve a valid filter on character changes; reset on unsupported add-ons.
         previous = self.kind.currentData()
         self.kind.blockSignals(True)
@@ -623,9 +664,9 @@ class _CharacterTexts:
 
 class CharacterTextsPanel(QWidget, _CharacterTexts):
     """Character workspace embedded in the main window (no modal close button)."""
-    def __init__(self, client_root: Path, parent=None):
+    def __init__(self, client_root: Path, parent=None, *, section="texts"):
         super().__init__(parent)
-        self.setup_character_texts(client_root)
+        self.setup_character_texts(client_root, with_overview=True, section=section)
 
 
 class CharacterTextsDialog(QDialog, _CharacterTexts):
