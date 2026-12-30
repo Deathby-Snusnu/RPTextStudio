@@ -1,0 +1,157 @@
+"""Local view preference and Windows Qt integration of the first UX slice."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from view_mode import EXPERT, KEY, USER, read_mode, valid_mode, write_mode
+
+
+class Settings:
+    def __init__(self, value=None):
+        self.data = {} if value is None else {KEY: value}
+        self.synced = 0
+
+    def value(self, key, default):
+        return self.data.get(key, default)
+
+    def setValue(self, key, value):
+        self.data[key] = value
+
+    def sync(self):
+        self.synced += 1
+
+
+class ViewPreferenceTests(unittest.TestCase):
+    def test_missing_and_invalid_preferences_keep_existing_editor(self):
+        for value in (None, "unsupported", "", 42, [USER], True):
+            with self.subTest(value=value):
+                settings = Settings(value)
+                original = dict(settings.data)
+                self.assertEqual(read_mode(settings), EXPERT)
+                self.assertEqual(settings.data, original)
+                self.assertEqual(settings.synced, 0)
+
+    def test_both_modes_round_trip_without_other_setting_changes(self):
+        settings = Settings()
+        settings.data["updates/check_on_start"] = False
+        for i, mode in enumerate((USER, EXPERT), 1):
+            self.assertTrue(valid_mode(mode))
+            write_mode(settings, mode)
+            self.assertEqual(read_mode(settings), mode)
+            self.assertEqual(settings.synced, i)
+        self.assertEqual(settings.data, {KEY: EXPERT, "updates/check_on_start": False})
+
+    def test_invalid_mode_is_not_saved(self):
+        settings = Settings(USER)
+        for mode in (None, "other", 1, [EXPERT]):
+            with self.assertRaises(ValueError):
+                write_mode(settings, mode)
+        self.assertEqual(settings.data, {KEY: USER})
+        self.assertEqual(settings.synced, 0)
+
+
+try:
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication
+except ImportError:
+    QApplication = None
+
+
+@unittest.skipIf(QApplication is None, "PySide6 unavailable")
+class ViewModeGuiTests(unittest.TestCase):
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "ui.ini"
+        self.settings = QSettings(str(self.path), QSettings.IniFormat)
+        self.startup = patch("app_update_dialog.startup_check_supported", return_value=False)
+        self.startup.start()
+        self.addCleanup(self.startup.stop)
+
+    def create(self, settings=None):
+        from main import Studio
+        studio = Studio(ui_settings=self.settings if settings is None else settings)
+        self.addCleanup(self.close_studio, studio)
+        return studio
+
+    def close_studio(self, studio):
+        studio.changes = {}
+        studio.links_dirty = False
+        studio.close()
+        self.app.processEvents()
+
+    def test_default_and_saved_mode_on_reopen(self):
+        studio = self.create()
+        self.assertEqual(studio.view_mode, EXPERT)
+        self.assertIs(studio.workspaces.currentWidget(), studio.expert_workspace)
+        self.assertFalse(self.settings.contains(KEY))
+        studio.mode_combo.setCurrentIndex(studio.mode_combo.findData(USER))
+        self.assertEqual(studio.view_mode, USER)
+        self.assertIs(studio.workspace_stack.currentWidget(), studio.user_home)
+        self.assertTrue(studio.mode_actions[USER].isChecked())
+        self.assertEqual(read_mode(self.settings), USER)
+        reopened = self.create(QSettings(str(self.path), QSettings.IniFormat))
+        self.assertEqual(reopened.view_mode, USER)
+        self.assertIs(reopened.workspace_stack.currentWidget(), reopened.user_home)
+        self.assertTrue(all(not action.isEnabled() for action in reopened.source_actions))
+
+    def test_switching_preserves_same_widgets_drafts_and_tab(self):
+        studio = self.create()
+        editor, workspace = studio.editor, studio.personal_workspace
+        path = Path(self.temp.name) / "example.lua"
+        path.write_text("original", encoding="utf-8")
+        studio.changes = {path: {("TEST",): ["draft"]}}
+        studio.links_dirty = True
+        studio.update_status()
+        with patch.object(studio, "maybe_save") as save, patch.object(studio, "save_all") as write:
+            studio.mode_actions[USER].trigger()
+            self.assertFalse(studio.workspaces.isTabVisible(0))
+            self.assertFalse(studio.workspaces.isTabEnabled(0))
+            self.assertTrue(all(not a.isEnabled() and not a.isVisible() for a in studio.source_actions))
+            self.assertIn("Quelltexte:", studio.dirty_status.text())
+            self.assertTrue(studio.isWindowModified())
+            studio.user_home.character_button.click()
+            self.assertIs(studio.workspace_stack.currentWidget(), studio.workspaces)
+            self.assertIs(studio.workspaces.currentWidget(), workspace)
+            self.assertTrue(studio.user_navigation.personal.isChecked())
+            studio.user_navigation.home.click()
+            self.assertIs(studio.workspace_stack.currentWidget(), studio.user_home)
+            studio.mode_actions[EXPERT].trigger()
+            self.assertTrue(studio.workspaces.isTabVisible(0))
+            self.assertTrue(studio.workspaces.isTabEnabled(0))
+            self.assertIs(studio.workspaces.currentWidget(), studio.expert_workspace)
+            self.assertTrue(all(a.isEnabled() and a.isVisible() for a in studio.source_actions))
+            save.assert_not_called()
+            write.assert_not_called()
+        self.assertIs(studio.editor, editor)
+        self.assertIs(studio.personal_workspace, workspace)
+        self.assertEqual(studio.changes[path][("TEST",)], ["draft"])
+        self.assertTrue(studio.links_dirty)
+        self.assertEqual(path.read_text(encoding="utf-8"), "original")
+
+    def test_user_buttons_reuse_existing_handlers_only_on_click(self):
+        studio = self.create()
+        with patch.object(studio, "open_user_addon_manager") as addons, \
+             patch.object(studio, "open_ai_settings") as ai, \
+             patch.object(studio.personal_workspace, "choose_installation") as choose:
+            studio.set_view_mode(USER)
+            addons.assert_not_called(); ai.assert_not_called(); choose.assert_not_called()
+            studio.user_home.addons_button.click()
+            studio.user_home.ai_button.click()
+            studio.user_home.installation_button.click()
+            addons.assert_called_once(); ai.assert_called_once(); choose.assert_called_once()
+            self.assertIs(studio.workspace_stack.currentWidget(), studio.workspaces)
+            self.assertIs(studio.workspaces.currentWidget(), studio.personal_workspace)
+
+    def test_expert_personal_tab_restored_and_temporary_override_not_persisted(self):
+        studio = self.create()
+        studio.open_personal_texts()
+        studio.set_view_mode(USER)
+        studio.set_view_mode(EXPERT, persist=False)
+        self.assertEqual(read_mode(self.settings), USER)
+        self.assertIs(studio.workspaces.currentWidget(), studio.personal_workspace)
+        self.assertTrue(all(not a.isEnabled() for a in studio.source_actions))
+        studio.workspaces.setCurrentIndex(0)
+        self.assertTrue(all(a.isEnabled() for a in studio.source_actions))

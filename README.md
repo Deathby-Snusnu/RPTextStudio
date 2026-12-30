@@ -52,6 +52,11 @@ Accountbindungen, Zugangsdaten, Altbestand oder KI-Kontaktauswahlen.
 lokal auf technische Befunde und Dubletten; optional KI-Hinweise für ausdrücklich
 gewählte Stichproben mit Kostenfreigabe. Keine automatische Korrektur.
 
+**UX-Grundlage (unveröffentlicht):** Anwender- und Expertenansicht per
+Werkzeugleiste oder Menü wechseln. Aufgabenorientierte Startseite mit
+Anwendernavigation; alle bestehenden Editoren/Workflows bleiben erhalten,
+auch ungespeicherte Quellentwürfe. Ansicht lokal merken.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

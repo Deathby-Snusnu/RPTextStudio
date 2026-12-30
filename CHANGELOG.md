@@ -20,7 +20,16 @@ Sprachvarianten bei vollständigem Bestand; keine Standardquellenbeurteilung.
 Optional explizit freigegebene KI-Stichprobe (bis zu acht Zeilen), Profil-/Stil-
 und Kontaktkontext nur nach Auswahl, Kostenübersicht und unverbindliche Hinweise
 mit Originalzeilennummern. Keine automatische Übernahme oder Speicherung.
-CI/Praxisabnahme offen.
+CI erfolgreich (PR #103), Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – UX-Grundlage (unveröffentlicht):** Zwei wählbare
+Ansichten über Werkzeugleiste und Menü „Ansicht“. Aufgabenorientierte
+Anwender-Startseite mit seitlicher Navigation zu existierenden AddOn-,
+Charakter-/RP-Text-, WoW- und KI-Einstellungsabläufen. Experteneditor bleibt
+unverändert erreichbar; ungespeicherte Texte/Zuordnungen bleiben beim Wechsel
+erhalten, Quellaktionen/Shortcuts im Anwenderbereich gesperrt. Lokale
+Ansichtsvorliebe; ohne gültigen Wert bisherige Expertenansicht. Kein
+automatischer Schreib- oder KI-Zugriff durch Navigation. CI/Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

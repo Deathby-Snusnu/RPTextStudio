@@ -4,6 +4,7 @@ if __name__ == "__main__":
     freeze_support()
 
 from app_build_info import APP_VERSION, window_title
+from view_mode import EXPERT, USER, MODES, read_mode, valid_mode, write_mode
 import sys
 import zipfile
 import copy
@@ -34,21 +35,25 @@ try:
     from diagnostics_dialog import DiagnosticsDialog
     from app_update_launch import launch_verified_installer, running_app_mutex
     from update_trust import UpdateTrustError
-    from PySide6.QtCore import Qt
-    from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
+    from PySide6.QtCore import Qt, QSettings
+    from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer
     from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
         QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,
         QFileDialog,QMessageBox,QLabel,QLineEdit,QSplitter,QComboBox,QGroupBox,
-        QFormLayout,QStatusBar,QDialog,QDialogButtonBox,QCheckBox,QTextBrowser,QSpinBox, QToolBar,QTabWidget)
+        QFormLayout,QStatusBar,QDialog,QDialogButtonBox,QCheckBox,QTextBrowser,QSpinBox, QToolBar,QTabWidget,QStackedWidget)
 except ImportError as exc:
     print('RPTextStudio dependencies are required. Install with: pip install -r requirements.txt')
     raise SystemExit(1) from exc
 
 
 class Studio(QMainWindow):
-    def __init__(self):
+    def __init__(self, *, ui_settings=None):
         super().__init__()
+        self.ui_settings = ui_settings if ui_settings is not None else QSettings("RPTextStudio", "RPTextStudio")
+        self.view_mode = None
+        self._expert_tab = 0
+        self._switching_mode = False
         self.setWindowTitle(window_title())
         logo_path = Path(__file__).resolve().parent / 'assets' / 'rp_text_studio_icon.svg'
         logo_renderer = QSvgRenderer(str(logo_path))
@@ -81,9 +86,22 @@ class Studio(QMainWindow):
 
     def setup(self):
         from character_workspace_page import CharacterWorkspacePage
-        self.workspaces = QTabWidget(self)
-        self.setCentralWidget(self.workspaces)
+        from user_workspace import UserHomePage, UserNavigation
+        shell = QWidget(self)
+        shell_layout = QHBoxLayout(shell)
+        shell_layout.setContentsMargins(0, 0, 0, 0)
+        shell_layout.setSpacing(0)
+        self.user_navigation = UserNavigation(self)
+        shell_layout.addWidget(self.user_navigation)
+        self.workspace_stack = QStackedWidget(shell)
+        shell_layout.addWidget(self.workspace_stack, 1)
+        self.setCentralWidget(shell)
+        self.workspaces = QTabWidget(self.workspace_stack)
+        self.workspace_stack.addWidget(self.workspaces)
+        self.user_home = UserHomePage(self)
+        self.workspace_stack.addWidget(self.user_home)
         center = QWidget()
+        self.expert_workspace = center
         self.workspaces.addTab(center, 'Allgemeine AddOn-Texte')
         self.personal_workspace = CharacterWorkspacePage(self.workspaces)
         self.workspaces.addTab(self.personal_workspace, 'Persönliche RP-Texte')
@@ -172,16 +190,83 @@ class Studio(QMainWindow):
         for editor in self.compare_editors.values():
             editor.textChanged.connect(self.update_status)
         self.workspaces.currentChanged.connect(self.workspace_changed)
+        self.set_view_mode(read_mode(self.ui_settings), persist=False)
+
+    def set_view_mode(self, mode, *, persist=True):
+        if not valid_mode(mode):
+            return
+        if mode != self.view_mode:
+            previous = self.view_mode
+            if previous == EXPERT:
+                self._expert_tab = self.workspaces.currentIndex()
+            self._switching_mode = True
+            try:
+                self.view_mode = mode
+                user = mode == USER
+                self.user_navigation.setVisible(user)
+                # Display the same personal workspace in both views; never
+                # recreate the editor or clear its drafts on a view change.
+                if user:
+                    self.workspaces.setCurrentWidget(self.personal_workspace)
+                    self.workspaces.setTabEnabled(0, False)
+                    self.workspaces.setTabVisible(0, False)
+                    self.workspaces.tabBar().hide()
+                    self.workspace_stack.setCurrentWidget(self.user_home)
+                else:
+                    self.workspaces.setTabVisible(0, True)
+                    self.workspaces.setTabEnabled(0, True)
+                    self.workspaces.tabBar().show()
+                    self.workspaces.setCurrentIndex(self._expert_tab)
+                    self.workspace_stack.setCurrentWidget(self.workspaces)
+                for action in self.source_actions:
+                    action.setVisible(not user)
+                for menu in self.expert_only_menus:
+                    menu.menuAction().setVisible(not user)
+                self.mode_combo.blockSignals(True)
+                try:
+                    self.mode_combo.setCurrentIndex(self.mode_combo.findData(mode))
+                finally:
+                    self.mode_combo.blockSignals(False)
+                self.mode_actions[mode].setChecked(True)
+            finally:
+                self._switching_mode = False
+            self.workspace_changed(self.workspaces.currentIndex())
+        if persist:
+            write_mode(self.ui_settings, mode)
+            if self.ui_settings.status() != QSettings.Status.NoError:
+                self.statusBar().showMessage('Ansicht gewechselt, konnte aber nicht gespeichert werden.', 12000)
+
+    def open_user_home(self):
+        if self.view_mode != USER:
+            self.set_view_mode(USER)
+        self.workspace_stack.setCurrentWidget(self.user_home)
         self.workspace_changed(self.workspaces.currentIndex())
+        self.user_home.addons_button.setFocus()
 
     def open_personal_texts(self):
-        self.workspaces.setCurrentWidget(self.personal_workspace)
+        self.workspace_stack.setCurrentWidget(self.workspaces)
+        if self.workspaces.currentWidget() is not self.personal_workspace:
+            self.workspaces.setCurrentWidget(self.personal_workspace)
+        else:
+            self.workspace_changed(self.workspaces.currentIndex())
+
+    def choose_user_installation(self):
+        self.open_personal_texts()
+        self.personal_workspace.choose_installation()
 
     def workspace_changed(self, _index):
+        if self._switching_mode:
+            return
+        user = self.view_mode == USER
+        home = self.workspace_stack.currentWidget() is self.user_home
         personal = self.workspaces.currentWidget() is self.personal_workspace
+        if user and not personal:
+            self.workspaces.setCurrentWidget(self.personal_workspace)
+            return
         for action in self.source_actions:
-            action.setEnabled(not personal)
-        if personal:
+            action.setEnabled(not user and not personal and not home)
+        self.user_navigation.set_active(home)
+        if personal and not home:
             self.personal_workspace.refresh()
         self.update_status()
 
@@ -239,6 +324,17 @@ class Studio(QMainWindow):
         add(translations,'KI-Einstellungen…',self.open_ai_settings)
 
         view=self.menuBar().addMenu('Ansicht')
+        self.mode_actions = {}
+        self.mode_group = QActionGroup(self)
+        self.mode_group.setExclusive(True)
+        for mode, label in MODES:
+            action = QAction(label, self)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _checked=False, mode=mode: self.set_view_mode(mode))
+            self.mode_group.addAction(action)
+            view.addAction(action)
+            self.mode_actions[mode] = action
+        view.addSeparator()
         add(view,'Suche fokussieren',self.search.setFocus)
         add(view,'Statusleiste ein-/ausblenden',lambda:self.statusBar().setVisible(not self.statusBar().isVisible()))
 
@@ -256,6 +352,15 @@ class Studio(QMainWindow):
         toolbar.setObjectName('standardToolbar')
         toolbar.setMovable(False)
         self.addToolBar(toolbar)
+        self.mode_combo = QComboBox(toolbar)
+        self.mode_combo.setAccessibleName('Ansicht wechseln')
+        self.mode_combo.setToolTip('Zwischen Anwender- und Expertenansicht wechseln; Entwürfe bleiben erhalten.')
+        for mode, label in MODES:
+            self.mode_combo.addItem(label, mode)
+        self.mode_combo.currentIndexChanged.connect(lambda _index: self.set_view_mode(self.mode_combo.currentData()))
+        toolbar.addWidget(self.mode_combo)
+        toolbar.addSeparator()
+        self.expert_only_menus = (edit_menu, project_menu, translations)
         for label in ('Projekt öffnen…','Änderungen speichern','Text hinzufügen','Projekt prüfen','Mit OpenAI übersetzen…','Persönliche RP-Texte'):
             toolbar.addAction(actions[label])
         # Prevent source-editor shortcuts/actions from operating on the hidden
@@ -333,11 +438,14 @@ class Studio(QMainWindow):
         """Persistent state indicators, independent of transient status messages."""
         if not hasattr(self,'project_status'):
             return
+        home = self.workspace_stack.currentWidget() is self.user_home
         personal = self.workspaces.currentWidget() is self.personal_workspace
-        self.project_status.setText('Persönliche RP-Texte' if personal else
+        source_hidden = home or personal or self.view_mode == USER
+        self.project_status.setText('Anwender-Startseite' if home else
+                                    'Persönliche RP-Texte' if personal else
                                     (self.root.name if self.root else 'Kein Projekt'))
-        self.language_status.setVisible(not personal)
-        self.selection_status.setVisible(not personal)
+        self.language_status.setVisible(not source_hidden)
+        self.selection_status.setVisible(not source_hidden)
         self.language_status.setText(self.language.currentText())
         self.selection_status.setText(
             f'{len(self.active_entries)} Texte · {self.current_row+1 if self.current_row>=0 else 0} gewählt'
@@ -346,8 +454,11 @@ class Studio(QMainWindow):
         self.dirty_status.setText(
             f'{pending} Pool(s) geändert' + (' · Links' if self.links_dirty else '')
             if pending or self.links_dirty else 'Gespeichert')
-        if personal:
+        if source_hidden:
             self.dirty_status.setText('Quelltexte: ' + self.dirty_status.text())
+        self.dirty_status.setVisible(self.view_mode != USER or bool(pending or self.links_dirty))
+        if home:
+            self.user_home.refresh_context(self.personal_workspace.panel, bool(pending or self.links_dirty))
         self.setWindowModified(bool(pending or self.links_dirty))
         self.setWindowTitle(window_title() + (' *' if pending or self.links_dirty else ''))
 
@@ -1356,6 +1467,8 @@ def run_studio(app, argv):
                     win = Studio()
                     win.show()
                     if len(argv) > 1 and Path(argv[1]).is_dir():
+                        # Explicit project launch takes precedence this session only.
+                        win.set_view_mode(EXPERT, persist=False)
                         win.load(Path(argv[1]))
                 else:
                     # Launch failed: return to the same saved editor state.

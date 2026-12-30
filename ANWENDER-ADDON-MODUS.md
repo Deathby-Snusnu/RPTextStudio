@@ -1,5 +1,10 @@
 # Anwender-Modus für RP-AddOns
 
+**UX-Grundlage (unveröffentlicht):** Der Menüweg bleibt erhalten. In der neuen
+Anwenderansicht ist diese Verwaltung zusätzlich direkt über die Startseite
+unter **Meine AddOns** erreichbar. Die Schutz- und Installationsabläufe bleiben
+unverändert.
+
 Unter **AddOns → Anwender: Installierte AddOns prüfen…** kann RPTextStudio die installierten RP-AddOns ohne ein geöffnetes Entwicklungsprojekt anzeigen.
 
 ## Funktionen

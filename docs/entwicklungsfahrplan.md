@@ -160,7 +160,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 | C04 | Wiederverwendbare Stilvorlagen und Profilbibliothek | Mittel – gemergt (PR #100), CI erfolgreich, Praxisabnahme offen |
 | C05 | Vollständige Charakterpakete | Mittel – gemergt (PR #101), CI erfolgreich, Praxisabnahme offen |
 | C06 | Token- und KI-Kostenübersicht | Mittel – gemergt (PR #102), CI erfolgreich, Praxisabnahme offen |
-| C07 | Technische und KI-gestützte Textqualitätsprüfung | Mittel – implementiert, CI/Praxisabnahme offen |
+| C07 | Technische und KI-gestützte Textqualitätsprüfung | Mittel – gemergt (PR #103), CI erfolgreich, Praxisabnahme offen |
 
 - [x] C01a (unveröffentlicht): eigener Reiter „Persönliche RP-Texte“ mit ausdrücklich gewählter WoW-Installation, Account/Realm/Charakter, AddOn, Sprach-/Bereichsfilter, Pool, Kontext und persönlicher Priorität. Gemeinsame Oberfläche mit bisherigem Dialog; vereinfachte Vorschau der ersten Variante mit tatsächlichem Charakternamen. Keine Änderungen ohne den bestehenden Prüf-/Sicherungsweg. Quelltext-Aktionen im Reiter gesperrt; Quelltext-Entwürfe bleiben erhalten. CI erfolgreich (PR #97), Praxisabnahme offen.
 - [x] C02 (unveröffentlicht): Vergleichsfenster direkt aus dem Charakter-Arbeitsbereich und bisherigen Dialog. Sprache, Bereich, Schlüssel und Kontext; installierte literale Standardvarianten neben den gespeicherten lokalisierten persönlichen Varianten, auch ohne eigenen Pool. Gezielte Auswahl einzelner Standardzeilen zum Ergänzen (exakte Duplikate übersprungen; bestehende Zeilen nie ersetzt). Vorher-/Nachher-Prüfung, WoW-Prozessprüfung, Sicherung und atomare Einzeldateiänderung; Quell- und Ziel-Snapshot erneut prüfen. Keine KI-Anfrage. Nur bestehende, eindeutig erkannte Standardquellen nach dem konservativen Generierungskatalog; AMBIENT_DEFAULT ist eine gekennzeichnete Zusammenfassung. Rassen-/Erweiterungsquellen, dynamische Aliasse und sprachunabhängiger Altbestand nicht als Laufzeit-Fallback auflösen. Ohne SavedVariables-Datei nur lesen. CI erfolgreich (PR #98), Praxisabnahme offen.
@@ -176,7 +176,7 @@ Die Versionsnummern sind vorläufig. Wenn insbesondere 2.6.2 zu umfangreich wird
 - [x] C06 (unveröffentlicht): Vor KI-Freigabe Anzahl Anfragen, grobe Eingabetokenschätzung aus der tatsächlichen Nutzlast, Summe der Ausgabelimits und modellbezogene USD-Schätzung bei hinterlegten Preisen zeigen. Lokale Preisliste je exakter OpenAI-Modellkennung, optional bestätigter Cache-Preis, einstellbare Warnschwellen für Tokens, Anfragen und USD. Mehrere Cloud-Anfragen ohne Preisangaben warnen; Warnung bei Sammlung/Übersetzung ausdrücklich bestätigen. Keine Preis- oder Kontostandsabfrage, kein verlässliches Kostenlimit.
 - [x] C06: Nach dem Lauf tatsächlich gemeldete Ein-/Ausgabetokens, bekannte Cache-Eingabetokens und aus den hinterlegten Preisen errechneten Betrag zeigen; bei fehlender Nutzung keine Kostenfreiheit behaupten. Auch unvollständige/ungültige Antworten zählen, sofern Nutzungsdaten vorliegen. Gilt für Charakterwerkstatt (einschließlich Sammlungen/Übersetzung/Fortsetzung), Sprachvergleich, Arbeitsassistent und Generierungstest; Ollama lokal ohne direkte OpenAI-Gebühr, keine lokalen Strom-/Hardwarekosten. Nur aktueller Lauf, keine historische Rechnung, keine versteckten Wiederholungen. CI erfolgreich (PR #102), Praxisabnahme offen.
 - [x] C07 (unveröffentlicht): „Textqualität…“ für den gewählten Charakter und das gewählte AddOn, alle drei lokalisierten persönlichen Sprachbestände. Technische Vertragsprüfung, genaue Dubletten und Wiederverwendung (NFC/Leerraum), fehlende persönliche Sprachvarianten derselben Schlüssel/Kontext-Identität nur bei vollständig lesbarer Datei; keine Aussage über Standardübersetzungen oder Laufzeit. Altbestand und unklare Daten kennzeichnen. Originale bleiben unverändert.
-- [x] C07: optionale KI-Stichprobe von 1–8 ausdrücklich markierten Zeilen eines vollständig lesbaren Pools, mit optional freigegebenen Profilfeldern/Stilreglern und bis zu vier gespeicherten Kontaktbeziehungen (nur Namen/Beschreibungen). Wiederholungen, Lore, Stil und Kontakteinbindung als unverbindliche, validierte Hinweise mit konkreten Originalzeilennummern. Vorschau, Kostenfreigabe, Nutzungsanzeige, Abbruch, keine Wiederholung oder Speicherung. Keine automatische Überarbeitung; bestehende Editierwege bleiben getrennt. CI/Praxisabnahme offen.
+- [x] C07: optionale KI-Stichprobe von 1–8 ausdrücklich markierten Zeilen eines vollständig lesbaren Pools, mit optional freigegebenen Profilfeldern/Stilreglern und bis zu vier gespeicherten Kontaktbeziehungen (nur Namen/Beschreibungen). Wiederholungen, Lore, Stil und Kontakteinbindung als unverbindliche, validierte Hinweise mit konkreten Originalzeilennummern. Vorschau, Kostenfreigabe, Nutzungsanzeige, Abbruch, keine Wiederholung oder Speicherung. Keine automatische Überarbeitung; bestehende Editierwege bleiben getrennt. CI erfolgreich (PR #103), Praxisabnahme offen.
 
 Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben technisch getrennt. Bestehende Editor-, Import-, Export- und Backup-Funktionen dienen als Grundlage.
 
@@ -192,8 +192,8 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 | KI-Texte erstellen, verbessern und übersetzen | Detaillierte Konfiguration und Entwicklung |
 | Geführte Schritte und kontextbezogene Hilfe | Direkter Zugriff ohne erzwungene Assistenten |
 
-- [ ] Jederzeit zwischen Anwender- und Expertenoberfläche wechseln; bevorzugte Ansicht lokal speichern.
-- [ ] Bestehenden Editor nicht ersetzen oder einschränken.
+- [x] UX-Grundlage (unveröffentlicht): jederzeit zwischen Anwender- und Expertenansicht per Werkzeugleiste oder Menü „Ansicht“ wechseln; ausdrücklich gewählte Ansicht in lokalen Qt-Benutzereinstellungen merken. Ohne bekannte Vorgabe bestehende Expertenansicht öffnen; expliziter Projektstart per Kommandozeile nutzt den Expertenmodus nur für die Sitzung.
+- [x] Gemeinsame Hauptfenster-Navigation: aufgabenorientierte Startseite, seitliche Anwendernavigation und dieselben bestehenden Charakter-/AddOn-/KI-Workflows. Experteneditor bleibt dieselbe Instanz, inklusive ungespeicherter Pooländerungen und Übersetzungszuordnungen; Quelltextaktionen und Shortcuts in der Anwenderansicht gesperrt. Kein automatischer Projekt-/WoW-/KI-Schreibzugriff durch Ansichtswechsel. CI/Praxisabnahme offen.
 - [ ] Für Einsteiger möglichst keine Lua-Dateinamen, internen Schlüssel oder SavedVariables-Begriffe voraussetzen.
 - [ ] Optionaler geführter Einstieg: WoW-Installation erkennen, Charaktere ermitteln, geeignete AddOns auswählen und bei Bedarf KI-Anbieter einrichten.
 
@@ -210,7 +210,8 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 | U07 | Sichern und übertragen – Paketexport, Wiederherstellung |
 | U08 | Einstellungen, Hilfe, Feedback und Unterstützung |
 
-- [ ] Seitliche Hauptnavigation und zentrale Aktionssuche (z. B. Strg+K). Suche nach lesbaren Fähigkeitsnamen und technischen Schlüsseln.
+- [x] Erste seitliche Anwendernavigation und Startseite: Meine AddOns, Charaktere & RP-Texte, WoW-Installation, KI-Einstellungen und Hilfe. U01–U08 werden schrittweise vertieft, keine doppelten Editoren.
+- [ ] Zentrale Aktionssuche (z. B. Strg+K); Suche nach lesbaren Fähigkeitsnamen und technischen Schlüsseln.
 - [ ] Charakterzentrierte Navigation: nach Auswahl sämtliche tatsächlich relevanten AddOns und Textarten anzeigen, ohne technische Kenntnisse vorauszusetzen.
 - [ ] Aufgabenbezogene KI-Presets: fehlende Texte ergänzen, Varianten erzeugen, persönlicher/kürzer/abwechslungsreicher formulieren, Stil vereinheitlichen oder übersetzen.
 - [ ] Kontextbezogene Hilfestellung, geführte Arbeitsabläufe, konsistente Begriffe und Buttons; möglichst wenige Dialogverschachtelungen.
@@ -223,7 +224,7 @@ Allgemeine AddOn-Quelldateien und charaktergebundene SavedVariables bleiben tech
 - [ ] Qt Quick/QML nur bei nachweislichem Nutzen anhand eines kleinen Prototyps evaluieren; kein weiterer GUI-Stack als Selbstzweck.
 - [ ] Gemeinsame Programmlogik/Domänen- und Serviceschicht für beide Ansichten; UI-Zustände sauber von Daten und Schreiboperationen trennen.
 - [ ] Einheitliche Typografie, Farben, Icons, Abstände, Dialoge, Benachrichtigungen, Karten, Status- und Fortschrittsanzeigen.
-- [ ] Gemeinsame Hauptfenster-Navigation (z. B. QStackedWidget), angepasst an bestehende Architektur.
+- [x] Gemeinsame Hauptfenster-Navigation über QStackedWidget und vorhandene Editor-/Charakterreiter; kein GUI-Stack-Wechsel.
 - [ ] Hell-/Dunkelmodus, skalierbare Schrift, ausreichend kontrastreiche Zustände, verständliche Tooltips, Tastaturbedienung, Screenreader-taugliche Beschriftungen; Fenstergrößen und Ansichten merken.
 - [ ] Benutzeraufgaben mit wenigen Schritten erledigen, ohne die sicherheitsrelevanten Prüfungen wegzulassen.
 
@@ -278,4 +279,4 @@ Jedes Arbeitspaket erhält klare Akzeptanzkriterien, Tests, Dokumentation und ei
 
 **S01:** PR #82 gemergt, CI bestanden. **S02a:** PR #83 gemergt. **S02b:** PR #84 gemergt; signierter Download und kontrollierter Installer-Start seit v2.6.2 veröffentlicht. Der öffentliche Produktions-Prüfschlüssel ist hinterlegt. PR #85 gemergt; alle sechs PR-Prüfungen inklusive Windows-CI bestanden. Erster signierter Release v2.6.2 veröffentlicht; praktische Upgrade-Abnahme bleibt offen. Dieser Fahrplan bleibt eine fortlaufende Planungsgrundlage.
 
-**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und archivierte Abnahmecheckliste für 2.6.2 liegen vor. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil des veröffentlichten Releases. C01a–C06 sind gemergt (PR #97/#98/#99/#100/#101/#102, CI erfolgreich); C07 folgt im nachfolgenden Entwicklungsstand.
+**S03–S13:** Implementierungen gemergt; PR #95 schließt die S-Ausbaustufe ab (alle sechs PR-CI-Prüfungen erfolgreich). S03a bietet die Modellliste und explizite Wahl; die Entscheidung über einen neuen Standard bleibt offen. Release-Notizen und archivierte Abnahmecheckliste für 2.6.2 liegen vor. Die späteren Phasen C01–C07 und UX/UI 3.0 sind nicht Teil des veröffentlichten Releases. C01a–C07 sind gemergt (PR #97/#98/#99/#100/#101/#102/#103, CI erfolgreich), praktische Abnahme/Release offen. UX/UI-Grundlage folgt im nachfolgenden Entwicklungsstand.

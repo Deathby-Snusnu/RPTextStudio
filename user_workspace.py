@@ -1,0 +1,104 @@
+"""Task-oriented entry point. All buttons use existing authoritative workflows."""
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFrame, QGridLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+)
+
+
+def label(text, *, heading=False):
+    item = QLabel(text)
+    item.setTextFormat(Qt.PlainText)
+    item.setWordWrap(True)
+    if heading:
+        font = item.font()
+        font.setBold(True)
+        font.setPointSizeF(max(13, font.pointSizeF() * 1.35))
+        item.setFont(font)
+    return item
+
+
+def button(text, callback, *, checkable=False):
+    item = QPushButton(text)
+    item.setAccessibleName(text)
+    item.setCheckable(checkable)
+    item.clicked.connect(lambda _checked=False: callback())
+    return item
+
+
+class UserNavigation(QFrame):
+    """Only navigation changes page; modal actions reuse existing dialogs."""
+    def __init__(self, studio):
+        super().__init__(studio)
+        self.setFrameShape(QFrame.StyledPanel)
+        self.setAccessibleName("Anwender-Navigation")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 16, 12, 12)
+        layout.setSpacing(8)
+        layout.addWidget(label("RPTextStudio", heading=True))
+        self.home = button("Startseite", studio.open_user_home, checkable=True)
+        self.personal = button("Charaktere & RP-Texte", studio.open_personal_texts, checkable=True)
+        layout.addWidget(self.home)
+        layout.addWidget(self.personal)
+        layout.addWidget(button("Meine AddOns…", lambda: studio.open_user_addon_manager()))
+        layout.addStretch(1)
+        layout.addWidget(button("KI-Einstellungen…", lambda: studio.open_ai_settings()))
+        layout.addWidget(button("Hilfe", lambda: studio.show_help()))
+        self.set_active(True)
+
+    def set_active(self, home):
+        self.home.setChecked(bool(home))
+        self.personal.setChecked(not home)
+
+
+class UserHomePage(QScrollArea):
+    def __init__(self, studio):
+        super().__init__(studio)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setAccessibleName("Anwender-Startseite")
+        body = QWidget()
+        self.setWidget(body)
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
+        layout.addWidget(label("Was möchtest du tun?", heading=True))
+        self.context = label("Noch keine WoW-Installation für persönliche Texte ausgewählt.")
+        layout.addWidget(self.context)
+        self.drafts = label("")
+        self.drafts.hide()
+        layout.addWidget(self.drafts)
+        self.addons_button = self.task(layout, "Meine AddOns", "Installierte RP-AddOns prüfen, fehlende installieren und Updates vorbereiten.",
+                                      "AddOns verwalten…", lambda: studio.open_user_addon_manager())
+        self.character_button = self.task(layout, "Meine Charaktere & RP-Texte", "Charakterprofil und Bezugspersonen pflegen, persönliche Texte bearbeiten, mit KI erstellen, prüfen und als Paket sichern.",
+                                         "Charakter-Arbeitsbereich öffnen", studio.open_personal_texts)
+        self.installation_button = self.task(layout, "WoW-Installation", "Wähle die Installation, in der du deine Charaktere verwaltest.",
+                                             "Installation auswählen…", studio.choose_user_installation)
+        self.ai_button = self.task(layout, "KI-Einstellungen", "OpenAI oder lokales Ollama konfigurieren und Kostenwarnungen festlegen. Keine KI-Anfrage beim bloßen Öffnen.",
+                                   "KI-Einstellungen öffnen…", lambda: studio.open_ai_settings())
+        layout.addStretch(1)
+
+    @staticmethod
+    def task(layout, title, description, action_text, callback):
+        frame = QFrame()
+        frame.setFrameShape(QFrame.StyledPanel)
+        grid = QGridLayout(frame)
+        grid.setContentsMargins(16, 12, 16, 12)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(4)
+        grid.addWidget(label(title, heading=True), 0, 0)
+        grid.addWidget(label(description), 1, 0)
+        action = button(action_text, callback)
+        grid.addWidget(action, 0, 1, 2, 1, Qt.AlignVCenter)
+        grid.setColumnStretch(0, 1)
+        layout.addWidget(frame)
+        return action
+
+    def refresh_context(self, panel, dirty):
+        if panel is None:
+            self.context.setText("Noch keine WoW-Installation für persönliche Texte ausgewählt.")
+        else:
+            count = len(panel.characters)
+            selection = panel.character.currentText() if count else "Kein Charakter ausgewählt"
+            self.context.setText(f"WoW-Installation: {panel.client_root} · {count} Charakter(e) · {selection}")
+        self.drafts.setText("Ungespeicherte Änderungen im Experteneditor vorhanden. Beim Ansichtswechsel bleiben sie erhalten.")
+        self.drafts.setVisible(bool(dirty))
