@@ -39,6 +39,7 @@ class UserNavigation(QFrame):
         self.personal = button("Charaktere & RP-Texte", studio.open_personal_texts, checkable=True)
         layout.addWidget(self.home)
         layout.addWidget(self.personal)
+        layout.addWidget(button("WoW-Installation…", studio.choose_user_installation))
         layout.addWidget(button("Meine AddOns…", lambda: studio.open_user_addon_manager()))
         layout.addStretch(1)
         layout.addWidget(button("KI-Einstellungen…", lambda: studio.open_ai_settings()))
