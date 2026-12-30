@@ -20,6 +20,7 @@ from character_profiles_dialog import CharacterProfileDialog
 from character_generation import GenerationError
 from character_comparison_dialog import ComparisonDialog
 from character_inventory_dialog import CharacterInventoryDialog
+from character_package_dialog import CharacterPackageDialog
 from character_generation_dialog import GenerationDialog
 from character_revision_dialog import RevisionDialog
 from character_collection_dialog import CollectionDialog
@@ -149,6 +150,11 @@ class _CharacterTexts:
         for button in (self.export_button, self.import_button, self.restore_button):
             button.setEnabled(False)
             transfer.addWidget(button)
+        self.package_button = QPushButton("Charakterpaket…")
+        self.package_button.setEnabled(False)
+        self.package_button.setToolTip("Profil, Bezugspersonen und persönliche Texte aller unterstützten AddOns als Paket.")
+        self.package_button.clicked.connect(self.open_package)
+        transfer.addWidget(self.package_button)
         transfer.addStretch(1)
         self.export_button.clicked.connect(self.export_collection)
         self.import_button.clicked.connect(self.import_collection)
@@ -182,6 +188,7 @@ class _CharacterTexts:
             self.characters = ()
             self.lore_profile_button.setEnabled(False)
             self.character_inventory_button.setEnabled(False)
+            self.package_button.setEnabled(False)
             self.generate_button.setEnabled(False)
             self.collection_button.setEnabled(False)
             self.inventory = None
@@ -211,6 +218,7 @@ class _CharacterTexts:
         index = self.character.currentIndex()
         self.lore_profile_button.setEnabled(0 <= index < len(self.characters))
         self.character_inventory_button.setEnabled(0 <= index < len(self.characters))
+        self.package_button.setEnabled(0 <= index < len(self.characters))
         self.generate_button.setEnabled(0 <= index < len(self.characters))
         self.collection_button.setEnabled(False)
         if not 0 <= index < len(self.characters):
@@ -350,6 +358,17 @@ class _CharacterTexts:
         pool = self.selected_pool()
         if pool is not None and pool.locale in LOCALES:
             self.open_editor(pool)
+
+    def open_package(self):
+        index = self.character.currentIndex()
+        if not 0 <= index < len(self.characters):
+            return
+        dialog = CharacterPackageDialog(self.characters[index], self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+            self.load_inventory()
 
     def open_character_inventory(self):
         index = self.character.currentIndex()
