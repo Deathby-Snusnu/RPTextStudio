@@ -63,11 +63,15 @@ def _entry_state(path, *, directory):
 def discover_addon_scope(character: Character) -> AddonScope:
     """Probe only bounded, known entries beneath a validated character/client."""
     personal_file(character, ADDONS[0])  # validates the exact selected scope
-    root = character.client_root / "Interface" / "AddOns"
-    local_root = _safe_path(root, directory=True)
+    interface = character.client_root / "Interface"
+    root = interface / "AddOns"
+    root_state = _entry_state(interface, directory=True)
+    if root_state == LOCAL:
+        root_state = _entry_state(root, directory=True)
+    local_root = root_state == LOCAL
     entries = []
     for addon in ADDONS:
-        folder = _entry_state(root / addon, directory=True) if local_root else MISSING
+        folder = _entry_state(root / addon, directory=True) if local_root else root_state
         saved = _entry_state(personal_file(character, addon), directory=False)
         entries.append(AddonEvidence(addon, folder, saved))
     return AddonScope(tuple(entries), local_root)

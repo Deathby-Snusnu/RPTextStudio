@@ -55,6 +55,54 @@ class CharacterAddonScopeTests(unittest.TestCase):
         scope = discover_addon_scope(self.one)
         self.assertFalse(scope.folder_checked)
         self.assertEqual(scope.choices(), ("PriesterRP",))
+        self.assertTrue(all(entry.folder == MISSING for entry in scope.entries))
+
+    def test_missing_interface_is_missing(self):
+        self.addons.rmdir()
+        self.addons.parent.rmdir()
+        scope = discover_addon_scope(self.one)
+        self.assertFalse(scope.folder_checked)
+        self.assertTrue(all(entry.folder == MISSING for entry in scope.entries))
+
+    def test_unsafe_addon_root_is_unclear(self):
+        self.addons.rmdir()
+        self.addons.write_text("not a directory")
+        scope = discover_addon_scope(self.one)
+        self.assertFalse(scope.folder_checked)
+        self.assertEqual(scope.choices(), ADDONS)
+        self.assertTrue(all(entry.folder == UNCLEAR for entry in scope.entries))
+        self.assertTrue(all("AddOn-Ordner nicht sicher prüfbar" in entry.description
+                            for entry in scope.entries))
+
+    def test_inaccessible_addon_root_is_unclear(self):
+        original_lstat = Path.lstat
+
+        def lstat(path, *args, **kwargs):
+            if path == self.addons:
+                raise PermissionError("inaccessible")
+            return original_lstat(path, *args, **kwargs)
+
+        with patch.object(Path, "lstat", lstat):
+            scope = discover_addon_scope(self.one)
+        self.assertFalse(scope.folder_checked)
+        self.assertTrue(all(entry.folder == UNCLEAR for entry in scope.entries))
+
+    def test_linked_addon_root_or_interface_is_unclear(self):
+        self.addons.rmdir()
+        for link in (self.addons, self.addons.parent):
+            with self.subTest(link=link):
+                if link == self.addons.parent:
+                    link.rmdir()
+                try:
+                    link.symlink_to(self.root / "missing", target_is_directory=True)
+                except (OSError, NotImplementedError):
+                    self.skipTest("directory symlinks unavailable")
+                try:
+                    scope = discover_addon_scope(self.one)
+                    self.assertFalse(scope.folder_checked)
+                    self.assertTrue(all(entry.folder == UNCLEAR for entry in scope.entries))
+                finally:
+                    link.unlink()
 
     def test_invalid_character_scope_rejected(self):
         with self.assertRaises(CharacterDataError):
