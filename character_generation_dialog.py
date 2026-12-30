@@ -93,9 +93,13 @@ def preview_request(parent, request, provider):
 class GenerationDialog(QDialog):
     """No mutation of a character profile or SavedVariables; export only."""
 
-    def __init__(self, character, addon, parent=None, *, profile_directory=None, selected_pool=None):
+    def __init__(self, character, addon, parent=None, *, profile_directory=None, selected_pool=None,
+                 initial_locale=None):
         super().__init__(parent)
         self.character, self.addon = character, addon
+        if initial_locale is not None and initial_locale not in LOCALES:
+            raise GenerationError("Keine unterstützte Sprache für diesen Entwurf.")
+        self.explicit_pool = initial_locale is not None and selected_pool is None
         self.profile = load_profile(character, profile_directory).profile
         if self.profile is None:
             raise GenerationError("Zuerst ein Charakterprofil speichern.")
@@ -106,8 +110,10 @@ class GenerationDialog(QDialog):
         self.setWindowTitle("Character Workshop · KI-Textentwurf")
         self.resize(820, 730)
         layout = QVBoxLayout(self)
-        header = QLabel(f"{self.profile.name} · {addon}")
+        header = QLabel(f"{character.name} – {character.realm} ({character.account}) · {addon}\n"
+                        f"RP-Profil: {self.profile.name}")
         header.setTextFormat(Qt.PlainText)
+        header.setWordWrap(True)
         layout.addWidget(header)
         explanation = QLabel("Ein Textpool pro Anfrage. Vorschläge bleiben lokal im Dialog und können als "
                              "separate JSON-Sammlung exportiert werden. Keine automatische Übernahme.")
@@ -118,6 +124,7 @@ class GenerationDialog(QDialog):
         self.locale.addItems(LOCALES)
         self.pool = QComboBox()
         self.pool.setMinimumContentsLength(25)
+        self.pool.setPlaceholderText("Textpool auswählen")
         self.variants = QSpinBox()
         self.variants.setRange(1, MAX_VARIANTS)
         self.variants.setValue(4)
@@ -166,11 +173,14 @@ class GenerationDialog(QDialog):
         for widget in (self.preview_button, self.export_button, self.cancel_button, close):
             controls.addWidget(widget)
         layout.addLayout(controls)
+        if initial_locale is not None:
+            self.locale.setCurrentText(initial_locale)
         if selected_pool is not None:
             if selected_pool.locale not in LOCALES:
                 raise GenerationError("Keine unterstützte Sprache für diesen Textpool.")
             self.locale.setCurrentText(selected_pool.locale)
         self.locale.currentTextChanged.connect(self.reload_catalog)
+        self.pool.currentIndexChanged.connect(self._selection_changed)
         self.reload_catalog()
         if selected_pool is not None:
             identity = (selected_pool.locale, selected_pool.key, selected_pool.context)
@@ -197,7 +207,14 @@ class GenerationDialog(QDialog):
         except (GenerationError, OSError):
             self.status.setText("Keine sicher lesbare lokale Quelle für diese Sprache.")
             self.status.setToolTip("")
-        self.preview_button.setEnabled(self.pool.count() > 0)
+        if self.explicit_pool:
+            self.pool.setCurrentIndex(-1)
+        elif self.pool.count():
+            self.pool.setCurrentIndex(0)
+        self._selection_changed()
+
+    def _selection_changed(self, *_):
+        self.preview_button.setEnabled(self.worker is None and self.pool.currentData() is not None)
 
     def _warn(self, message):
         box = QMessageBox(QMessageBox.Warning, "Character Workshop", message, QMessageBox.Ok, self)
@@ -208,7 +225,7 @@ class GenerationDialog(QDialog):
         return preview_request(self, request, provider)
 
     def preview_and_request(self):
-        if self.worker is not None or not self.catalog:
+        if self.worker is not None or not self.catalog or self.pool.currentData() is None:
             return
         try:
             request = build_request(self.catalog, (self.pool.currentData(),), self.profile,
@@ -238,7 +255,7 @@ class GenerationDialog(QDialog):
     def _busy(self, busy):
         for widget in (self.locale, self.pool, self.variants, self.provider_control, self.fields_box, self.relationships):
             widget.setEnabled(not busy)
-        self.preview_button.setEnabled(not busy and self.pool.count() > 0)
+        self.preview_button.setEnabled(not busy and self.pool.currentData() is not None)
         self.cancel_button.setEnabled(busy)
 
     def _receive(self, drafts):

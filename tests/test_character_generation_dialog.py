@@ -62,6 +62,14 @@ class GenerationDialogTests(unittest.TestCase):
         return json.dumps({"pools": [{"locale": target.locale, "key": target.key,
                                       "context": target.context, "entries": ["Grüß Euch!", "Heil dem Berg!"]}]})
 
+    def test_default_pool_is_selected_after_reload(self):
+        dlg = self.dialog()
+        self.assertEqual(dlg.pool.currentIndex(), 0)
+        self.assertTrue(dlg.preview_button.isEnabled())
+        dlg.reload_catalog()
+        self.assertEqual(dlg.pool.currentIndex(), 0)
+        self.assertTrue(dlg.preview_button.isEnabled())
+
     def test_preview_cancel_no_api_call(self):
         dlg = self.dialog()
         self.assertFalse(dlg.fields["lore"].isChecked())

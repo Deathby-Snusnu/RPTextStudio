@@ -1083,7 +1083,7 @@ Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
-  Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  „KI-Textwerkstatt“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
@@ -1175,6 +1175,50 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
 - In der Expertenansicht bleiben sämtliche unterstützten AddOns, technische
   Bezeichnungen und direkte Schaltflächen zugänglich. Client, Charakter und
   weiterhin gültige Auswahl werden beim Wechsel im gemeinsamen Editor erhalten.
+
+### KI-Textwerkstatt (U04, unveröffentlicht)
+
+- Öffne **KI-Textwerkstatt** in der Anwendernavigation oder über die
+  Startseite. Dieselbe Auswahl von WoW-Installation, Charakter und AddOn
+  gilt wie unter „Meine RP-Texte“. Die Werkstatt liest Profilstatus,
+  auswählbare persönliche Sprachpools und Metadaten des lokalen Arbeitsstands.
+  Es wird dabei keine KI kontaktiert, kein Profil erstellt und kein Entwurf
+  automatisch wiederhergestellt.
+- Die gewünschte Textsprache (deDE, enUS, frFR) wählen und die passende
+  Aufgabe öffnen:
+  - **Einzelnen Entwurf erstellen:** gespeichertes Charakterprofil erforderlich.
+    Einen lokal belegten Pool ausdrücklich wählen (auch nach Sprachwechsel).
+    Vorschläge sind nur als JSON-Sammlung exportierbar.
+  - **Fehlende persönliche Texte ergänzen:** startet den vorhandenen
+    Sammlungsdialog im Modus „Nur fehlende Pools erzeugen“; vorhandene Pools
+    sind ausgeschlossen.
+  - **Neue Varianten hinzufügen:** öffnet den Modus „Neue Varianten ergänzen“,
+    in dem vorhandene Zeilen nicht ersetzt werden.
+  - **Vorhandene Texte überarbeiten:** einen persönlichen Pool der gewünschten
+    Sprache sowie das Ziel „Charakterstimme vertiefen“, „Stil und Ausdruck
+    verbessern“, „Weniger Wiederholungen, mehr Abwechslung“ oder „Kürzer
+    und natürlicher formulieren“ wählen. Vorhandene Texte können auch ohne
+    Profil überarbeitet werden; der Sammlungsdialog zeigt die ausgewählten
+    Pools und erlaubt zusätzliche Wünsche. Nur freigegebene Vorschläge
+    ersetzen Originalzeilen.
+- Die Aufgaben sind Voreinstellungen für bestehende Dialoge, keine eigenen
+  KI-Anfragen. Bei Sammlungen bleiben alle Pools zunächst unmarkiert; die
+  Sprache ist ein Filter, kein dauerhaftes Verbot anderer Sprachen. Die
+  Dialoge prüfen lokale Quellen und vollständigen Bestand erneut. Fehlende
+  Charakterdateien werden nicht angelegt: Entwürfe können exportiert, aber
+  erst nach Anlage der Datei durch WoW überprüft übernommen werden.
+- **KI-Sammlung und lokaler Arbeitsstand** öffnet alle bisherigen
+  Sammlungsmodi einschließlich vorhandener Entwürfe. Liegt ein Arbeitsstand
+  vor oder ist seine Prüfung unklar, sind die neuen Sammlungs-Aufgabenkürzel
+  gesperrt, bis der Zustand im Sammlungsdialog geklärt wurde. Ein einzelner
+  exportierbarer Entwurf bleibt unabhängig davon möglich. Fortsetzen erfordert
+  wie bisher erneute Anzeige und Freigabe der ausstehenden Anfragen.
+- **Charakterprofil bearbeiten…** und **KI-Einstellungen…** öffnen dieselben
+  lokalen Editoren und Anbieter-Einstellungen. OpenAI/Ollama, Profildaten,
+  Bezugspersonen, Kostenhinweise und exakte Nutzdaten vor dem Senden prüfen.
+  Keine automatische Wiederholung oder Übernahme; bei einer Übernahme bleiben
+  Konflikt-, WoW-Prozess- und Sicherungsprüfungen verbindlich. Direkte
+  Expertenfunktionen und die KI-Werkzeuge unter „Meine RP-Texte“ bleiben erhalten.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,

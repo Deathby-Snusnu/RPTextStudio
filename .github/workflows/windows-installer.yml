@@ -120,6 +120,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character addon scope tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_rp_text_workspace.py -v
           if ($LASTEXITCODE -ne 0) { throw "User RP text workspace tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_workshop.py -v
+          if ($LASTEXITCODE -ne 0) { throw "AI workshop readiness tests failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_ai_workshop.py -v
+          if ($LASTEXITCODE -ne 0) { throw "User AI workshop tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_view_mode.py -v
           if ($LASTEXITCODE -ne 0) { throw "User and expert view navigation tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_comparison.py -v

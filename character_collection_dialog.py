@@ -122,8 +122,15 @@ def preview_job(parent, job, provider, *, resumed=False):
 
 
 class CollectionDialog(QDialog):
-    def __init__(self, character, addon, snapshot, parent=None, *, profile_directory=None):
+    def __init__(self, character, addon, snapshot, parent=None, *, profile_directory=None,
+                 initial_mode=None, initial_locale=None, initial_goal=None):
         super().__init__(parent)
+        if initial_mode is not None and initial_mode not in MODES:
+            raise GenerationError("Unbekannte Aufgabe für die KI-Sammlung.")
+        if initial_locale is not None and initial_locale not in LOCALES:
+            raise GenerationError("Nicht unterstützte Sprache für die KI-Sammlung.")
+        if initial_goal is not None and (initial_mode != "revise" or initial_goal not in GOALS):
+            raise GenerationError("Ungültiges Überarbeitungsziel.")
         self.collection = read_collection(character, addon, snapshot)
         self.profile = load_profile(character, profile_directory).profile
         self.catalog = discover_collection_catalog(character.client_root, addon)
@@ -361,6 +368,14 @@ class CollectionDialog(QDialog):
         row.addWidget(self.close_button)
         layout.addLayout(row)
 
+        # Task shortcuts only prefill controls. No pool is selected and no
+        # request or checkpoint restoration is started by opening the dialog.
+        if initial_mode is not None:
+            self.mode.setCurrentIndex(self.mode.findData(initial_mode))
+        if initial_locale is not None:
+            self.language.setCurrentIndex(self.language.findData(initial_locale))
+        if initial_goal is not None:
+            self.goal.setCurrentIndex(self.goal.findData(initial_goal))
         self.mode.currentIndexChanged.connect(self.rebuild_choices)
         self.source_language.currentIndexChanged.connect(self.rebuild_choices)
         self.variants.valueChanged.connect(self.refresh_selection)
