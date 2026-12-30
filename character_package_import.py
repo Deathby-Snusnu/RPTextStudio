@@ -78,7 +78,7 @@ def apply_language(plan, *, confirmed_closed):
     if _language_plan(plan.character, plan.addon, plan.original, plan.after) != plan:
         raise CharacterDataError("Änderungsvorschau ist nicht mehr konsistent.")
     return _save_verified_bytes(plan.character, plan.addon, plan.original, plan.updated,
-                                confirmed_closed=confirmed_closed)
+                                confirmed_closed=confirmed_closed, read_snapshot=read_package_personal_bytes)
 
 
 @dataclass(frozen=True)

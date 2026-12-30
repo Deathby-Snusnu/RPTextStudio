@@ -365,16 +365,17 @@ def apply_edit(plan: EditPlan, *, confirmed_closed: bool) -> Path | None:
                                 confirmed_closed=confirmed_closed)
 
 
-def _save_verified_bytes(character, addon, original, updated, *, confirmed_closed):
+def _save_verified_bytes(character, addon, original, updated, *, confirmed_closed, read_snapshot=None):
     """Common single-file transaction; callers must first verify their patch."""
     if not confirmed_closed:
         raise CharacterDataError("Bitte bestätigen, dass alle WoW-Clients geschlossen sind.")
     if original == updated:
         return None
+    read_snapshot = read_snapshot or read_personal_bytes
     path = personal_file(character, addon)
     assert_wow_closed()
     with _edit_lock(path):
-        if read_personal_bytes(character, addon) != original:
+        if read_snapshot(character, addon) != original:
             raise CharacterDataError("Datei wurde seit der Vorschau geändert. Bitte neu einlesen.")
         backup = _write_temp(path, original, ".bak")
         output = None
@@ -382,10 +383,10 @@ def _save_verified_bytes(character, addon, original, updated, *, confirmed_close
             output = _write_temp(path, updated, ".tmp")
             shutil.copymode(path, output)
             assert_wow_closed()
-            if read_personal_bytes(character, addon) != original:
+            if read_snapshot(character, addon) != original:
                 raise CharacterDataError("Datei wurde während des Speicherns geändert. Bitte neu einlesen.")
             os.replace(output, path)
-            if read_personal_bytes(character, addon) != updated:
+            if read_snapshot(character, addon) != updated:
                 raise CharacterDataError("Datei nach dem Austausch erneut verändert. Sicherung prüfen.")
         except (OSError, CharacterDataError) as exc:
             raise CharacterDataError(f"Speichern nicht abgeschlossen: {exc}\nSicherung: {backup}") from exc

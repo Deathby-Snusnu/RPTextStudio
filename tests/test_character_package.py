@@ -3,13 +3,14 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import os
 import unittest
 from unittest.mock import patch
 
 from character_contacts import ContactBook, load_book, new_contact, save_book
 from character_package import (
     AddonPackage, CharacterPackage, MAX_PACKAGE_BYTES, components, decode_package,
-    encode_package, read_package, scan_character, subset_package, write_package,
+    encode_package, read_package, read_package_personal_bytes, scan_character, subset_package, write_package,
 )
 from character_package_import import (
     apply_contacts, apply_language, apply_profile, prepare_contacts, prepare_language, prepare_profile,
@@ -252,7 +253,6 @@ class PackageTests(Fixture, unittest.TestCase):
             apply_contacts(contacts, confirmed=True, directory=other)
 
     def test_linked_character_file_omitted_and_language_edit_refused(self):
-        import os
         self.dest.unlink()
         try:
             os.link(self.source, self.dest)
@@ -264,8 +264,61 @@ class PackageTests(Fixture, unittest.TestCase):
             prepare_language(self.target, CHAT, SOURCE_SAVED, "frFR")
         self.assertEqual(self.source.read_bytes(), SOURCE_SAVED)
 
+    def test_package_pool_and_priority_planning_reject_hardlinked_target(self):
+        pools = next(a.pools for a in self.scan().addons if a.addon == CHAT)
+        link = self.root / "linked.lua"
+        try:
+            os.link(self.dest, link)
+        except OSError:
+            self.skipTest("Hardlinks not available")
+        for kind in ("pools", "priority"):
+            with self.subTest(kind=kind), self.assertRaises(CharacterDataError):
+                if kind == "pools":
+                    prepare_import(self.target, CHAT, TARGET_SAVED, Bundle(CHAT, pools),
+                                   read_snapshot=read_package_personal_bytes)
+                else:
+                    prepare_priority(self.target, CHAT, TARGET_SAVED, 40,
+                                     read_snapshot=read_package_personal_bytes)
+        self.assertEqual(self.dest.read_bytes(), TARGET_SAVED)
+        self.assertEqual(link.read_bytes(), TARGET_SAVED)
+
+    def test_package_import_rejects_hardlink_created_during_save(self):
+        pools = next(a.pools for a in self.scan().addons if a.addon == CHAT)
+        plans = (
+            (prepare_import(self.target, CHAT, TARGET_SAVED, Bundle(CHAT, pools),
+                            read_snapshot=read_package_personal_bytes), apply_transfer),
+            (prepare_priority(self.target, CHAT, TARGET_SAVED, 40,
+                              read_snapshot=read_package_personal_bytes), apply_priority),
+            (prepare_language(self.target, CHAT, TARGET_SAVED, "frFR"), apply_language),
+        )
+        link = self.root / "linked.lua"
+        try:
+            os.link(self.dest, link)
+            link.unlink()
+        except OSError:
+            self.skipTest("Hardlinks not available")
+        for plan, apply in plans:
+            with self.subTest(apply=apply.__name__):
+                calls = 0
+
+                def check_closed():
+                    nonlocal calls
+                    calls += 1
+                    if calls == 2:
+                        os.link(self.dest, link)
+
+                kwargs = {"confirmed_closed": True}
+                if apply is not apply_language:
+                    kwargs["read_snapshot"] = read_package_personal_bytes
+                with patch("character_text_edit.assert_wow_closed", side_effect=check_closed):
+                    with self.assertRaises(CharacterDataError):
+                        apply(plan, **kwargs)
+                self.assertEqual(calls, 2)
+                self.assertEqual(self.dest.read_bytes(), TARGET_SAVED)
+                self.assertEqual(link.read_bytes(), TARGET_SAVED)
+                link.unlink()
+
     def test_no_linked_package_reads(self):
-        import os
         path = self.root / "package.json"
         link = self.root / "linked.json"
         write_package(path, self.scan())
@@ -339,6 +392,19 @@ class PackageDialogTests(Fixture, unittest.TestCase):
             self.assertEqual({p.locale for p in plan.bundle.pools}, {"frFR"})
             apply.assert_not_called()
         self.assertEqual(self.dest.read_bytes(), TARGET_SAVED)
+
+    def test_pool_and_priority_apply_use_package_reader(self):
+        dlg = self.dialog()
+        for kind, name in (("pools", "apply_transfer"), ("priority", "apply_priority")):
+            with self.subTest(kind=kind):
+                self.select(dlg, (kind, CHAT))
+                with patch("character_package_dialog.PoolReviewDialog") as review, \
+                        patch("character_package_dialog." + name) as apply:
+                    review.return_value.exec.return_value = QDialog.Accepted
+                    review.return_value.closed.isChecked.return_value = True
+                    dlg.apply_selected()
+                    self.assertIs(apply.call_args.kwargs["read_snapshot"], read_package_personal_bytes)
+                    self.assertTrue(apply.call_args.kwargs["confirmed_closed"])
 
     def test_panel_available_without_current_addon_file(self):
         dlg = CharacterTextsDialog(self.char.client_root)

@@ -124,15 +124,15 @@ def _prepare(character, addon, snapshot, value):
     return PriorityPlan(character, addon, snapshot, updated, before, value)
 
 
-def prepare_priority(character: Character, addon: str, snapshot: bytes | None, value: int):
-    if snapshot is None or read_personal_bytes(character, addon) != snapshot:
+def prepare_priority(character: Character, addon: str, snapshot: bytes | None, value: int, *, read_snapshot=None):
+    if snapshot is None or (read_snapshot or read_personal_bytes)(character, addon) != snapshot:
         raise CharacterDataError("SavedVariables fehlen oder wurden geändert. Bitte neu einlesen.")
     if not runtime_supported(character.client_root, addon):
         raise CharacterDataError("Bitte zuerst ein kompatibles AddOn installieren.")
     return _prepare(character, addon, snapshot, value)
 
 
-def apply_priority(plan: PriorityPlan, *, confirmed_closed: bool):
+def apply_priority(plan: PriorityPlan, *, confirmed_closed: bool, read_snapshot=None):
     if not confirmed_closed:
         raise CharacterDataError("Bitte bestätigen, dass alle WoW-Clients geschlossen sind.")
     if _prepare(plan.character, plan.addon, plan.original, plan.after) != plan:
@@ -140,4 +140,4 @@ def apply_priority(plan: PriorityPlan, *, confirmed_closed: bool):
     if not runtime_supported(plan.character.client_root, plan.addon):
         raise CharacterDataError("Kompatible AddOn-Version nicht mehr nachweisbar.")
     return _save_verified_bytes(plan.character, plan.addon, plan.original, plan.updated,
-                                confirmed_closed=confirmed_closed)
+                                confirmed_closed=confirmed_closed, read_snapshot=read_snapshot)

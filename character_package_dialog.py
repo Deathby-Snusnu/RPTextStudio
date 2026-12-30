@@ -312,10 +312,12 @@ class CharacterPackageDialog(QDialog):
                 self.message("Keine Pools in der ausgewählten Sprache.")
                 return None
             plan = prepare_import(self.character, row.addon, snapshot,
-                                  Bundle(row.addon, pools), mode=self.import_mode.currentData())
+                                  Bundle(row.addon, pools), mode=self.import_mode.currentData(),
+                                  read_snapshot=read_package_personal_bytes)
             apply = apply_transfer
         elif row.kind == "priority":
-            plan = prepare_priority(self.character, row.addon, snapshot, row.value)
+            plan = prepare_priority(self.character, row.addon, snapshot, row.value,
+                                    read_snapshot=read_package_personal_bytes)
             apply = apply_priority
         else:
             plan = prepare_language(self.character, row.addon, snapshot, row.value)
@@ -328,7 +330,11 @@ class CharacterPackageDialog(QDialog):
                 return None
             if read_package_personal_bytes(self.character, row.addon) != snapshot:
                 raise CharacterDataError("Zieldatei wurde seit der Vorschau geändert.")
-            backup = apply(plan, confirmed_closed=review.closed.isChecked())
+            if row.kind == "output_language":
+                backup = apply(plan, confirmed_closed=review.closed.isChecked())
+            else:
+                backup = apply(plan, confirmed_closed=review.closed.isChecked(),
+                               read_snapshot=read_package_personal_bytes)
         finally:
             review.deleteLater()
         scope = (' · ' + (self.locale.currentData() or 'alle Paketsprachen')) if row.kind == 'pools' else ''

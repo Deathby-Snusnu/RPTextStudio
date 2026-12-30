@@ -296,15 +296,15 @@ def _plan_import(character, addon, snapshot, bundle, mode):
                         skipped=skipped, bundle=bundle, mode=mode)
 
 
-def _require_snapshot(character, addon, snapshot):
+def _require_snapshot(character, addon, snapshot, *, read_snapshot=None):
     if snapshot is None:
         raise CharacterDataError("Keine SavedVariables-Datei. Charakter zuerst mit AddOn anmelden.")
-    if read_personal_bytes(character, addon) != snapshot:
+    if (read_snapshot or read_personal_bytes)(character, addon) != snapshot:
         raise CharacterDataError("Datei wurde seit dem Einlesen geändert. Bitte neu einlesen.")
 
 
-def prepare_import(character, addon, snapshot, bundle, *, mode="missing"):
-    _require_snapshot(character, addon, snapshot)
+def prepare_import(character, addon, snapshot, bundle, *, mode="missing", read_snapshot=None):
+    _require_snapshot(character, addon, snapshot, read_snapshot=read_snapshot)
     return _plan_import(character, addon, snapshot, bundle, mode)
 
 
@@ -360,7 +360,7 @@ def prepare_restore(character, addon, snapshot, name):
     return _plan_restore(character, addon, snapshot, name, _read_backup(character, addon, name))
 
 
-def apply_transfer(plan: TransferPlan, *, confirmed_closed: bool):
+def apply_transfer(plan: TransferPlan, *, confirmed_closed: bool, read_snapshot=None):
     if not confirmed_closed:
         raise CharacterDataError("Bitte bestätigen, dass alle WoW-Clients geschlossen sind.")
     if plan.operation == "import" and plan.bundle is not None:
@@ -374,4 +374,4 @@ def apply_transfer(plan: TransferPlan, *, confirmed_closed: bool):
     if checked != plan:
         raise CharacterDataError("Änderungsvorschau ist nicht mehr konsistent.")
     return _save_verified_bytes(plan.character, plan.addon, plan.original, plan.updated,
-                                confirmed_closed=confirmed_closed)
+                                confirmed_closed=confirmed_closed, read_snapshot=read_snapshot)
