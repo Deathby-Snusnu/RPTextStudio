@@ -1072,3 +1072,30 @@ mit einer vollständig offengelegten KI-Anfrage und C06-Kostenfreigabe auf
 Wiederholungen, Lore, Sprachstil und Kontakteinbindung beurteilen lassen.
 Alles bleibt schreibgeschützt; keine automatischen Korrekturen.
 [Details zur persönlichen Textqualität](docs/ai-character-workshop.md#persönliche-textqualität-c07-unveröffentlicht).
+
+
+### Anwender- und Expertenansicht (UX-Grundlage, unveröffentlicht)
+
+Oben in der Werkzeugleiste oder unter **Ansicht** zwischen
+**Anwenderansicht** und **Expertenansicht** wählen. Die ausdrücklich gewählte
+Ansicht wird lokal gespeichert; ohne bekannte Einstellung startet die bisherige
+Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
+Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
+
+- Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere & RP-Texte“,
+  Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  führt zur Startseite, zum selben Charakter-Arbeitsbereich und zu bestehenden
+  Dialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
+- Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
+  Ein Wechsel speichert oder verwirft keine ungespeicherten Projekttexte oder
+  Übersetzungszuordnungen; sie bleiben im selben Editor, und der vorherige
+  Expertenreiter wird bei der Rückkehr wieder angezeigt.
+- In der Anwenderansicht sind Quelltextaktionen inklusive Tastenkürzeln
+  verborgen/gesperrt. Rückkehr zum Expertenmodus erlaubt die normale
+  Bearbeitung. Beim Beenden gilt weiterhin die bisherige Speicherabfrage.
+  Ansichtswechsel allein startet keine WoW-Erkennung, Installation, Änderung
+  von Spieldateien oder KI-Anfrage.
+
+Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
+werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,
+Aktionssuche, Designsystem und Barrierearmut folgen in weiteren Schritten.
