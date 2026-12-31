@@ -91,7 +91,21 @@ geänderte Dateien erfordern erneute Prüfung, vorhandene lokale Arbeitsstände
 zuerst in der Sammlungswerkstatt klären. Nur fehlende Zielpools, vollständige
 geprüfte Übersetzungen, bisherige Kosten-/Nutzdatenfreigabe, Konflikt-,
 Sicherungs- und WoW-Prozessprüfung. Experten-Quelltextübersetzungen bleiben
-separat unverändert. Windows-CI und Praxisabnahme offen.
+separat unverändert. Alle sechs CI-Workflows des finalen Commits erfolgreich
+(PR #109); Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U06 (unveröffentlicht):** „RP-Simulator“ als eigener
+Anwender-Arbeitsbereich mit gemeinsamer Client-/Charakter-/AddOn-Auswahl.
+Genau einen lokalen RP-Schlüssel, Kontext und Sprache auswählen; persönliche
+oder literale lokale Standardvarianten einzeln oder zufällig als Text ansehen.
+Testnamen für Ziel und (HexerRP) Dämon einsetzen; Platzhalter und Länge prüfen.
+Gewichtetes Testmodell mit veränderlicher, nicht gespeicherter Priorität nur
+bei belegter Mindestversion, lesbarer Priorität und vollständigem persönlichen
+Bestand. Einzel- oder zehn Zufallsausgaben mit Quellnachweis, Modell-Rückfall
+und Statistik. Vor jeder Ausgabe erneut auf geänderte Quellen prüfen.
+Reine lokale Vorschau: keine KI, keine Lua-Ausführung, kein Schreibzugriff,
+kein echter Chat, keine echten Auslöser/Cooldowns oder Laufzeit-Rückfälle
+zwischen Kontexten, Sprachen, Rassen und Altbestand. Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

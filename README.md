@@ -94,6 +94,14 @@ Vorhandene Texte und Altbestand bleiben geschützt, kein automatisches
 Senden oder Speichern. Lokale Arbeitsstände und geänderte Dateien
 müssen wie bisher geprüft werden.
 
+**U06 (unveröffentlicht):** „RP-Simulator“ bietet eine kontrollierte,
+schreibgeschützte Vorschau persönlicher und lokal belegter Standardvarianten
+pro Sprache, RP-Schlüssel und Kontext. Ziel-/Dämon-Testnamen einsetzen,
+eine konkrete Variante oder bis zu zehn Zufallsausgaben prüfen und bei belegter
+Mindestversion das persönliche Prioritätsmodell testen. Keine KI-Anfrage,
+Dateiänderung, Lua-Ausführung oder echte WoW-Laufzeitsimulation; insbesondere
+keine echten Auslöser, Chatkanäle, Cooldowns oder kontextübergreifenden Rückfälle.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

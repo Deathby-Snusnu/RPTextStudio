@@ -68,7 +68,7 @@ class CharacterWorkspacePage(QWidget):
             self.panel.set_user_mode(self.user_mode, refresh=refresh)
 
     def set_section(self, section, *, refresh=True):
-        self.section = section if section in ("characters", "ai", "translations") else "texts"
+        self.section = section if section in ("characters", "ai", "translations", "simulator") else "texts"
         if self.panel is not None:
             self.panel.set_section(self.section, refresh=refresh)
 
