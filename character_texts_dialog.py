@@ -47,6 +47,7 @@ class _CharacterTexts:
         self.visible_pools = []
         self.overview = None
         self.workshop = None
+        self.translation_page = None
         self.user_mode = bool(user_mode and with_overview)
         self._addon_scope_initialized = False
         self.addon_scope = None
@@ -85,7 +86,7 @@ class _CharacterTexts:
         self.text_heading.setFont(font)
         layout.addWidget(self.text_heading)
         layout.addWidget(self.intro)
-        # One shared AddOn selector for manual texts and the AI workshop.
+        # One shared AddOn selector for personal text tasks.
         self.scope = QWidget()
         scope_layout = QVBoxLayout(self.scope)
         scope_layout.setContentsMargins(0, 0, 0, 0)
@@ -265,6 +266,9 @@ class _CharacterTexts:
             from character_workshop_page import AIWorkshopPage
             self.workshop = AIWorkshopPage(self)
             self.sections.addWidget(self.workshop)
+            from character_translation_page import TranslationPage
+            self.translation_page = TranslationPage(self)
+            self.sections.addWidget(self.translation_page)
         self.set_user_mode(self.user_mode, refresh=False)
         self.set_section(self.section, refresh=False)
         self.reload()
@@ -355,7 +359,8 @@ class _CharacterTexts:
             self.addon_hint.setText(" ".join(part for part in (status, warning, description) if part))
 
     def set_section(self, section, *, refresh=True):
-        pages = {"characters": self.overview, "texts": self.texts_page, "ai": self.workshop}
+        pages = {"characters": self.overview, "texts": self.texts_page, "ai": self.workshop,
+                 "translations": self.translation_page}
         self.section = section if pages.get(section) is not None else "texts"
         self.scope.setVisible(self.section != "characters")
         self.character_inventory_button.setVisible(self.section == "texts")
@@ -396,15 +401,17 @@ class _CharacterTexts:
             self.status.setText(f"Charaktersuche fehlgeschlagen: {exc}")
             if self.section == "characters":
                 self.overview.refresh(discovery_error=f"Charaktersuche fehlgeschlagen: {exc}")
-            self._refresh_workshop()
+            self._refresh_task_page()
             return
         finally:
             self.character.blockSignals(False)
         self.load_inventory()
 
-    def _refresh_workshop(self):
+    def _refresh_task_page(self):
         if self.section == "ai" and self.workshop is not None:
             self.workshop.refresh()
+        elif self.section == "translations" and self.translation_page is not None:
+            self.translation_page.refresh()
 
     def load_inventory(self, *_):
         if self.section == "characters":
@@ -444,7 +451,7 @@ class _CharacterTexts:
                 ("Bitte einen Charakter auswählen." if self.characters else
                  "Keine Charakterordner mit SavedVariables in diesem Client gefunden.")
                 if character is None else "Bitte ein RP-AddOn auswählen. Weitere unterstützte AddOns können eingeblendet werden.")
-            self._refresh_workshop()
+            self._refresh_task_page()
             return
         try:
             raw = read_personal_bytes(character, addon)
@@ -453,12 +460,12 @@ class _CharacterTexts:
         except (OSError, CharacterDataError) as exc:
             self.refresh_table()
             self.status.setText(f"Datei nicht ausgewertet: {exc}")
-            self._refresh_workshop()
+            self._refresh_task_page()
             return
         self.collection_button.setEnabled(True)
         self.refresh_priority()
         self.refresh_table()
-        self._refresh_workshop()
+        self._refresh_task_page()
 
     def refresh_priority(self):
         self.priority_button.setEnabled(False)
@@ -743,7 +750,8 @@ class _CharacterTexts:
             warning.setTextFormat(Qt.PlainText)
             warning.exec()
 
-    def open_collection_workshop(self, *, initial_mode=None, initial_locale=None, initial_goal=None):
+    def open_collection_workshop(self, *, initial_mode=None, initial_locale=None, initial_goal=None,
+                                 initial_source_locale=None):
         index = self.character.currentIndex()
         if not 0 <= index < len(self.characters) or self.addon.currentText() not in ADDONS:
             return
@@ -756,6 +764,8 @@ class _CharacterTexts:
                 options["initial_locale"] = initial_locale
             if initial_goal is not None:
                 options["initial_goal"] = initial_goal
+            if initial_source_locale is not None:
+                options["initial_source_locale"] = initial_source_locale
             dialog = CollectionDialog(self.characters[index], self.addon.currentText(), self.snapshot, self, **options)
             if dialog.exec() == QDialog.Accepted:
                 self.load_inventory()
@@ -771,7 +781,7 @@ class _CharacterTexts:
                 dialog.deleteLater()
             # Even a cancelled collection dialog may have completed and saved
             # draft checkpoints without changing the character's WoW file.
-            self._refresh_workshop()
+            self._refresh_task_page()
 
     def open_generator(self, *, initial_locale=None):
         index = self.character.currentIndex()

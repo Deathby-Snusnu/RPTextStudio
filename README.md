@@ -86,6 +86,14 @@ Sammlungswerkstatt prüft Auswahl, Profildaten und Kosten vor jeder Freigabe.
 Gespeicherte Arbeitsstände werden nur angezeigt und lassen sich ausdrücklich
 im Sammlungsdialog prüfen. Kein automatischer KI-Aufruf oder Schreibzugriff.
 
+**U05 (unveröffentlicht):** „Übersetzungen“ zeigt persönliche DE-/EN-/FR-
+Pools mit Variantenanzahl je Schlüssel und Kontext, Quell- und Zielvorschau,
+Sprachrichtung sowie Status- und Suchfilter. Nur fehlende, lokal belegte
+und kompatible Zielpools im bestehenden Übersetzungsmodus vorbereiten.
+Vorhandene Texte und Altbestand bleiben geschützt, kein automatisches
+Senden oder Speichern. Lokale Arbeitsstände und geänderte Dateien
+müssen wie bisher geprüft werden.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

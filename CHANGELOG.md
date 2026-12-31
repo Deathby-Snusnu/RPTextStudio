@@ -75,7 +75,23 @@ anzeigen; fehlende/unklare Voraussetzungen und Export-only-Fälle erklären.
 Arbeitsstand in derselben Sammlungswerkstatt prüfen, wiederherstellen oder
 verwerfen. Bestehende Daten-/Kostenfreigabe, Anfrage-, Konflikt-, Backup- und
 WoW-Prozessprüfungen bleiben maßgeblich; Expertenzugänge bleiben verfügbar.
-Windows-CI und Praxisabnahme offen.
+Alle sechs CI-Workflows des finalen Commits erfolgreich (PR #108);
+Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U05 (unveröffentlicht):** „Übersetzungen“ als
+eigener Anwender-Arbeitsbereich mit gemeinsamer Client-/Charakter-/AddOn-Auswahl.
+Persönliche DE-/EN-/FR-Textpools je Originalschlüssel und Kontext vergleichen;
+Varianten zählen und Quell-/Zieltexte lokal ansehen. Alle sechs Richtungen,
+Status- und Suchfilter; bestehende Zielpools, fehlende persönliche Quelle,
+nicht belegtes lokales Ziel und inkompatible Platzhalter unterscheiden.
+Vollständigen lokalen Sprachbestand und belegte Zielpools mit bestehender
+Sammlungslogik prüfen, keine automatische Zeilenzuordnung. Die gewählte
+Richtung öffnet den Übersetzungsmodus ohne Poolmarkierung oder KI-Anfrage;
+geänderte Dateien erfordern erneute Prüfung, vorhandene lokale Arbeitsstände
+zuerst in der Sammlungswerkstatt klären. Nur fehlende Zielpools, vollständige
+geprüfte Übersetzungen, bisherige Kosten-/Nutzdatenfreigabe, Konflikt-,
+Sicherungs- und WoW-Prozessprüfung. Experten-Quelltextübersetzungen bleiben
+separat unverändert. Windows-CI und Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
