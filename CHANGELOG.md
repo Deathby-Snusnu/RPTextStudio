@@ -108,7 +108,9 @@ kein echter Chat, keine echten Auslöser/Cooldowns oder Laufzeit-Rückfälle
 zwischen Kontexten, Sprachen, Rassen und Altbestand. PR #110 gemergt:
 sechs Workflows am ersten Commit erfolgreich, fünf am finalen PR-Commit;
 Windows-Workflow dort durch eine falsch eingerückte Testzeile ungültig.
-YAML-Einrückung in U07 korrigiert; erneute Windows-CI und Praxisabnahme offen.
+YAML-Einrückung in U07 korrigiert; alle sechs Workflows des finalen U07-Commits
+erfolgreich (PR #111), einschließlich U06-Tests im Windows-Workflow.
+Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – U07 (unveröffentlicht):** „Sichern und übertragen“
 im gemeinsamen Client-/Charakter-/AddOn-Arbeitsbereich. Charakterpaket-Export
@@ -122,7 +124,24 @@ lokalisierter Textpools mit bestehender Vorschau, Konflikt-, WoW-Prozess-
 und Sicherungsprüfung; neuere Pools können entfernt werden. Fehlende/unklare
 Zieldateien sperren Sammlung und Wiederherstellung, Paket bleibt verfügbar.
 Kein vollständiges WoW-Backup, keine neuen SavedVariables, keine KI-Anfrage
-oder automatische Wiederherstellung. Windows-CI und Praxisabnahme offen.
+oder automatische Wiederherstellung. Alle sechs Workflows des finalen
+Commits erfolgreich (PR #111); Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U08 (unveröffentlicht):** Zentraler
+Anwenderbereich „Einstellungen und Hilfe“ über Startseite, Navigation und
+ausdrücklichen Menü-Einstieg aus der Expertenansicht. Installierte App-Version,
+Buildkennung, zuletzt gewählte Charakter-Installation (ohne private Pfade),
+lokale KI-Anbietervorgabe ohne Modellkennung/Schlüsselprüfung und bereits
+vorliegender App-Update-/Startprüfungsstatus. Status folgt bestehendem
+Update-Controller; keine neue automatische Prüfung oder Änderung von
+Startpräferenzen. Direkte Einstiege zur gemeinsamen Installationsauswahl,
+KI-Konfiguration einschließlich Kosten, Update-Dialog, Handbuch, Diagnose,
+Feedback, freiwilliger Unterstützung, Versionsinformation und Expertenansicht.
+Vorhandene Dialoge, Freigaben, Signaturprüfung und private Datenbegrenzung
+unverändert; Öffnen der Übersicht verursacht keine Online-Anfrage oder
+automatische Übermittlung. Windows-CI und Praxisabnahme offen.
+Aufgabenbereiche U01–U08 damit implementiert; übergreifende UX-/Designarbeit,
+praktische Abnahme und Release bleiben offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

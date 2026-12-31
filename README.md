@@ -110,6 +110,14 @@ nur persönliche lokalisierte Textpools wiederherstellen. Keine neuen
 SavedVariables, kein vollständiges WoW-Backup und keine automatischen
 Importe. Vor Änderungen bleiben Vorschau, Prozessprüfung und Sicherung Pflicht.
 
+**U08 (unveröffentlicht):** „Einstellungen und Hilfe“ bündelt die vorhandenen
+Einstellungen, Update-, Hilfe-, Diagnose-, Feedback- und Unterstützungsdialoge.
+Lokale Version, Buildkennung, KI-Anbietervorgabe und vorhandenen Update-Status
+anzeigen, ohne Zugangsdaten auszulesen oder eine Online-Prüfung zu starten.
+WoW-Installation wählen, KI-Einstellungen öffnen, App-Updates ausdrücklich
+prüfen und bei Bedarf in den Expertenmodus wechseln. Feedback wird erst nach
+Prüfung selbst auf GitHub veröffentlicht; Unterstützung bleibt freiwillig.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

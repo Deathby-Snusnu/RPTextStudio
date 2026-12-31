@@ -1083,7 +1083,7 @@ Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
-  „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, „Sichern und übertragen“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, „Sichern und übertragen“, „Einstellungen und Hilfe“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
@@ -1332,6 +1332,42 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
 - Alle Aktionen sind offline; keine KI-Anfrage oder automatische Dateiübernahme.
   Die bisherigen Experten- und Texteditor-Werkzeuge bleiben verfügbar.
 
-Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
-werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,
-Aktionssuche, Designsystem und Barrierearmut folgen in weiteren Schritten.
+### Einstellungen und Hilfe (U08, unveröffentlicht)
+
+- Öffne **Einstellungen und Hilfe** über Startseite oder Seitennavigation.
+  Alternativ im Expertenmodus unter **Hilfe → Anwender: Einstellungen und
+  Hilfe** ausdrücklich in die Anwenderansicht wechseln; die gewählte Ansicht
+  wird wie zuvor lokal gespeichert. Ungespeicherte Expertenentwürfe bleiben
+  erhalten. **Zur Expertenansicht** führt zurück in den bestehenden Editor.
+- Oben steht die installierte RPTextStudio-Version mit Buildkennung. Die
+  WoW-Übersicht zeigt, ob im Charakter-Arbeitsbereich eine Installation gewählt
+  ist, und die Anzahl zuletzt erkannter Charaktere. Die Seite startet keine
+  neue WoW-Erkennung. **Installation auswählen…** führt zur gemeinsamen
+  Client-Auswahl.
+- **KI-Einstellungen…** öffnet den vorhandenen Anbieter-/Modell-/Kosten-
+  Dialog. Die Übersicht zeigt nur die lokal lesbare Anbietervorgabe und ob
+  eine Modellvorgabe vorhanden ist; keine Modellkennungen oder Zugangsdaten
+  werden angezeigt oder geprüft. Nach Schließen des Dialogs wird diese lokale
+  Zusammenfassung aktualisiert.
+- **Nach Updates suchen…** öffnet den bestehenden App-Update-Dialog und
+  stößt eine ausdrückliche Release-Prüfung an. Der Status auf der Seite stammt
+  aus diesem Controller; er ist keine erneute Online-Abfrage. Die automatische
+  Startprüfung lässt sich wie bisher dort einstellen (nur gebaute Windows-App).
+  Download, unabhängige Signatur-/Prüfsummenprüfung und Installer-Start
+  bleiben getrennte Schritte mit den bisherigen Schutzprüfungen.
+- **Handbuch öffnen** zeigt die bestehende Bedienungsanleitung. **Diagnose
+  öffnen…** nutzt die vorhandene lokale Momentaufnahme und bereinigte
+  Kopierfunktion. Online-Prüfungen im Diagnosedialog müssen bewusst ausgelöst
+  werden; es erfolgt keine KI-Textgenerierung.
+- **Feedback geben…** öffnet den vorhandenen Issue-Entwurf mit Vorschau.
+  Angaben und mögliche öffentliche Sichtbarkeit vor dem Browseraufruf prüfen;
+  das Issue veröffentlichst du selbst. **Projekt unterstützen…** zeigt nur
+  die freigegebenen freiwilligen Links, die erst bei Klick im Browser öffnen.
+  RPTextStudio bleibt unabhängig davon kostenlos. Keine automatische
+  Datenübermittlung oder Werbung beim Öffnen der Übersicht.
+- Alle bisherigen Menüeinträge, Freigaben und Expertenzugänge bleiben
+  erhalten; auch ohne ausgewählte WoW-Installation ist die Seite verfügbar.
+
+Die Aufgabenansichten U01–U08 sind damit implementiert. Die bestehenden
+Dialoge werden weiterverwendet; übergreifende Aktionssuche, Designsystem,
+Barrierearmut und praktische Abnahme folgen in weiteren Schritten.
