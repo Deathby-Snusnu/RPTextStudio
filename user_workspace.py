@@ -54,7 +54,8 @@ class UserNavigation(QFrame):
         layout.addWidget(self.addons)
         layout.addStretch(1)
         layout.addWidget(button("KI-Einstellungen…", lambda: studio.open_ai_settings()))
-        layout.addWidget(button("Hilfe", lambda: studio.show_help()))
+        self.settings = button("Einstellungen und Hilfe", studio.open_user_settings, checkable=True)
+        layout.addWidget(self.settings)
         self.set_active("home")
 
     def set_active(self, page):
@@ -66,6 +67,7 @@ class UserNavigation(QFrame):
         self.translations.setChecked(page == "translations")
         self.simulator.setChecked(page == "simulator")
         self.backup.setChecked(page == "backup")
+        self.settings.setChecked(page == "settings")
 
 
 class UserHomePage(QScrollArea):
@@ -103,6 +105,9 @@ class UserHomePage(QScrollArea):
                                              "Installation auswählen…", studio.choose_user_installation)
         self.ai_button = self.task(layout, "KI-Einstellungen", "OpenAI oder lokales Ollama konfigurieren und Kostenwarnungen festlegen. Keine KI-Anfrage beim bloßen Öffnen.",
                                    "KI-Einstellungen öffnen…", lambda: studio.open_ai_settings())
+        self.settings_button = self.task(layout, "Einstellungen und Hilfe",
+                                         "Updates, Handbuch, Diagnose, Feedback und freiwillige Projektunterstützung zentral erreichen.",
+                                         "Einstellungen und Hilfe öffnen", studio.open_user_settings)
         layout.addStretch(1)
 
     @staticmethod

@@ -84,10 +84,12 @@ class Studio(QMainWindow):
         self.link_mode=False
         self.setup()
         self.app_updates = AppUpdateController(self, self.app_update_action)
+        self.app_updates.state_changed.connect(self.user_settings.refresh_updates)
 
     def setup(self):
         from character_workspace_page import CharacterWorkspacePage
         from user_workspace import UserHomePage, UserNavigation
+        from user_settings_page import UserSettingsPage
         shell = QWidget(self)
         shell_layout = QHBoxLayout(shell)
         shell_layout.setContentsMargins(0, 0, 0, 0)
@@ -101,6 +103,8 @@ class Studio(QMainWindow):
         self.workspace_stack.addWidget(self.workspaces)
         self.user_home = UserHomePage(self)
         self.workspace_stack.addWidget(self.user_home)
+        self.user_settings = UserSettingsPage(self)
+        self.workspace_stack.addWidget(self.user_settings)
         center = QWidget()
         self.expert_workspace = center
         self.workspaces.addTab(center, 'Allgemeine AddOn-Texte')
@@ -270,6 +274,16 @@ class Studio(QMainWindow):
         self.user_home.addons_button.setFocus()
         return True
 
+    def open_user_settings(self):
+        if not self.addons_can_leave():
+            return False
+        if self.view_mode != USER and not self.set_view_mode(USER):
+            return False
+        self.workspace_stack.setCurrentWidget(self.user_settings)
+        self.workspace_changed(self.workspaces.currentIndex())
+        self.user_settings.installation_button.setFocus()
+        return True
+
     def open_characters(self):
         return self.open_character_section("characters" if self.view_mode == USER else "texts")
 
@@ -308,6 +322,7 @@ class Studio(QMainWindow):
             return
         user = self.view_mode == USER
         home = self.workspace_stack.currentWidget() is self.user_home
+        settings = self.workspace_stack.currentWidget() is self.user_settings
         addons = self.user_addons_panel is not None and self.workspace_stack.currentWidget() is self.user_addons_panel
         personal_tab = self.workspaces.currentWidget() is self.personal_workspace
         personal = self.workspace_stack.currentWidget() is self.workspaces and personal_tab
@@ -315,9 +330,9 @@ class Studio(QMainWindow):
             self.workspaces.setCurrentWidget(self.personal_workspace)
             return
         for action in self.source_actions:
-            action.setEnabled(not user and not personal and not home)
+            action.setEnabled(not user and not personal and not home and not settings)
         self.user_navigation.set_active(
-            "home" if home else "addons" if addons else
+            "home" if home else "settings" if settings else "addons" if addons else
             "characters" if personal and user and self.personal_workspace.section == "characters" else
             "ai" if personal and self.personal_workspace.section == "ai" else
             "translations" if personal and self.personal_workspace.section == "translations" else
@@ -325,6 +340,8 @@ class Studio(QMainWindow):
             "backup" if personal and self.personal_workspace.section == "backup" else "personal")
         if personal:
             self.personal_workspace.refresh()
+        if settings:
+            self.user_settings.refresh()
         self.update_status()
 
     def setup_menus_and_toolbar(self):
@@ -396,6 +413,7 @@ class Studio(QMainWindow):
         add(view,'Statusleiste ein-/ausblenden',lambda:self.statusBar().setVisible(not self.statusBar().isVisible()))
 
         help_menu=self.menuBar().addMenu('Hilfe')
+        add(help_menu,'Anwender: Einstellungen und Hilfe',self.open_user_settings)
         add(help_menu,'Arbeitsassistent…',self.open_workspace_wizard,'F2')
         add(help_menu,'Einfacher Assistent…',self.open_workflow_wizard)
         add(help_menu,'Bedienungsanleitung',self.show_help,'F1')
@@ -426,6 +444,7 @@ class Studio(QMainWindow):
             'Beenden', 'WoW-Installation suchen…', 'Persönliche RP-Texte',
             'Anwender: Installierte AddOns prüfen…', 'KI-Einstellungen…',
             'Statusleiste ein-/ausblenden', 'Bedienungsanleitung',
+            'Anwender: Einstellungen und Hilfe',
             'Nach Updates suchen…', 'Status und Diagnose…', 'Feedback geben…',
             'Projekt unterstützen…', 'Über RP Text Studio',
         }
@@ -526,10 +545,12 @@ class Studio(QMainWindow):
         if not hasattr(self,'project_status'):
             return
         home = self.workspace_stack.currentWidget() is self.user_home
+        settings = self.workspace_stack.currentWidget() is self.user_settings
         addons = self.user_addons_panel is not None and self.workspace_stack.currentWidget() is self.user_addons_panel
         personal = self.workspace_stack.currentWidget() is self.workspaces and self.workspaces.currentWidget() is self.personal_workspace
-        source_hidden = home or personal or self.view_mode == USER
+        source_hidden = home or settings or personal or self.view_mode == USER
         self.project_status.setText('Anwender-Startseite' if home else
+                                    'Einstellungen und Hilfe' if settings else
                                     'Meine AddOns' if addons else
                                     'Meine Charaktere' if personal and self.view_mode == USER and self.personal_workspace.section == 'characters' else
                                     'KI-Textwerkstatt' if personal and self.personal_workspace.section == 'ai' else

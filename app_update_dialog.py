@@ -203,6 +203,7 @@ class AppUpdateDialog(QDialog):
 
 class AppUpdateController(QObject):
     """One worker, one staged package and a one-shot, explicitly approved handoff."""
+    state_changed = Signal()
     def __init__(self, window, action, settings=None):
         super().__init__(window)
         self.window = window
@@ -242,6 +243,7 @@ class AppUpdateController(QObject):
     def set_startup_enabled(self, enabled):
         if startup_check_supported():
             self.settings.setValue(STARTUP_KEY, bool(enabled))
+            self.state_changed.emit()
 
     def check_on_start(self):
         if not self.attempted and self.startup_enabled() and not self.closing:
@@ -260,6 +262,7 @@ class AppUpdateController(QObject):
     def _refresh_dialog(self):
         if self.dialog:
             self.dialog.refresh()
+        self.state_changed.emit()
 
     def start_check(self):
         if self.busy or self.closing or self.staged or self.install_requested:
