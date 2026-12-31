@@ -139,9 +139,22 @@ KI-Konfiguration einschließlich Kosten, Update-Dialog, Handbuch, Diagnose,
 Feedback, freiwilliger Unterstützung, Versionsinformation und Expertenansicht.
 Vorhandene Dialoge, Freigaben, Signaturprüfung und private Datenbegrenzung
 unverändert; Öffnen der Übersicht verursacht keine Online-Anfrage oder
-automatische Übermittlung. Windows-CI und Praxisabnahme offen.
+automatische Übermittlung. Alle sechs Workflows des finalen Commits
+erfolgreich (PR #112); Praxisabnahme offen.
 Aufgabenbereiche U01–U08 damit implementiert; übergreifende UX-/Designarbeit,
 praktische Abnahme und Release bleiben offen.
+
+**Nachfolgende Entwicklung – A01 (unveröffentlicht):** Abnahmephase U01–U08.
+Gemeinsamer GUI-Regressionstest mit zwei synthetischen WoW-Installationen,
+gleichnamigen Figuren in mehreren Accounts/Realms, getrennten Textdaten,
+Profil, Bezugsperson und Testsicherung. Navigation, eindeutige Zielauswahl,
+keine Ersatzwahl bei entferntem Charakter, Dateiunverändertheit sowie
+Erhalt ungespeicherter Expertenentwürfe prüfen; keine echten Netzwerk-,
+KI- oder Browseraktionen. Windows-CI erzeugt 18 Offscreen-Qt-Screenshots
+(9 Seiten, zwei angeforderte Größen) mit Manifest als separates
+Abnahme-Artefakt. Screenshot-Erstellung ist keine visuelle oder praktische
+Windows-/WoW-Abnahme. Prüfliste, Kriterien, Testprotokoll und getrennte
+Releaseregeln dokumentiert. Kein neuer Release, Version unverändert.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
