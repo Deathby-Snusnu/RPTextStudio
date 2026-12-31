@@ -49,6 +49,7 @@ class _CharacterTexts:
         self.workshop = None
         self.translation_page = None
         self.simulator_page = None
+        self.backup_page = None
         self.user_mode = bool(user_mode and with_overview)
         self._addon_scope_initialized = False
         self.addon_scope = None
@@ -223,7 +224,7 @@ class _CharacterTexts:
         self.package_button = QPushButton("Charakterpaket…")
         self.package_button.setEnabled(False)
         self.package_button.setToolTip("Profil, Bezugspersonen und persönliche Texte aller unterstützten AddOns als Paket.")
-        self.package_button.clicked.connect(self.open_package)
+        self.package_button.clicked.connect(lambda: self.open_package())
         transfer.addWidget(self.package_button)
         self.quality_button = QPushButton("Textqualität…")
         self.quality_button.setEnabled(False)
@@ -233,7 +234,7 @@ class _CharacterTexts:
         transfer.addStretch(1)
         self.export_button.clicked.connect(self.export_collection)
         self.import_button.clicked.connect(self.import_collection)
-        self.restore_button.clicked.connect(self.restore_collection)
+        self.restore_button.clicked.connect(lambda: self.restore_collection())
         layout.addLayout(transfer)
         # Reuse the exact existing buttons/handlers; expert keeps direct actions.
         self._secondary_buttons = (
@@ -273,6 +274,9 @@ class _CharacterTexts:
             from character_simulator_page import SimulatorPage
             self.simulator_page = SimulatorPage(self)
             self.sections.addWidget(self.simulator_page)
+            from character_backup_page import BackupPage
+            self.backup_page = BackupPage(self)
+            self.sections.addWidget(self.backup_page)
         self.set_user_mode(self.user_mode, refresh=False)
         self.set_section(self.section, refresh=False)
         self.reload()
@@ -364,7 +368,8 @@ class _CharacterTexts:
 
     def set_section(self, section, *, refresh=True):
         pages = {"characters": self.overview, "texts": self.texts_page, "ai": self.workshop,
-                 "translations": self.translation_page, "simulator": self.simulator_page}
+                 "translations": self.translation_page, "simulator": self.simulator_page,
+                 "backup": self.backup_page}
         self.section = section if pages.get(section) is not None else "texts"
         self.scope.setVisible(self.section != "characters")
         self.character_inventory_button.setVisible(self.section == "texts")
@@ -418,6 +423,8 @@ class _CharacterTexts:
             self.translation_page.refresh()
         elif self.section == "simulator" and self.simulator_page is not None:
             self.simulator_page.refresh()
+        elif self.section == "backup" and self.backup_page is not None:
+            self.backup_page.refresh()
 
     def load_inventory(self, *_):
         if self.section == "characters":
@@ -631,12 +638,16 @@ class _CharacterTexts:
         finally:
             dialog.deleteLater()
 
-    def open_package(self):
+    def open_package(self, *, initial=None):
         index = self.character.currentIndex()
         if not 0 <= index < len(self.characters):
             return
         dialog = CharacterPackageDialog(self.characters[index], self)
         try:
+            if initial == "export":
+                dialog.scan()
+            elif initial == "import" and not dialog.open_package():
+                return
             dialog.exec()
         finally:
             dialog.deleteLater()
@@ -859,7 +870,7 @@ class _CharacterTexts:
         except (OSError, CharacterDataError) as exc:
             QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))
 
-    def restore_collection(self):
+    def restore_collection(self, *, backup_name=None):
         character = self.selected_character()
         if character is None:
             return
@@ -870,17 +881,21 @@ class _CharacterTexts:
                 QMessageBox.information(self, "Persönliche RP-Texte",
                                         "Keine RPTextStudio-Sicherung in diesem Charakterordner gefunden.")
                 return
-            labels = {}
-            for name in names:
-                modified = datetime.fromtimestamp((character.saved_variables / name).stat().st_mtime)
-                labels[f"{modified:%Y-%m-%d %H:%M:%S} · {name}"] = name
-            choice, ok = QInputDialog.getItem(
-                self, "Persönliche Textpools wiederherstellen",
-                "Sicherung (nur lokalisierte persönliche Texte; neue Pools können entfernt werden):",
-                tuple(labels), 0, False)
-            if not ok:
-                return
-            plan = prepare_restore(character, addon, self.snapshot, labels[choice])
+            if backup_name is None:
+                labels = {}
+                for name in names:
+                    modified = datetime.fromtimestamp((character.saved_variables / name).stat().st_mtime)
+                    labels[f"{modified:%Y-%m-%d %H:%M:%S} · {name}"] = name
+                choice, ok = QInputDialog.getItem(
+                    self, "Persönliche Textpools wiederherstellen",
+                    "Sicherung (nur lokalisierte persönliche Texte; neue Pools können entfernt werden):",
+                    tuple(labels), 0, False)
+                if not ok:
+                    return
+                backup_name = labels[choice]
+            elif backup_name not in names:
+                raise CharacterDataError("Ausgewählte Sicherung nicht mehr verfügbar. Bitte neu einlesen.")
+            plan = prepare_restore(character, addon, self.snapshot, backup_name)
             self.review_transfer(plan)
         except (OSError, CharacterDataError) as exc:
             QMessageBox.warning(self, "Persönliche RP-Texte", str(exc))

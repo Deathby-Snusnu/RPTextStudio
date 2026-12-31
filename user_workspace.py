@@ -47,6 +47,8 @@ class UserNavigation(QFrame):
         layout.addWidget(self.workshop)
         layout.addWidget(self.translations)
         layout.addWidget(self.simulator)
+        self.backup = button("Sichern und übertragen", studio.open_backup, checkable=True)
+        layout.addWidget(self.backup)
         layout.addWidget(button("WoW-Installation…", studio.choose_user_installation))
         self.addons = button("Meine AddOns", lambda: studio.open_user_addon_manager(), checkable=True)
         layout.addWidget(self.addons)
@@ -63,6 +65,7 @@ class UserNavigation(QFrame):
         self.workshop.setChecked(page == "ai")
         self.translations.setChecked(page == "translations")
         self.simulator.setChecked(page == "simulator")
+        self.backup.setChecked(page == "backup")
 
 
 class UserHomePage(QScrollArea):
@@ -94,6 +97,8 @@ class UserHomePage(QScrollArea):
                                              "Übersetzungen öffnen", studio.open_user_translations)
         self.simulator_button = self.task(layout, "RP-Simulator", "Persönliche und lokale Standardtexte mit Beispielnamen, Sprache und Testpriorität außerhalb von WoW ausprobieren.",
                                           "RP-Simulator öffnen", studio.open_simulator)
+        self.backup_button = self.task(layout, "Sichern und übertragen", "Charakterpakete und Textsammlungen exportieren, importieren oder lokale Textsicherungen wiederherstellen.",
+                                       "Sichern und übertragen", studio.open_backup)
         self.installation_button = self.task(layout, "WoW-Installation", "Wähle die Installation, in der du deine Charaktere verwaltest.",
                                              "Installation auswählen…", studio.choose_user_installation)
         self.ai_button = self.task(layout, "KI-Einstellungen", "OpenAI oder lokales Ollama konfigurieren und Kostenwarnungen festlegen. Keine KI-Anfrage beim bloßen Öffnen.",

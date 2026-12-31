@@ -168,14 +168,15 @@ class CharacterPackageDialog(QDialog):
     def open_package(self):
         selected, _ = QFileDialog.getOpenFileName(self, "Charakterpaket öffnen", "", "Charakterpakete (*.json)")
         if not selected:
-            return
+            return False
         self.clear_package()
         try:
             package = read_package(Path(selected))
         except (OSError, ValueError) as exc:
             self.message(exc, warning=True)
-            return
+            return False
         self.set_package(package, "import", (), source_name=Path(selected).name)
+        return True
 
     def set_package(self, package, mode, warnings=(), *, source_name=""):
         self.package, self.mode = package, mode

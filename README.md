@@ -102,6 +102,14 @@ Mindestversion das persönliche Prioritätsmodell testen. Keine KI-Anfrage,
 Dateiänderung, Lua-Ausführung oder echte WoW-Laufzeitsimulation; insbesondere
 keine echten Auslöser, Chatkanäle, Cooldowns oder kontextübergreifenden Rückfälle.
 
+**U07 (unveröffentlicht):** „Sichern und übertragen“ bündelt die bestehenden
+Charakterpaket- und Textsammlungsfunktionen sowie eine lokale Sicherungsliste
+für den gewählten Charakter und das gewählte AddOn. Paketbestandteile wählen
+und einzeln prüfen; lokale RPTextStudio-Backups ausdrücklich auswählen und
+nur persönliche lokalisierte Textpools wiederherstellen. Keine neuen
+SavedVariables, kein vollständiges WoW-Backup und keine automatischen
+Importe. Vor Änderungen bleiben Vorschau, Prozessprüfung und Sicherung Pflicht.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler
