@@ -285,6 +285,9 @@ class Studio(QMainWindow):
     def open_simulator(self):
         return self.open_character_section("simulator")
 
+    def open_backup(self):
+        return self.open_character_section("backup")
+
     def open_character_section(self, section):
         if not self.addons_can_leave():
             return False
@@ -318,7 +321,8 @@ class Studio(QMainWindow):
             "characters" if personal and user and self.personal_workspace.section == "characters" else
             "ai" if personal and self.personal_workspace.section == "ai" else
             "translations" if personal and self.personal_workspace.section == "translations" else
-            "simulator" if personal and self.personal_workspace.section == "simulator" else "personal")
+            "simulator" if personal and self.personal_workspace.section == "simulator" else
+            "backup" if personal and self.personal_workspace.section == "backup" else "personal")
         if personal:
             self.personal_workspace.refresh()
         self.update_status()
@@ -531,6 +535,7 @@ class Studio(QMainWindow):
                                     'KI-Textwerkstatt' if personal and self.personal_workspace.section == 'ai' else
                                     'Übersetzungen' if personal and self.personal_workspace.section == 'translations' else
                                     'RP-Simulator' if personal and self.personal_workspace.section == 'simulator' else
+                                    'Sichern und übertragen' if personal and self.personal_workspace.section == 'backup' else
                                     'Persönliche RP-Texte' if personal else
                                     (self.root.name if self.root else 'Kein Projekt'))
         self.language_status.setVisible(not source_hidden)

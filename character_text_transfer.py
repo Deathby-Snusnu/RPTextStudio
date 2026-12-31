@@ -11,6 +11,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import json
+import os
 import re
 
 from character_texts import (
@@ -146,11 +147,20 @@ def parse_bundle(raw: bytes) -> Bundle:
     return bundle
 
 
-def _limited_read(path):
+def _limited_read(path, *, reject_hardlinks=False):
     if not _safe_path(path, directory=False):
         raise CharacterDataError("Datei ist nicht als lokale, unverlinkte Datei lesbar.")
     with path.open("rb") as stream:
+        if reject_hardlinks:
+            info = os.fstat(stream.fileno())
+            path_info = path.lstat()
+            if (info.st_nlink != 1 or path_info.st_nlink != 1
+                    or (info.st_dev, info.st_ino) != (path_info.st_dev, path_info.st_ino)
+                    or not _safe_path(path, directory=False)):
+                raise CharacterDataError("Datei ist nicht als lokale, unverlinkte Datei lesbar.")
         raw = stream.read(MAX_BYTES + 1)
+        if reject_hardlinks and os.fstat(stream.fileno()).st_nlink != 1:
+            raise CharacterDataError("Datei ist nicht als lokale, unverlinkte Datei lesbar.")
     if len(raw) > MAX_BYTES:
         raise CharacterDataError("Datei ist zu groß.")
     return raw
@@ -320,7 +330,9 @@ def list_backups(character: Character, addon: str) -> tuple[str, ...]:
         if i > MAX_DIRECTORY_ENTRIES:
             raise CharacterDataError("Zu viele Dateien im Charakterordner.")
         if _backup_name(addon, candidate.name) and _safe_path(candidate, directory=False):
-            names.append((candidate.stat().st_mtime_ns, candidate.name))
+            info = candidate.stat()
+            if info.st_nlink == 1:
+                names.append((info.st_mtime_ns, candidate.name))
     return tuple(name for _, name in sorted(names, reverse=True))
 
 
@@ -328,7 +340,7 @@ def _read_backup(character, addon, name):
     path = personal_file(character, addon)
     if not _backup_name(addon, name):
         raise CharacterDataError("Sicherung gehört nicht zum gewählten AddOn.")
-    return _limited_read(path.parent / name)
+    return _limited_read(path.parent / name, reject_hardlinks=True)
 
 
 def _plan_restore(character, addon, snapshot, name, backup):

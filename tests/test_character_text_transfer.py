@@ -263,6 +263,26 @@ class TransferTests(unittest.TestCase):
         with self.assertRaises(CharacterDataError):
             prepare_restore(self.char, ADDON, SOURCE, linked.name)
 
+    def test_restore_rejects_hardlinks_before_and_after_preview(self):
+        linked = self.path.parent / "JaegerRP.lua.rptextstudio.link.bak"
+        try:
+            os.link(self.other_path, linked)
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links unavailable")
+        self.assertNotIn(linked.name, list_backups(self.char, ADDON))
+        with self.assertRaises(CharacterDataError):
+            prepare_restore(self.char, ADDON, SOURCE, linked.name)
+        linked.unlink()
+
+        backup = self.apply(prepare_import(self.char, ADDON, SOURCE, BUNDLE))
+        live = self.path.read_bytes()
+        plan = prepare_restore(self.char, ADDON, live, backup.name)
+        os.link(backup, linked)
+        with self.assertRaises(CharacterDataError):
+            self.apply(plan)
+        self.assertEqual(self.path.read_bytes(), live)
+        self.assertEqual(self.other_path.read_bytes(), SOURCE)
+
     def test_validation_duplicate_wrong_addon_schema_payload(self):
         samples = (
             b'{"schema":1,"schema":1,"addon":"JaegerRP","pools":[]}',

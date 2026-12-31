@@ -1083,7 +1083,7 @@ Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
-  „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, „Sichern und übertragen“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
@@ -1289,6 +1289,48 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   KI-Anfrage, echten Chatkanäle, Zielzustände, Zauber-/Chat-Auslöser oder
   Cooldowns; keine Rassen-, Sprach-, Kontext- oder Altbestand-Rückfälle.
   Die tatsächliche Ingame-Ausgabe muss weiterhin separat geprüft werden.
+
+### Sichern und übertragen (U07, unveröffentlicht)
+
+- Öffne **Sichern und übertragen** in der Anwendernavigation oder über die
+  Startseite. Wähle ausdrücklich Client und Charakter (Account/Realm beachten).
+  Bei den AddOn-spezifischen Aktionen gilt auch die gemeinsame AddOn-Auswahl.
+- **Charakterpaket exportieren…** liest den lokalen Paketbestand in der
+  vorhandenen Paketwerkstatt ein. Dort Bestandteile prüfen und anhaken:
+  Profil, Bezugspersonen, persönliche lokalisierte Texte je AddOn, belegte
+  Textpriorität und unterstützte Ausgabesprache. Hinweise zu ausgelassenen
+  Daten beachten und in eine neue JSON-Datei exportieren.
+- **Charakterpaket importieren…** öffnet die Dateiauswahl und anschließend
+  die Paketwerkstatt für den oben genannten Zielcharakter. Jeden Bestandteil
+  einzeln prüfen und bestätigen. Standardmäßig nur fehlende Textpools
+  ergänzen, RP-Namen des Ziels beibehalten, nur fehlende ungebundene
+  Bezugspersonen ergänzen. Keine automatische Komplettübernahme.
+  Voraussetzung für das Paket ist nur der ausgewählte Charakter; AddOn-
+  Bestandteile werden jedoch nur über vorhandene geeignete Zieldateien übernommen.
+  Pakete enthalten keine Zugangsdaten, Account-/Pfadbindungen oder
+  sprachunabhängigen Altbestand, können aber persönliche Namen, Lore und
+  Beziehungsinformationen enthalten. Es ist kein vollständiges WoW-Backup.
+- **Textsammlung exportieren… / importieren…** verwenden das bestehende
+  JSON-Sammlungsformat für lokalisierte persönliche Textpools des gewählten
+  AddOns in allen vorhandenen Sprachen. Beim Import standardmäßig nur
+  fehlende Pools hinzufügen oder ausdrücklich passende vorhandene ersetzen.
+  Fremde AddOns und veränderte Zieldateien werden abgewiesen.
+- Unter **Lokale Sicherungen** erscheinen RPTextStudio-Backup-Dateien des
+  gewählten Charakters und AddOns mit Änderungszeit und Größe; ihr Inhalt
+  wird erst bei der Wiederherstellung geprüft. Es wird keine Sicherung
+  vorausgewählt. Bei geändert angezeigtem Sicherungsbestand neu einlesen
+  und neu auswählen.
+- **Ausgewählte Sicherung prüfen und wiederherstellen…** öffnet die vorhandene
+  Änderungsvorschau, ohne den Dateiauswahldialog zu wiederholen. Die
+  Wiederherstellung ersetzt nur den lokalisierten persönlichen Textbestand
+  durch den der ausgewählten Sicherung; neuere Pools können gelöscht
+  werden. Andere SavedVariables-Einstellungen bleiben unverändert.
+  Vor dem Speichern alle WoW-Clients schließen und ausdrücklich bestätigen;
+  Konfliktprüfung und neue Sicherung erfolgen im bestehenden Schreibpfad.
+  Ohne sicher eingelesene Zieldatei bleiben Textsammlung und Wiederherstellung
+  gesperrt. Es werden keine neuen SavedVariables-Dateien angelegt.
+- Alle Aktionen sind offline; keine KI-Anfrage oder automatische Dateiübernahme.
+  Die bisherigen Experten- und Texteditor-Werkzeuge bleiben verfügbar.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,

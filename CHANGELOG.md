@@ -105,7 +105,24 @@ Bestand. Einzel- oder zehn Zufallsausgaben mit Quellnachweis, Modell-Rückfall
 und Statistik. Vor jeder Ausgabe erneut auf geänderte Quellen prüfen.
 Reine lokale Vorschau: keine KI, keine Lua-Ausführung, kein Schreibzugriff,
 kein echter Chat, keine echten Auslöser/Cooldowns oder Laufzeit-Rückfälle
-zwischen Kontexten, Sprachen, Rassen und Altbestand. Praxisabnahme offen.
+zwischen Kontexten, Sprachen, Rassen und Altbestand. PR #110 gemergt:
+sechs Workflows am ersten Commit erfolgreich, fünf am finalen PR-Commit;
+Windows-Workflow dort durch eine falsch eingerückte Testzeile ungültig.
+YAML-Einrückung in U07 korrigiert; erneute Windows-CI und Praxisabnahme offen.
+
+**Nachfolgende Entwicklung – U07 (unveröffentlicht):** „Sichern und übertragen“
+im gemeinsamen Client-/Charakter-/AddOn-Arbeitsbereich. Charakterpaket-Export
+und -Import auch ohne aktuelle AddOn-Datei über die bestehende C05-Werkstatt;
+ausdrückliche Bestandteilauswahl bzw. Einzelübernahme bleibt erforderlich.
+Separater Einstieg für lokalisierte persönliche Textsammlungen eines AddOns.
+Lokale RPTextStudio-Sicherungen mit Name, Änderungszeit und Größe anzeigen,
+keine Inhaltsprüfung beim Auflisten. Auswahl explizit, veränderter
+Sicherungsbestand führt zu erneuter Auswahl. Wiederherstellung nur
+lokalisierter Textpools mit bestehender Vorschau, Konflikt-, WoW-Prozess-
+und Sicherungsprüfung; neuere Pools können entfernt werden. Fehlende/unklare
+Zieldateien sperren Sammlung und Wiederherstellung, Paket bleibt verfügbar.
+Kein vollständiges WoW-Backup, keine neuen SavedVariables, keine KI-Anfrage
+oder automatische Wiederherstellung. Windows-CI und Praxisabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
