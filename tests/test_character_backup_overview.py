@@ -1,9 +1,11 @@
 """Local backup listings never mix accounts/add-ons or claim file validity."""
 import os
 import unittest
+from unittest.mock import patch
 
 from character_backup_overview import inspect_backups
 from character_texts import CharacterDataError
+from character_text_transfer import list_backups
 from test_character_comparison import ADDON, SAVED, Fixture
 
 
@@ -27,6 +29,7 @@ class BackupOverviewTests(Fixture, unittest.TestCase):
         self.assertEqual([x.name for x in entries], [newer.name, older.name])
         self.assertEqual(entries[0].size, len(b"not validated"))
         self.assertEqual(entries[0].modified_ns, newer.stat().st_mtime_ns)
+        self.assertEqual(entries[0].link_count, 1)
         self.assertEqual(self.path.read_bytes(), SAVED)
         self.assertEqual(self.other_path.read_bytes(), SAVED)
 
@@ -51,6 +54,25 @@ class BackupOverviewTests(Fixture, unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("symlink support unavailable")
         self.assertEqual(len(inspect_backups(self.char, ADDON)), 1)
+
+    def test_hardlinked_backup_excluded_and_change_during_inspection_rejected(self):
+        backup = self.backup("real")
+        link = self.char.saved_variables / f"{ADDON}.lua.rptextstudio.link.bak"
+        try:
+            os.link(self.other_path, link)
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links unavailable")
+        self.assertEqual([entry.name for entry in inspect_backups(self.char, ADDON)], [backup.name])
+        link.unlink()
+
+        def link_after_listing(character, addon):
+            names = list_backups(character, addon)
+            os.link(backup, link)
+            return names
+
+        with patch("character_backup_overview.list_backups", side_effect=link_after_listing):
+            with self.assertRaises(CharacterDataError):
+                inspect_backups(self.char, ADDON)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ class BackupEntry:
     changed_ns: int
     device: int
     inode: int
+    link_count: int
 
 
 def inspect_backups(character, addon):
@@ -28,6 +29,8 @@ def inspect_backups(character, addon):
         if not _safe_path(path, directory=False):
             raise CharacterDataError("Sicherungsbestand wurde geändert. Bitte neu einlesen.")
         stat = path.stat()
+        if stat.st_nlink != 1:
+            raise CharacterDataError("Sicherungsbestand wurde geändert. Bitte neu einlesen.")
         entries.append(BackupEntry(name, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns,
-                                   stat.st_dev, stat.st_ino))
+                                   stat.st_dev, stat.st_ino, stat.st_nlink))
     return tuple(entries)
