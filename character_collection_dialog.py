@@ -123,7 +123,7 @@ def preview_job(parent, job, provider, *, resumed=False):
 
 class CollectionDialog(QDialog):
     def __init__(self, character, addon, snapshot, parent=None, *, profile_directory=None,
-                 initial_mode=None, initial_locale=None, initial_goal=None):
+                 initial_mode=None, initial_locale=None, initial_goal=None, initial_source_locale=None):
         super().__init__(parent)
         if initial_mode is not None and initial_mode not in MODES:
             raise GenerationError("Unbekannte Aufgabe für die KI-Sammlung.")
@@ -131,6 +131,9 @@ class CollectionDialog(QDialog):
             raise GenerationError("Nicht unterstützte Sprache für die KI-Sammlung.")
         if initial_goal is not None and (initial_mode != "revise" or initial_goal not in GOALS):
             raise GenerationError("Ungültiges Überarbeitungsziel.")
+        if initial_source_locale is not None and (initial_mode != "translate"
+                or initial_source_locale not in LOCALES or initial_source_locale == initial_locale):
+            raise GenerationError("Ungültige Quell-/Zielsprachvorgabe für die Übersetzung.")
         self.collection = read_collection(character, addon, snapshot)
         self.profile = load_profile(character, profile_directory).profile
         self.catalog = discover_collection_catalog(character.client_root, addon)
@@ -374,6 +377,8 @@ class CollectionDialog(QDialog):
             self.mode.setCurrentIndex(self.mode.findData(initial_mode))
         if initial_locale is not None:
             self.language.setCurrentIndex(self.language.findData(initial_locale))
+        if initial_source_locale is not None:
+            self.source_language.setCurrentIndex(self.source_language.findData(initial_source_locale))
         if initial_goal is not None:
             self.goal.setCurrentIndex(self.goal.findData(initial_goal))
         self.mode.currentIndexChanged.connect(self.rebuild_choices)

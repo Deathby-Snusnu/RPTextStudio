@@ -1083,7 +1083,7 @@ Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
-  „KI-Textwerkstatt“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  „KI-Textwerkstatt“, „Übersetzungen“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
@@ -1219,6 +1219,44 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   Keine automatische Wiederholung oder Übernahme; bei einer Übernahme bleiben
   Konflikt-, WoW-Prozess- und Sicherungsprüfungen verbindlich. Direkte
   Expertenfunktionen und die KI-Werkzeuge unter „Meine RP-Texte“ bleiben erhalten.
+
+### Übersetzungen (U05, unveröffentlicht)
+
+- Öffne **Übersetzungen** über die Anwendernavigation oder die Startseite.
+  Mit derselben WoW-Installation, demselben Charakter (Account/Realm
+  unterscheidbar) und AddOn wie unter „Meine RP-Texte“ arbeiten.
+- Persönliche lokalisierte Textpools werden nach Originalschlüssel und Kontext
+  zusammengefasst. Die Spalten **DE**, **EN**, **FR** zählen persönliche
+  Varianten; „–“ bedeutet kein persönlicher Pool mit Texten. Standardtexte
+  und sprachunabhängiger Altbestand sind keine Übersetzungsquellen. Ein
+  vorhandener Zielpool ist kein Nachweis einer vollständigen oder guten
+  Übersetzung. Gleiche Zeilennummern werden nicht automatisch verknüpft.
+- Wähle **Quellsprache** und **Zielsprache** (alle sechs Richtungen möglich;
+  gleiche Sprache ist ungültig). Die Liste unterscheidet vorhandene Zielpools,
+  fehlende auswählbare Übersetzungsziele, fehlende persönliche Quelltexte,
+  lokal nicht eindeutig belegte Ziele und inkompatible Platzhalter.
+  Die lokale Sammlungsprüfung ist absichtlich streng; bei unvollständig
+  auswertbarem Bestand wird kein vermeintlich fehlender Pool angeboten.
+  Quellenhinweise erscheinen im Tooltip. Das ist keine Live-Aussage über WoW.
+- Nach Status oder RP-Schlüssel, Kontext und Textinhalt filtern. Pool
+  auswählen, um vorhandene Quell- und Zieltexte nebeneinander zu lesen.
+  Die Filter in dieser Übersicht ändern nur die Anzeige.
+- **Fehlende Übersetzungen vorbereiten…** öffnet die bekannte KI-Sammlung
+  mit der gewählten Quell-/Zielsprache und dem Modus „Fehlende Übersetzungen
+  erstellen“. Der Sprachfilter gilt als Voreinstellung, nicht als
+  unveränderliche Beschränkung; keine Pools sind automatisch markiert.
+  Pools bewusst auswählen und sämtliche Nutzdaten und Kostenhinweise
+  vor dem Versand prüfen. Ein Charakterprofil ist optional.
+  Bei zwischenzeitlich geänderten Dateien muss die aktualisierte Übersicht
+  vor dem Öffnen erneut bestätigt werden.
+- Ein vorhandener oder nicht sicher prüfbarer lokaler KI-Arbeitsstand
+  sperrt neue Übersetzungsstarts. **Arbeitsstand prüfen…** öffnet denselben
+  Sammlungsdialog. Keine automatische Wiederherstellung oder Wiederaufnahme.
+  Nur vollständige freigegebene Zielpools können exportiert oder nach
+  erneuter Konflikt-, Datei- und WoW-Prozessprüfung mit Sicherung übernommen
+  werden. Bereits vorhandene Übersetzungen bleiben im Übersetzungsmodus
+  unverändert. Die Expertenfunktionen zum Übersetzen/Verknüpfen allgemeiner
+  AddOn-Quelltexte sind weiterhin separat verfügbar.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,
