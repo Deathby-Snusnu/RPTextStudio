@@ -128,9 +128,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Translation overview tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_translations.py -v
           if ($LASTEXITCODE -ne 0) { throw "User translations tests failed" }
-          python -m unittest discover -s tests -p test_character_simulator.py -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_simulator.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character simulator tests failed" }
-          python -m unittest discover -s tests -p test_user_simulator.py -v
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_simulator.py -v
           if ($LASTEXITCODE -ne 0) { throw "User simulator tests failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_view_mode.py -v
           if ($LASTEXITCODE -ne 0) { throw "User and expert view navigation tests failed" }
