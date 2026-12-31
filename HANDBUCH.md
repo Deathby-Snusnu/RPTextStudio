@@ -1083,7 +1083,7 @@ Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
 Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
-  „KI-Textwerkstatt“, „Übersetzungen“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
+  „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation
   führt zur Startseite, zum selben Charakter-Arbeitsbereich, zu Meine AddOns
   im Hauptfenster und zu bestehenden Einstellungs-/Hilfedialogen. Zum ersten Mal wird die WoW-Installation ausdrücklich gewählt.
 - Die Expertenansicht behält alle bisherigen Reiter, Menüs und Funktionen.
@@ -1257,6 +1257,38 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   werden. Bereits vorhandene Übersetzungen bleiben im Übersetzungsmodus
   unverändert. Die Expertenfunktionen zum Übersetzen/Verknüpfen allgemeiner
   AddOn-Quelltexte sind weiterhin separat verfügbar.
+
+### RP-Simulator (U06, unveröffentlicht)
+
+- Öffne **RP-Simulator** in der Anwendernavigation oder über die Startseite.
+  Wähle bewusst WoW-Installation, Charakter und AddOn; dieselbe Auswahl gilt
+  in den anderen persönlichen Arbeitsbereichen.
+- Filtere nach Sprache, Textbereich, Schlüssel, Kontext oder Text. Die Tabelle
+  zeigt nur lokal auswertbare persönliche Sprachpools und literale
+  Standardpools. „–“ bedeutet keine eindeutige Variante in dieser Quelle;
+  Quellenhinweise erscheinen im Tooltip. Das ist kein Live-Ladestatus.
+- Wähle einen Pool und die Quelle **Persönlich** oder **Lokaler Standard**.
+  Wähle eine konkrete Variante oder eine zufällige verwendbare Variante.
+  Testnamen für Ziel (%s) und beim HexerRP Dämon (%p) sind optional, sofern der
+  Text sie nicht benötigt. %% ergibt ein Prozentzeichen. Ungültige Texte und
+  fehlende Platzhalterwerte werden nicht ausgegeben; auch die Länge der
+  ersetzten Variante wird geprüft. Musikbezogene Pools erscheinen nur als Text.
+- **Gewichtete Testauswahl** ist nur verfügbar, wenn die lokale TOC-Version
+  die dokumentierte Mindestversion erfüllt, die gespeicherte Priorität lesbar
+  und der persönliche Bestand vollständig auswertbar ist. Der Testwert
+  startet mit der gelesenen Priorität, verändert sie jedoch nicht in WoW.
+  0 % wählt nur Standard, 100 % bevorzugt persönliche Texte; dazwischen entscheidet
+  ein Zufallswurf. Bei nicht verwendbarer bevorzugter Quelle ist im Modell
+  ein Rückfall auf die andere Quelle möglich (außer bei 0 %), ausschließlich
+  innerhalb desselben Schlüssels, Kontexts und derselben Sprache.
+- **Testausgabe erzeugen** zeigt eine Probe mit Charaktername und Quelle;
+  **10 Zufallsausgaben testen** zeigt bei Zufallsauswahl zehn Proben mit
+  Quellenstatistik. Geänderte Dateien erfordern erneute Poolauswahl.
+  Vorschau und Testwerte werden nicht in Charakterdateien gespeichert.
+- Das Modell ist ausdrücklich keine WoW-Laufzeit: keine Lua-Ausführung,
+  KI-Anfrage, echten Chatkanäle, Zielzustände, Zauber-/Chat-Auslöser oder
+  Cooldowns; keine Rassen-, Sprach-, Kontext- oder Altbestand-Rückfälle.
+  Die tatsächliche Ingame-Ausgabe muss weiterhin separat geprüft werden.
 
 Die Startseite ist die erste Stufe des UX-Umbaus. Die bestehenden Dialoge
 werden weiterverwendet; Aufgabenansichten, vereinfachte Bezeichnungen,

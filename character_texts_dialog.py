@@ -48,6 +48,7 @@ class _CharacterTexts:
         self.overview = None
         self.workshop = None
         self.translation_page = None
+        self.simulator_page = None
         self.user_mode = bool(user_mode and with_overview)
         self._addon_scope_initialized = False
         self.addon_scope = None
@@ -269,6 +270,9 @@ class _CharacterTexts:
             from character_translation_page import TranslationPage
             self.translation_page = TranslationPage(self)
             self.sections.addWidget(self.translation_page)
+            from character_simulator_page import SimulatorPage
+            self.simulator_page = SimulatorPage(self)
+            self.sections.addWidget(self.simulator_page)
         self.set_user_mode(self.user_mode, refresh=False)
         self.set_section(self.section, refresh=False)
         self.reload()
@@ -360,7 +364,7 @@ class _CharacterTexts:
 
     def set_section(self, section, *, refresh=True):
         pages = {"characters": self.overview, "texts": self.texts_page, "ai": self.workshop,
-                 "translations": self.translation_page}
+                 "translations": self.translation_page, "simulator": self.simulator_page}
         self.section = section if pages.get(section) is not None else "texts"
         self.scope.setVisible(self.section != "characters")
         self.character_inventory_button.setVisible(self.section == "texts")
@@ -412,6 +416,8 @@ class _CharacterTexts:
             self.workshop.refresh()
         elif self.section == "translations" and self.translation_page is not None:
             self.translation_page.refresh()
+        elif self.section == "simulator" and self.simulator_page is not None:
+            self.simulator_page.refresh()
 
     def load_inventory(self, *_):
         if self.section == "characters":
