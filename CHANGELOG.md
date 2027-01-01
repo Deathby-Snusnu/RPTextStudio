@@ -220,7 +220,8 @@ Charakterpaket-Import zwischen zwei künstlichen Installationen festgehalten.
 Charakterpaket-Dialog und lokale Profil-/Kontaktprüfung zeigen jetzt zusätzlich
 den vollständigen WoW-Installationspfad, damit gleichnamige lokale Zielidentitäten
 unterscheidbar sind. Paketformat, Schreibpfade und Schutzprüfungen unverändert.
-Erneute Testumgebungsbestätigung, GUI-CI und praktische Nachprüfung offen.
+Testumgebung der praktischen Fälle nach PR #120 bestätigt; GUI-CI und
+praktische Nachprüfung der neuen Anzeige offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

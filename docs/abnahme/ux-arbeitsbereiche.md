@@ -295,11 +295,20 @@ KI-/WoW-/Update-/Installer-Abnahme. Die vollständige Freigabe bleibt offen.
 ### A02g – Weitere praktische Befunde (01.01.2027)
 
 Fortsetzung mit demselben künstlichen Testbestand in RPTextStudio 2.6.2 ·
-Quellcode. Die zuvor bestätigte Testumgebung (siehe A02f) ist der
-Bezugsstand; eine erneute Bestätigung des lokalen Git-Commits, Arbeitsbaums
-und der unveränderten OS-/Anzeigeparameter für diese Runde wurde angefragt.
-Bis dahin gelten die nachstehenden Ergebnisse als **vorläufig protokolliert**,
-nicht als formal abgeschlossene praktische Abnahme.
+Quellcode. Der Tester hat die Angaben im Anschluss an die Testfälle am
+01.01.2027 erneut nachgereicht und den unveränderten Quellstand während der
+Tests ausdrücklich bestätigt:
+
+- Lokaler Checkout: `git rev-parse HEAD` =
+  `90593817f9d4a6c95f1af13a319e2920d35a3556` (Merge-Stand von PR #120).
+  `git status --short` ohne Ausgabe.
+- Windows 10 Pro, Version 22H2, Build 19045.7943, wie in A02f.
+- Bildschirmauflösung 1920 × 1080, Anzeigeskalierung 100 %; die
+  Fenstergröße wurde zwischen den Beobachtungen variiert.
+
+Damit sind die einzelnen Prozesssperren- und Paketfälle mit ihrer
+Testumgebung dokumentiert; die neue UI-02g-Korrektur ist nicht Bestandteil
+dieses getesteten Commits und separat nachzuprüfen.
 
 | Fall | Praktische Beobachtung |
 | --- | --- |
@@ -333,11 +342,11 @@ und übrige UI-03-Fälle sowie gesonderte WoW-/KI-/Installer-Abnahme bleiben off
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; 01.01.2027 |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; 01.01.2027 |
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
 | Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g (Installationspfad im Paketdialog) praktische Nachprüfung offen |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: beobachtete Prozesssperre und Paketübertragung, Testumgebung erneut zu bestätigen; siehe Einzelbefunde, keine vollständige Abnahme |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle bei bestätigter Testumgebung; siehe Einzelbefunde, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
