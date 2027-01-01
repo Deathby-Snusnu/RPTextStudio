@@ -3,11 +3,12 @@ from datetime import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QGroupBox, QHBoxLayout, QPushButton, QTableWidget,
+    QAbstractItemView, QGroupBox, QHBoxLayout, QPushButton,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from character_backup_overview import inspect_backups
+from workspace_layout import WorkspaceTable, fit_workspace_columns
 from character_overview import plain_label
 from character_texts import ADDONS, CharacterDataError, discover_characters
 
@@ -69,7 +70,7 @@ class BackupPage(QWidget):
         backup_layout = QVBoxLayout(backups)
         self.backup_status = plain_label()
         backup_layout.addWidget(self.backup_status)
-        self.table = QTableWidget(0, 3)
+        self.table = WorkspaceTable(0, 3)
         self.table.setAccessibleName("Lokale RPTextStudio-Sicherungen")
         self.table.setHorizontalHeaderLabels(("Geändert (lokal)", "Größe (Bytes)", "Sicherungsdatei"))
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -138,10 +139,10 @@ class BackupPage(QWidget):
                     date = "Unbekannt"
                 for col, value in enumerate((date, str(entry.size), entry.name)):
                     item = QTableWidgetItem(value)
-                    if col == 2:
-                        item.setToolTip(entry.name)
+                    item.setToolTip(value)
                     self.table.setItem(i, col, item)
-            self.table.resizeColumnsToContents()
+            fit_workspace_columns(self.table)
+            self.table.updateGeometry()
         finally:
             self.table.blockSignals(False)
         self.backup_status.setText(note)

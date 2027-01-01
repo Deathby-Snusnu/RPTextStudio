@@ -18,6 +18,7 @@ from character_contacts import ContactBook, load_book, new_contact, save_book
 from character_relationships import RelatedCharacter
 from character_texts import Character, inventory_from_bytes
 from character_text_transfer import export_bundle, parse_bundle
+from character_workspace import workspace_path
 from view_mode import EXPERT, USER
 from wow_detection import inspect_client
 
@@ -25,7 +26,7 @@ try:
     from PySide6.QtCore import QSettings, Qt
     from PySide6.QtGui import QFontInfo, QRawFont
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea, QWidget
+    from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea, QVBoxLayout, QWidget
 except ImportError:
     QApplication = None
 
@@ -170,7 +171,39 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         studio.close()
         self.app.processEvents()
 
-    def capture(self, studio, name):
+    @staticmethod
+    def enclosing_scrolls(widget):
+        parent = widget.parentWidget()
+        while parent is not None:
+            if isinstance(parent, QScrollArea):
+                yield parent
+            parent = parent.parentWidget()
+
+    def action_visible(self, widget):
+        return widget.isVisible() and all(
+            scroll.viewport().rect().contains(widget.rect().translated(
+                widget.mapTo(scroll.viewport(), widget.rect().topLeft())))
+            for scroll in self.enclosing_scrolls(widget))
+
+    def verify_action_reachability(self, actions):
+        results = []
+        for action in actions:
+            initial = self.action_visible(action)
+            scrolls = list(self.enclosing_scrolls(action))
+            offsets = [(s.horizontalScrollBar().value(), s.verticalScrollBar().value()) for s in scrolls]
+            for scroll in scrolls:
+                scroll.ensureWidgetVisible(action, 0, 0)
+                self.app.processEvents()
+            reached = self.action_visible(action)
+            results.append({"label": action.text(), "initially_visible": initial, "scroll_reachable": reached})
+            self.assertTrue(reached, f"Aktion nicht vollständig erreichbar: {action.text()}")
+            for scroll, (x, y) in zip(scrolls, offsets):
+                scroll.horizontalScrollBar().setValue(x)
+                scroll.verticalScrollBar().setValue(y)
+            self.app.processEvents()
+        return results
+
+    def capture(self, studio, name, actions=()):
         dest = Path(self.capture_dir) if self.capture_dir else None
         if dest is not None:
             dest.mkdir(parents=True, exist_ok=True)
@@ -191,6 +224,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
                     self.assertGreater(scroll.viewport().width(), 0)
                     self.assertGreater(scroll.viewport().height(), 0)
                 self.app.processEvents()
+                action_checks = self.verify_action_reachability(actions)
                 if dest is None:
                     continue
                 pixmap = studio.grab()
@@ -206,6 +240,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
                                       "actual_widget": [studio.width(), studio.height()],
                                       "image_pixels": [pixmap.width(), pixmap.height()],
                                       "device_pixel_ratio": dpr,
+                                      "action_checks": action_checks,
                                       "scroll_ranges": [
                                           {"viewport": [scroll.viewport().width(), scroll.viewport().height()],
                                            "horizontal": scroll.horizontalScrollBar().maximum(),
@@ -213,6 +248,28 @@ class UserWorkspaceAcceptance(unittest.TestCase):
                                           for scroll in visible_scrolls]})
         studio.resize(1320, 800)
         self.app.processEvents()
+
+    def test_inactive_workspace_does_not_inflate_active_page(self):
+        from workspace_layout import ActivePageStack
+        stack = ActivePageStack()
+        self.addCleanup(stack.close)
+        small, tall = QWidget(), QWidget()
+        for page, height in ((small, 60), (tall, 900)):
+            layout = QVBoxLayout(page)
+            button = QPushButton("Testaktion")
+            button.setMinimumHeight(height)
+            layout.addWidget(button)
+            stack.addWidget(page)
+        stack.setCurrentWidget(small)
+        self.assertIs(stack.currentWidget(), small)
+        self.assertLess(stack.minimumSizeHint().height(), 200)
+        self.assertLess(stack.layout().minimumSize().height(), 200)
+        stack.setCurrentWidget(tall)
+        self.assertGreaterEqual(stack.minimumSizeHint().height(), 900)
+        stack.setCurrentWidget(small)
+        self.assertLess(stack.layout().minimumSize().height(), 200)
+        self.assertEqual(self.fixture_bytes(), self.before)
+        self.assert_no_external_calls()
 
     def test_workspace_scroll_reaches_wide_and_tall_controls(self):
         from workspace_layout import scroll_body
@@ -288,7 +345,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.assertEqual(panel.overview.character(), self.first)
         self.assertEqual(panel.overview.fields["name"].text(), self.profile.name)
         self.assertIn("Fiora", panel.overview.contacts.toPlainText())
-        self.capture(studio, "02-charaktere")
+        self.capture(studio, "02-charaktere", (panel.overview.profile_button, panel.overview.contacts_button))
 
         studio.user_navigation.personal.click()
         selector = panel.character
@@ -299,19 +356,36 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         row = next(i for i, p in enumerate(panel.visible_pools) if (p.key, p.context) == ("AGREE", "ziel"))
         panel.table.selectRow(row)
         self.assertTrue(panel.edit_button.isEnabled())
-        self.capture(studio, "03-rp-texte")
+        self.capture(studio, "03-rp-texte", (panel.add_button, panel.edit_button, panel.delete_button, panel.comparison_button, panel.more_button))
 
         studio.user_navigation.workshop.click()
         self.assertEqual(panel.workshop.state.character, self.first)
         self.assertTrue(panel.workshop.task_buttons["generate"].isEnabled())
-        self.capture(studio, "04-ki-werkstatt")
+        self.capture(studio, "04-ki-werkstatt", tuple(panel.workshop.task_buttons.values()))
 
         studio.user_navigation.translations.click()
         translations = panel.translation_page
         self.assertEqual(translations.state.character, self.first)
         self.assertGreater(translations.table.rowCount(), 0)
         translations.table.selectRow(0)
-        self.capture(studio, "05-uebersetzungen")
+        self.assertEqual(translations.state.checkpoint, "absent")
+        self.assertTrue(translations.checkpoint_button.isHidden())
+        self.capture(studio, "05-uebersetzungen", (translations.prepare_button,))
+        checkpoint = workspace_path(self.first, ADDON)
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.write_bytes(b"synthetic checkpoint")
+        panel.reload()
+        self.assertEqual(translations.state.checkpoint, "present")
+        self.assertTrue(translations.checkpoint_button.isEnabled())
+        self.assertFalse(translations.prepare_button.isEnabled())
+        for width, height in ((1320, 800), (1024, 768)):
+            with self.subTest(page="05-uebersetzungen-checkpoint", requested=f"{width}x{height}"):
+                studio.resize(width, height)
+                self.app.processEvents()
+                self.assertEqual((studio.width(), studio.height()), (width, height))
+                self.verify_action_reachability((translations.checkpoint_button,))
+        checkpoint.unlink()
+        panel.reload()
 
         studio.user_navigation.simulator.click()
         simulator = panel.simulator_page
@@ -321,7 +395,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         simulator.variant.setCurrentIndex(1)
         simulator.sample_button.click()
         self.assertIn("Alpha grüßt Testziel", simulator.output.toPlainText())
-        self.capture(studio, "06-simulator")
+        self.capture(studio, "06-simulator", (simulator.sample_button, simulator.batch_button, simulator.clear_button))
 
         studio.user_navigation.backup.click()
         backup = panel.backup_page
@@ -329,7 +403,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.assertFalse(backup.restore.isEnabled())
         backup.table.selectRow(0)
         self.assertTrue(backup.restore.isEnabled())
-        self.capture(studio, "07-sichern")
+        self.capture(studio, "07-sichern", (backup.package_export, backup.package_import, backup.collection_export, backup.collection_import, backup.restore))
 
         studio.user_navigation.settings.click()
         self.assertTrue(studio.user_navigation.settings.isChecked())

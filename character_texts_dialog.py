@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget, QStackedWidget, QCheckBox, QMenu, QSplitter,
 )
 
+from workspace_layout import ActivePageStack, WorkspaceTable, fit_workspace_columns
+
 from character_texts import (
     ADDONS, LOCALES, LEGACY, CharacterDataError, discover_characters,
     read_personal_bytes, inventory_from_bytes,
@@ -75,7 +77,7 @@ class _CharacterTexts:
         self.reload_button = QPushButton("Neu einlesen")
         controls.addWidget(self.reload_button)
         layout.addLayout(controls)
-        self.sections = QStackedWidget()
+        self.sections = ActivePageStack() if with_overview else QStackedWidget()
         self.texts_page = QWidget()
         self.sections.addWidget(self.texts_page)
         root_layout.addWidget(self.sections, 1)
@@ -165,7 +167,7 @@ class _CharacterTexts:
         else:
             filters.addWidget(self.search, 1)
             layout.addLayout(filters)
-        self.table = QTableWidget(0, 5)
+        self.table = (WorkspaceTable if with_overview else QTableWidget)(0, 5)
         self.table.setHorizontalHeaderLabels(("Sprache", "Bereich", "Schlüssel", "Kontext", "Texte"))
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -198,7 +200,8 @@ class _CharacterTexts:
         self.pool_splitter.addWidget(preview_box)
         self.pool_splitter.setStretchFactor(0, 3)
         self.pool_splitter.setStretchFactor(1, 2)
-        layout.addWidget(self.pool_splitter, 1)
+        if not with_overview:
+            layout.addWidget(self.pool_splitter, 1)
         actions = QHBoxLayout()
         self.add_button = QPushButton("Textpool anlegen…")
         self.edit_button = QPushButton("Textpool bearbeiten…")
@@ -227,6 +230,8 @@ class _CharacterTexts:
         self.delete_button.clicked.connect(self.delete_pool)
         self.revision_button.clicked.connect(self.open_revision)
         layout.addLayout(actions)
+        if with_overview:
+            layout.addWidget(self.pool_splitter, 1)
         transfer = QHBoxLayout()
         self.export_button = QPushButton("Sammlung exportieren…")
         self.import_button = QPushButton("Sammlung importieren…")
@@ -584,11 +589,17 @@ class _CharacterTexts:
                       ) if self.user_mode else (pool.locale, KIND_LABELS[area], pool.key, pool.context, str(len(pool.entries)))
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
+                if self.user_mode:
+                    item.setToolTip(value)
                 if col == 2:
                     item.setToolTip(pool.key)
                     item.setData(Qt.UserRole, pool.key)
                 self.table.setItem(row, col, item)
-        self.table.resizeColumnsToContents()
+        if self.user_mode:
+            fit_workspace_columns(self.table)
+        else:
+            self.table.resizeColumnsToContents()
+        self.table.updateGeometry()
         total = len(self.inventory.pools)
         summary = f"{len(self.visible_pools)} von {total} persönlichen Textpools."
         if self.user_mode:
