@@ -1,7 +1,7 @@
 """Task-oriented entry point. All buttons use existing authoritative workflows."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QFrame, QGridLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 
@@ -31,7 +31,10 @@ class UserNavigation(QFrame):
         super().__init__(studio)
         self.setFrameShape(QFrame.StyledPanel)
         self.setAccessibleName("Anwender-Navigation")
-        layout = QVBoxLayout(self)
+        from workspace_layout import scroll_body
+        self.scroll, _body, layout = scroll_body(self, navigation=True)
+        self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Expanding)
+        self.scroll.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Expanding)
         layout.setContentsMargins(12, 16, 12, 12)
         layout.setSpacing(8)
         layout.addWidget(label("RPTextStudio", heading=True))

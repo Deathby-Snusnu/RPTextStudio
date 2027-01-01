@@ -214,10 +214,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character transfer safety test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_transfer_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character transfer dialog test failed" }
-      - name: Cross-workspace UX acceptance and offscreen screenshots
+      - name: Cross-workspace UX acceptance and Windows Qt screenshots
         shell: pwsh
         env:
-          QT_QPA_PLATFORM: offscreen
+          # Use the Windows font engine, not the offscreen plugin that yielded missing glyphs.
+          QT_QPA_PLATFORM: windows
           RPTEXTSTUDIO_UX_CAPTURE_DIR: ${{ runner.temp }}/rptextstudio-ux-preview
         run: |
           $env:RPTEXTSTUDIO_UX_COMMIT = (git rev-parse HEAD).Trim()
@@ -228,10 +229,14 @@ jobs:
           $manifestPath = Join-Path $env:RPTEXTSTUDIO_UX_CAPTURE_DIR "manifest.json"
           if (-not (Test-Path $manifestPath)) { throw "UX screenshot manifest missing" }
           $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
-          if ($manifest.commit -ne $env:RPTEXTSTUDIO_UX_COMMIT -or $manifest.captures.Count -ne 18) {
+          if ($manifest.commit -ne $env:RPTEXTSTUDIO_UX_COMMIT -or $manifest.captures.Count -ne 18 -or
+              $manifest.platform -ne "windows" -or $manifest.glyph_check -ne "passed" -or -not $manifest.font_family) {
             throw "UX screenshot manifest incomplete or mismatched"
           }
           foreach ($capture in $manifest.captures) {
+            if ($capture.requested[0] -ne $capture.actual_widget[0] -or $capture.requested[1] -ne $capture.actual_widget[1]) {
+              throw "UX viewport size mismatch: $($capture.file)"
+            }
             $png = Join-Path $env:RPTEXTSTUDIO_UX_CAPTURE_DIR $capture.file
             if (-not (Test-Path $png -PathType Leaf) -or (Get-Item $png).Length -le 0) {
               throw "UX screenshot missing or empty: $($capture.file)"

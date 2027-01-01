@@ -2,8 +2,9 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton, QWidget
 
+from workspace_layout import scroll_body
 from wow_detection import inspect_client
 from wow_detection_dialog import WoWDetectionDialog
 
@@ -16,7 +17,7 @@ class CharacterWorkspacePage(QWidget):
         self.panel = None
         self.section = "texts"
         self.user_mode = False
-        self.layout_root = QVBoxLayout(self)
+        self.scroll, self.body, self.layout_root = scroll_body(self)
         self.choose_button = QPushButton("WoW-Installation auswählen…")
         self.choose_button.clicked.connect(self.choose_installation)
         self.layout_root.addWidget(self.choose_button, alignment=Qt.AlignLeft)
@@ -48,7 +49,7 @@ class CharacterWorkspacePage(QWidget):
         # Reuse the exact same inventory, confirmation and backup paths as the
         # existing AddOn-manager dialog. No copy of the editing backend.
         from character_texts_dialog import CharacterTextsPanel
-        panel = CharacterTextsPanel(candidate.client_root, self, section=self.section, user_mode=self.user_mode)
+        panel = CharacterTextsPanel(candidate.client_root, self.body, section=self.section, user_mode=self.user_mode)
         panel.overview.texts_requested.connect(lambda: self.texts_requested.emit())
         if self.panel is not None:
             self.layout_root.removeWidget(self.panel)
