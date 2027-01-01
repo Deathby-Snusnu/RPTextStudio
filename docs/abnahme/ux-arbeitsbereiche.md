@@ -24,11 +24,34 @@ Die anschließende Bildsichtung (A02a) zeigte jedoch zwei Abnahmehindernisse:
 | UI-02a: Fenster zu breit | Alle 18 PNGs und Manifest-Einträge: 1944 Pixel/Widget-Einheiten Breite, statt 1320 bzw. 1024; Höhe wie angefordert. | Editor-, Charakter-, eingebetteten AddOn-Bereich und Seitenleiste scrollbar kapseln, lange Gruppen auf mehrere Zeilen verteilen. Keine Verkleinerung der Schrift oder Abschneiden von Buttons erzwingen. |
 | UI-02b: Schrift unlesbar | Alle 18 PNGs zeigen Kästchen statt lesbarer Buchstaben; vollständiger Text-/Kontrast-/Umbruchcheck daher nicht möglich. | Bildstrecke mit Qt-Plattform `windows` (native Font-Engine), Glyphentest für DE/EN/FR-Zeichen, Plattform/Schrift im Manifest protokollieren. Kein Rückschluss auf die Schrift der installierten App aus dem fehlerhaften Offscreen-Artefakt. |
 
-Die Korrekturen müssen im nächsten Windows-Lauf bestätigt und anschließend
-erneut visuell gesichtet werden (A02b). Der Scrollbereich ist ein Fallback
-für breite/hohe Inhalte, kein Nachweis einer vollständig horizontal
-scrollfreien oder barrierefreien Oberfläche. Keine Änderung der Daten-,
-Schreib-, Freigabe- oder Sicherheitslogik.
+### A02b – erneute Bildsichtung (01.01.2027)
+
+PR [#114](https://github.com/Deathby-Snusnu/RPTextStudio/pull/114) ist gemergt.
+Alle sieben Workflows des finalen PR-Commits
+`ef1b2b3acedf403e69c6c444752b20fc13626d28` waren erfolgreich. Die
+[Windows-Bildstrecke 53079116302](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/53079116302/artifacts/18377557274)
+wurde heruntergeladen und alle 18 PNGs bei beiden Größen gesichtet.
+
+| Prüfkriterium | Befund |
+| --- | --- |
+| UI-02a: Fenstergröße | Bestanden: alle 18 Widget- und Bildgrößen exakt 1320 × 800 bzw. 1024 × 768, DPR 1; alle protokollierten horizontalen QScrollArea-Bereiche 0. |
+| UI-02b: Schrift | Bestanden für diese Bildstrecke: native Qt-Plattform windows, Segoe UI, Glyphentest bestanden, lesbare Beschriftungen mit Umlauten. |
+| Startseite, AddOns, Charaktere, KI-Werkstatt, Einstellungen | Navigation und sichtbare Kernaktionen lesbar; vertikaler Scrollweg für weitere Inhalte. Bedienung und Fokus noch praktisch prüfen. |
+| UI-02c: RP-Texte, Übersetzungen, Simulator, Sichern | Tabellen nehmen bei wenigen Testzeilen viel Höhe ein; wichtige Aktionen/Detailvorschauen stehen teils unterhalb des sichtbaren Ausschnitts. Bei Sprache/Bereich/Datum sind einzelne Tabellenzellen unnötig gekürzt. |
+
+A02b verbessert die Platzverteilung im gemeinsamen Charakter-Arbeitsbereich:
+nur die aktive Seite bestimmt dessen bevorzugte Größe; Tabellen haben eine
+kompakte, zeilenabhängige Größenempfehlung und bleiben scrollbar/resizable.
+Textpool- und Übersetzungsaktionen stehen vor der Tabelle, Spalten erhalten
+Schrift-/Stilreserve und vollständige Tooltips. Die bestehenden Seiteninstanzen,
+Zielauswahl, Dialoge und Schreib-/Freigabewege bleiben erhalten.
+Der nächste Windows-Lauf muss die Verbesserung bestätigen; die 18
+Vorschauen erneut bewerten. Der erweiterte Regressionstest prüft die
+vollständige Scroll-Erreichbarkeit ausgewählter realer Aktionsbuttons in
+beiden Fenstergrößen (auch verschachtelte Scrollbereiche) und protokolliert
+deren initiale Sichtbarkeit sowie Erreichbarkeit. Die Scrollpositionen werden
+vor der Bildaufnahme wiederhergestellt. Das ersetzt keine Tastatur-, DPI-,
+Dialog- oder praktische Testabnahme.
 
 Der Windows-Workflow führt den bereichsübergreifenden Test
 `tests/test_user_workspace_acceptance.py` aus. Zwei künstliche WoW-Verzeichnisse
@@ -60,7 +83,7 @@ herunterladen. Es enthält 18 PNG-Dateien (Startseite und acht Anwenderbereiche
 jeweils bei angeforderten 1320 × 800 und 1024 × 768 Widget-Einheiten) sowie
 `manifest.json` mit Commit, Dateinamen, angeforderter und tatsächlicher
 Widget-/Bildgröße, Geräte-Pixelverhältnis (DPR), Qt-Plattform,
-Schriftfamilie/Glyphenprüfung und Scrollbereiche. Die erfasste Widget-Größe
+Schriftfamilie/Glyphenprüfung, Scrollbereiche und ausgewählte Aktionsprüfungen. Die erfasste Widget-Größe
 muss der Anforderung entsprechen; Bildpixel dürfen sich durch DPR
 unterscheiden. Fehlende Glyphen oder abweichende Widget-Größen lassen den
 Test fehlschlagen. Vorhandene PNGs, vollständiges Manifest und grüne CI
@@ -151,10 +174,10 @@ muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A01: `1b0987f037984aedb9ec36a7e949e45fcf0d234d`, 01.01.2027; neuer A02a-Stand noch zu prüfen |
-| Technische CI des Abnahme-Commits | A01: 7/7 erfolgreich, Windows-GUI-Abnahmetest bestanden; A02a: Windows-CI abzuwarten |
-| Bildstrecke 18 PNGs und Manifest | A01: vollständig, aber falsche Breite und fehlende Glyphendarstellung; A02a: neue Bildstrecke ausstehend |
-| Visuelle Abnahme / Abweichungen | A01: UI-02a/UI-02b nicht bestanden, übrige visuelle Kriterien nicht bewertbar; A02b: erneute Sichtung ausstehend |
+| Test-Commit / Build / Datum | A02a: `ef1b2b3acedf403e69c6c444752b20fc13626d28`, 01.01.2027; A02b-CI ausstehend |
+| Technische CI des Abnahme-Commits | A02a: 7/7 erfolgreich, Windows-GUI-Abnahmetest bestanden; A02b: ausstehend |
+| Bildstrecke 18 PNGs und Manifest | A02a: 18/18 vollständig, richtige Größe und lesbare Schrift; A02b: ausstehend |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b nach A02a-Korrektur bestanden; UI-02c: Platzverteilung und Spalten verbessert, neue Sichtung ausstehend |
 | Praktische Windows-Abnahme | offen |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |

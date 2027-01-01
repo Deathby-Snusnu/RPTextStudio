@@ -164,8 +164,18 @@ Navigation erhalten eigene Scrollbereiche; Originalwidgets und vorhandene
 Aktionen bleiben erhalten. Breite Bediengruppen auf mehrere Zeilen
 verteilt. Windows-Bilder mit nativer Qt-Plattform, Glyphen-/Größenprüfung
 und Scroll-/DPR-Manifest; Test für scrollbare breite/hohe Inhalte. Neuer
-Windows-Lauf, Bildsichtung und praktische Abnahme noch offen. Keine
-Änderung der Version, kein Release.
+Windows-Lauf erfolgreich (PR #114, 7/7); 18/18 neue PNGs entsprechen der
+Sollgröße und zeigen lesbare native Segoe-UI-Schrift. Praktische Abnahme
+noch offen. Keine Änderung der Version, kein Release.
+
+**Nachfolgende Entwicklung – A02b (unveröffentlicht):** Zweite Bildsichtung
+identifiziert unnötige Tabellenhöhe, abgeschnittene Zellen und zunächst
+verdeckte Aktionen. Aktivseitenabhängige Stack-Größe, kompakte Tabellen
+mit Schriftreserve/Tooltips, Textpool- und Übersetzungsaktionen oberhalb
+der Tabelle. GUI-Test für versteckte Seiten und Scroll-Erreichbarkeit
+realer Aktionen bei beiden Testgrößen. Alle vorhandenen Seiten und
+Freigabewege bleiben erhalten; neue Windows-Bildstrecke und praktische
+Abnahme ausstehend. Kein Release.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

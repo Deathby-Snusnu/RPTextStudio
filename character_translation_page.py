@@ -4,9 +4,10 @@ from collections import Counter
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-    QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QSplitter, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from workspace_layout import WorkspaceTable, fit_workspace_columns
 from character_overview import plain_label
 from character_pool_kinds import pool_kind
 from character_text_presentation import AREA_LABELS, CONTEXT_LABELS, LANGUAGE_LABELS, readable_key
@@ -65,7 +66,7 @@ class TranslationPage(QWidget):
         layout.addLayout(filters)
         self.summary = plain_label()
         layout.addWidget(self.summary)
-        self.table = QTableWidget(0, 7)
+        self.table = WorkspaceTable(0, 7)
         self.table.setHorizontalHeaderLabels(("RP-Schlüssel", "Bereich", "Kontext", "DE", "EN", "FR", "Zielstatus"))
         self.table.setAccessibleName("Persönliche Sprachpools")
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -106,7 +107,7 @@ class TranslationPage(QWidget):
         actions.addWidget(self.prepare_button)
         actions.addWidget(self.checkpoint_button)
         actions.addStretch(1)
-        layout.addLayout(actions)
+        layout.insertLayout(layout.indexOf(self.table), actions)
         self.source.currentIndexChanged.connect(self.rebuild_rows)
         self.destination.currentIndexChanged.connect(self.rebuild_rows)
         self.status_filter.currentIndexChanged.connect(self.refresh_table)
@@ -169,6 +170,7 @@ class TranslationPage(QWidget):
                       *(str(len(p.entries)) if p else "–" for p in row.pools), STATUS_LABELS[row.status])
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
+                item.setToolTip(value)
                 if col == 0:
                     item.setData(Qt.UserRole, row.key)
                     item.setToolTip(row.key)
@@ -176,7 +178,8 @@ class TranslationPage(QWidget):
                     item.setTextAlignment(Qt.AlignCenter)
                     item.setToolTip("Anzahl persönlicher Varianten; – = kein persönlicher Pool mit Texten")
                 self.table.setItem(index, col, item)
-        self.table.resizeColumnsToContents()
+        fit_workspace_columns(self.table)
+        self.table.updateGeometry()
         source, target = self.direction()
         counts = Counter(row.status for row in self.rows)
         if self.error:

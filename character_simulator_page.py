@@ -4,9 +4,10 @@ from html import escape
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-    QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QSpinBox, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from workspace_layout import WorkspaceTable, fit_workspace_columns
 from character_overview import plain_label
 from character_pool_kinds import available_kinds, pool_kind
 from character_simulator import (
@@ -59,7 +60,7 @@ class SimulatorPage(QWidget):
         layout.addWidget(self.search)
         self.summary = plain_label()
         layout.addWidget(self.summary)
-        self.table = QTableWidget(0, 5)
+        self.table = WorkspaceTable(0, 5)
         self.table.setHorizontalHeaderLabels(("RP-Schlüssel", "Bereich", "Kontext", "Persönlich", "Standard"))
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -205,11 +206,13 @@ class SimulatorPage(QWidget):
                           str(len(row.standard.entries)) if row.standard else "–")
                 for col, value in enumerate(values):
                     item = QTableWidgetItem(value)
+                    item.setToolTip(value)
                     if col == 0:
                         item.setData(Qt.UserRole, row.key)
                         item.setToolTip(row.key)
                     self.table.setItem(i, col, item)
-            self.table.resizeColumnsToContents()
+            fit_workspace_columns(self.table)
+            self.table.updateGeometry()
             qualifier = "" if data.personal_complete else " Persönlicher Teilbestand; gewichtete Auswahl gesperrt."
             message = (f"{len(self.visible)} von {len(data.rows)} lokal auswertbaren Pools. "
                        "– = keine eindeutige Variante in dieser Quelle." + qualifier)

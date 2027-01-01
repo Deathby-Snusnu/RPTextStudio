@@ -130,6 +130,14 @@ Installation installieren.
 fehlende Schriftglyphen. Scrollbare Arbeitsbereiche und kompaktere
 Bediengruppen beheben die Mindestgrößenfalle; die Windows-Bildstrecke
 prüft nun native Schriftglyphen und tatsächliche Widget-Größen.
+PR #114 gemergt: sieben Workflows erfolgreich, alle 18 neuen Windows-PNGs
+bei beiden Sollgrößen und mit lesbarer Segoe-UI-Schrift gesichtet.
+
+**A02b – Kompaktere Arbeitsbereiche (unveröffentlicht):** Aktive statt
+verdeckte Charakterseite bestimmt die Layoutgröße. Primäre Textpool- und
+Übersetzungsaktionen stehen vor der Liste; kompakte Tabellen und
+vollständige Zell-Tooltips erleichtern die Bedienung. Die erneute
+Windows-Bildstrecke prüft auch die Erreichbarkeit realer Aktionsbuttons.
 Neue CI, Bildsichtung und praktische Windows-Abnahme bleiben Pflicht.
 
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
