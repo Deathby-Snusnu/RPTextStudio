@@ -11,7 +11,9 @@ from view_mode import USER, EXPERT
 
 try:
     from PySide6.QtCore import QSettings
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QDialog
+    from shiboken6 import isValid
 except ImportError:
     QApplication = None
 
@@ -190,9 +192,36 @@ class UserAddonWorkspaceTests(unittest.TestCase):
             self.assertTrue(panel.navigation_blocked())
         with patch.object(panel, "_done", side_effect=nested_result):
             panel._on_done([])
+        original_thread.wait.assert_called_once()
         original_thread.deleteLater.assert_called_once()
         self.assertIsNone(panel.thread)
         self.assertFalse(panel.navigation_blocked())
+
+    def test_scan_worker_finishes_before_cleanup(self):
+        panel = self.panel(embedded=True)
+        candidate = self.candidate("A")
+        for result in ([candidate], RuntimeError("scan failed")):
+            with self.subTest(result=result), \
+                    patch("user_addon_manager_gui.load_paths", return_value=[]), \
+                    patch("user_addon_manager_gui.discover_wow_installations") as discover:
+                if isinstance(result, Exception):
+                    discover.side_effect = result
+                else:
+                    discover.return_value = result
+                panel._start("discover")
+                worker = panel.worker
+                for _ in range(500):
+                    if not panel.navigation_blocked():
+                        break
+                    QTest.qWait(20)
+                self.assertFalse(panel.navigation_blocked())
+                self.assertIsNone(panel.thread)
+                self.assertIsNone(panel.worker)
+                self.assertFalse(isValid(worker))
+                if isinstance(result, Exception):
+                    self.assertIn("scan failed", panel.status.text())
+                else:
+                    self.assertEqual(panel.candidates, result)
 
 
 if __name__ == "__main__":
