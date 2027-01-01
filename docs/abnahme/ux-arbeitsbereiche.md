@@ -249,6 +249,46 @@ Abnahme: Testclient B, bestätigte Speicher-/Import-/Wiederherstellungsfälle,
 Konflikt- und Prozessprüfungen, Tastatur-/Skalierungstests sowie echte
 WoW-/KI-/Update-Prüfungen nicht vollständig ausgeführt. Kein Release.
 
+### Weitere praktische Nachprüfung (01.01.2027, nach PR #118)
+
+PR #118 gemergt (Main-Commit `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`);
+6/6 PR- und 6/6 Main-Workflows erfolgreich. Die folgenden Einzelbefunde
+stammen aus der Windows-Quellcode-Ansicht mit den künstlichen
+Testinstallationen A/B, nicht aus einem installierten Release. Der Tester
+reichte im Anschluss an die Nachprüfung am 01.01.2027 folgende Angaben nach:
+
+- Lokaler Checkout: `git rev-parse HEAD` =
+  `c4d02b0fda1996ba26d5a6ab51c79985e7f47002` (Merge-Stand von PR #118).
+  `git status --short` ohne Ausgabe (keine lokalen Änderungen bei der Kontrolle).
+- Testanzeige: 1920 × 1080 Pixel, Windows-Anzeigeskalierung 100 %,
+  Querformat; durch Anzeigeeinstellungen belegt.
+- Anwendung: RPTextStudio 2.6.2 · Quellcode, kein installiertes Release.
+
+Die Angaben wurden nachträglich bestätigt; weitere Auflösungen und
+Skalierungsstufen sind damit nicht praktisch abgenommen.
+
+| Fall | Praktisches Ergebnis |
+| --- | --- |
+| UI-02e | Bestanden: vor der Auswahl und ohne gestarteten Lauf neutraler Status „Kein Lauf gestartet“. Singular-/Plural-Korrektur durch CI abgedeckt, nicht erneut manuell geprüft. |
+| UI-02f | Bestanden: vier geänderte Alpha-Pools in der Wiederherstellungsvorschau, lesbarer Vorher-/Nachher-Vergleich (z. B. „Alpha stimmt zu“ → „Frueher stimmt zu“), technischer Lua-Diff weiterhin erreichbar. Ohne Checkbox keine Speicherfreigabe. |
+| U03 / UI-03, Zieltrennung | Bestanden für den Installations- und Charakterwechsel: Test-A, Konto-A/Realm-A = Alpha; Test-A, Konto-B/Realm-B = Beta; Test-B, Konto-A/Realm-A = Gamma; Test-B, Konto-B/Realm-B = Delta. Jeweils eigener AGREE/Ziel-Text bei gleichem Charakternamen. Entfernen/Umbenennen einer Figur noch nicht praktisch geprüft. |
+| U03, bestätigtes Schreiben | Bestanden: Test-A/Beta, AGREE/Ziel (deDE) von „Beta grüßt %s“ zu „Beta-Test grüßt %s“ geändert. Vorschau zeigt richtige Zieldatei und Pool; Speichererfolg mit eindeutiger Sicherung (313 Bytes); geänderter Text danach sichtbar. |
+| U07, Wiederherstellung | Bestanden: gerade erzeugte Beta-Sicherung ausgewählt; 0 neue, 1 ersetzter, 0 entfernte Pools. Nach Bestätigung Erfolg, zweite Sicherung (327 Bytes) vorhanden, ursprünglicher Beta-Text wieder sichtbar. |
+| U07, Sammlungsexport und Import ohne Änderungen | Bestanden: lokalisierte Beta-Pools als JSON exportiert; laut Exportdialog ohne Altbestand/Charakteridentität. Alpha-Import „nur fehlende Pools“ meldet 0 neue, ersetzte oder entfernte Pools, 4 vorhandene übersprungen; keine Dateiänderung. |
+| U07, fehlenden Pool importieren | Bestanden: französischer Beta-Pool AGREE/Ziel („Beta salue %s“) erstellt, exportiert, in Alpha importiert. Vergleich: 1 neu, 0 ersetzt, 0 entfernt, 4 übersprungen; Hinweis auf neu hinzugekommenen Platzhalter. Danach neuer FR-Pool sichtbar, deutscher Alpha-Zieltext unverändert; 5 lokalisierte Pools und 1 Alt-Pool angezeigt. |
+| U03, externer Dateikonflikt | Bestanden für die Ablehnung: bei bereits offener Alpha-Änderungsvorschau die künstliche Lua-Datei extern um einen Testkommentar ergänzt. Speicherversuch meldet „Datei wurde seit der Vorschau geändert. Bitte neu einlesen.“ Die Oberfläche zeigt weiterhin „Alpha grüßt %s“. Erneutes Einlesen und unabhängiger Dateibytevergleich nach dem Konflikt sind nicht protokolliert. |
+
+Damit sind die gezielten lokalen Schreib-, Sicherungs-, Wiederherstellungs-,
+Import- und Konfliktfälle nachvollziehbar geprüft. Keine Aussage über die
+Dateibytes aller anderen Figuren nach jedem Schreibvorgang. Kein echter
+KI-Versand, keine produktiven Charakterdaten und kein Release in dieser Runde.
+
+Weiter offen: praktische Prüfung der laufenden WoW-Prozesssperre, weiterer
+Schreibfälle (u. a. Priorität und Löschen), explizit ersetzender Import und
+Charakterpaket, Restfälle UI-03, Umschalten der Expertenansicht mit Entwurf,
+kompakte Fenster, Anzeigeskalierung, Tastatur-/Sprachdialogprüfung, echte
+KI-/WoW-/Update-/Installer-Abnahme. Die vollständige Freigabe bleibt offen.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -267,11 +307,11 @@ WoW-/KI-/Update-Prüfungen nicht vollständig ausgeführt. Kein Release.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`, 01.01.2027 |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, 1920 × 1080, 100 %; 01.01.2027 |
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; praktische Rückmeldung: UI-02d korrigiert, UI-02e/UI-02f Nachprüfung offen |
-| Praktische Windows-Abnahme | erster lokaler Kurztest U01–U08 durchgeführt; siehe Einzelbefunde und verbleibende Prüfungen |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); siehe Einzelbefunde, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
