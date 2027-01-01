@@ -214,6 +214,37 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Character transfer safety test failed" }
           .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_character_text_transfer_dialog.py -v
           if ($LASTEXITCODE -ne 0) { throw "Character transfer dialog test failed" }
+      - name: Cross-workspace UX acceptance and offscreen screenshots
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          RPTEXTSTUDIO_UX_CAPTURE_DIR: ${{ runner.temp }}/rptextstudio-ux-preview
+        run: |
+          $env:RPTEXTSTUDIO_UX_COMMIT = (git rev-parse HEAD).Trim()
+          .\.venv\Scripts\python.exe -c "import PySide6"
+          if ($LASTEXITCODE -ne 0) { throw "Qt missing for mandatory UX acceptance" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_workspace_acceptance.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Cross-workspace UX acceptance failed" }
+          $manifestPath = Join-Path $env:RPTEXTSTUDIO_UX_CAPTURE_DIR "manifest.json"
+          if (-not (Test-Path $manifestPath)) { throw "UX screenshot manifest missing" }
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.commit -ne $env:RPTEXTSTUDIO_UX_COMMIT -or $manifest.captures.Count -ne 18) {
+            throw "UX screenshot manifest incomplete or mismatched"
+          }
+          foreach ($capture in $manifest.captures) {
+            $png = Join-Path $env:RPTEXTSTUDIO_UX_CAPTURE_DIR $capture.file
+            if (-not (Test-Path $png -PathType Leaf) -or (Get-Item $png).Length -le 0) {
+              throw "UX screenshot missing or empty: $($capture.file)"
+            }
+          }
+      - name: Upload synthetic UX screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RPTextStudio-UX-Vorschau
+          path: ${{ runner.temp }}/rptextstudio-ux-preview/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Verify build identity and package
         id: package
         shell: pwsh

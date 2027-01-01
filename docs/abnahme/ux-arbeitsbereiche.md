@@ -1,0 +1,150 @@
+# RPTextStudio – Abnahme der Anwenderbereiche U01–U08
+
+Stand: 31.12.2026. **Interner Entwicklungsstand, kein Release.**
+Die Aufgabenbereiche sind gemergt; die praktische Abnahme bleibt offen.
+PR [#112](https://github.com/Deathby-Snusnu/RPTextStudio/pull/112) enthält
+U08, und alle sechs Workflows des finalen PR-Commits
+`c409b95fc2bf3788565e78bc121a68980be4fe54` sind erfolgreich.
+Der [Windows-Workflow](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/52886021127)
+baute auch ein CI-Setup. Das ist **nicht** der veröffentlichte und signierte
+2.6.2-Installer. Die Versionsnummer des Entwicklungsstands ist noch unverändert.
+
+## A. Reproduzierbare technische Vorprüfung (A01)
+
+Der Windows-Workflow führt den bereichsübergreifenden Test
+`tests/test_user_workspace_acceptance.py` aus. Zwei künstliche WoW-Verzeichnisse
+mit gleichnamigen Figuren in unterschiedlichen Accounts/Realms, getrennten
+RP-Texten, Profilen, Bezugspersonen, Sprachpools und einer Testsicherung
+ermöglichen eine Prüfung ohne echten WoW-Client, echten Zugangsdaten oder
+Produktionsdaten. Leere WoW-Programmdateien dienen ausschließlich als
+Erkennungsmarker und werden **niemals ausgeführt**.
+
+Der Test kontrolliert:
+
+- Gemeinsame Navigation U01–U08, lokale AddOn-Inspektion und ausdrückliche
+  Übergabe des ausgewählten WoW-Clients in den Charakter-Arbeitsbereich.
+- Exakte Auswahl von Client, Account, Realm, Charakter und AddOn; keine
+  stillschweigende Ersatzwahl bei entferntem Charakter; keine alten Daten
+  nach Wechsel zu einem gleichnamigen Charakter/anderen Client.
+- Lokale Profilanzeige, manuelle Textvorschau, KI-/Übersetzungsbereitschaft,
+  Simulator mit Zielnamen und Auswahl einer tatsächlich vorhandenen Sicherung.
+- Unveränderte Test-Dateien und erhaltene ungespeicherte Expertenentwürfe.
+  Python-Netzwerkverbindungen, Browseraufrufe und ungewollte KI-Dialoge
+  werden abgefangen und sind im Test nicht zulässig. Keine echte
+  KI-Anfrage, Installation, Änderung oder Wiederherstellung.
+
+### Bildstrecke
+
+Im erfolgreichen [Windows-Workflow](https://github.com/Deathby-Snusnu/RPTextStudio/actions/workflows/windows-installer.yml)
+des **zu prüfenden** Commits das Artefakt **RPTextStudio-UX-Vorschau**
+herunterladen. Es enthält 18 PNG-Dateien (Startseite und acht Anwenderbereiche
+jeweils bei angeforderten 1320 × 800 und 1024 × 768 Widget-Einheiten) sowie
+`manifest.json` mit Commit, Dateinamen, angeforderter und tatsächlicher
+Widget-/Bildgröße. Qt kann wegen Mindestgrößen oder Skalierung eine andere
+tatsächliche Größe verwenden. Vorhandene PNGs, vollständiges Manifest und
+grüne CI **beweisen keine visuelle Abnahme**. Inhalte sind ausschließlich
+Testdaten und temporäre Pfade des Test-Runners.
+
+Abnahme der Bilder: je Seite Überschriften, Bedienelemente, lesbare Tabellen,
+Zeilenumbrüche, sichtbare Aktionen, Scrollmöglichkeiten und Statusmeldungen
+prüfen. Bei größerer tatsächlicher Mindestgröße die kompakte Darstellung
+als auffällig markieren, nicht als bestanden. Auf echtem Windows zusätzlich
+Tastaturfokus, Hoch-DPI-Skalierung und gewünschte Farbschemata prüfen.
+
+### Quellcode lokal unter Windows prüfen (optional Entwicklerweg)
+
+In einem **separaten** Checkout des konkret zu prüfenden Commits mit Python
+3.12 und PowerShell, nicht in der installierten Produktionsversion:
+
+```powershell
+git rev-parse HEAD
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:QT_QPA_PLATFORM = "offscreen"
+$env:RPTEXTSTUDIO_UX_COMMIT = (git rev-parse HEAD).Trim()
+$env:RPTEXTSTUDIO_UX_CAPTURE_DIR = Join-Path $env:TEMP ("RPTextStudio-UX-" + [guid]::NewGuid())
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_workspace_acceptance.py -v
+$env:RPTEXTSTUDIO_UX_CAPTURE_DIR
+Remove-Item Env:QT_QPA_PLATFORM, Env:RPTEXTSTUDIO_UX_COMMIT, Env:RPTEXTSTUDIO_UX_CAPTURE_DIR
+```
+
+Der letzte Befehl entfernt nur die drei Prozess-Umgebungsvariablen, **nicht**
+die Bilddateien. Der Test muss mit installiertem PySide6 tatsächlich laufen;
+übersprungene GUI-Tests gelten nicht als bestanden. Die neue Bildstrecke kann
+in dem ausgegebenen temporären Ordner angesehen werden. Das Ausgangsverzeichnis
+muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
+
+## B. Praktische Windows-Abnahme
+
+### Vorbereitung und Protokoll
+
+- [ ] Datum, exakter Git-Commit/Build, Testsystem (Windows-Version, Auflösung,
+      Anzeigeskalierung) und Tester notieren. Keine persönlichen Pfade,
+      Zugangsdaten oder Rohkopien von SavedVariables veröffentlichen.
+- [ ] Separaten Testbenutzer/VM und einen gesicherten Testbestand verwenden.
+      Ein bestehendes produktives 2.6.2 **nicht** mit dem gleichnamigen,
+      unveröffentlichten CI-Setup überschreiben. Entwickler können den
+      geprüften Quellstand im isolierten Checkout über
+      `.\.venv\Scripts\python.exe main.py` starten. Ein eigenständiger
+      Setup-/Upgrade-Test erfolgt erst mit eindeutig identifiziertem Testpaket.
+- [ ] Für Schreibtests nur geklonte Testordner bzw. ausdrücklich ausgewählte
+      Testcharaktere verwenden. Originale sichern. Ein laufender WoW-Client
+      darf nur für einen bewusst geplanten Schreibschutztest verwendet werden.
+      Keine kostenpflichtigen KI-Anfragen ohne eigene Freigabe.
+- [ ] Je Fall „bestanden“, „Fehler“ oder „nicht geprüft“ dokumentieren.
+      Nicht ausgeführte Netzwerk-/KI-/Installerprüfungen niemals abhaken.
+
+### B1. Acht Arbeitsbereiche und übergreifende Bedienung
+
+| ID | Handlung im Testbestand | Erwartetes Ergebnis |
+| --- | --- | --- |
+| U01 | AddOn-Bestand bei zwei Installationen ansehen, Filter wechseln und zu Charakteren wechseln; optional ausdrücklich GitHub-Abgleich/Installationsvorschau prüfen, vor Ausführung abbrechen | Keine ungefragte Suche im Netz/Installation; richtige Zielinstallation; laufender AddOn-Vorgang blockiert Ansichtswechsel |
+| U02 | Gleichnamige Figuren in verschiedenen Realms/Accounts auswählen, Testprofil und Kontakt öffnen, Abbruch und gezieltes Speichern erproben | Eindeutige Identität; Daten anderer Figuren unverändert; Kontakte nicht automatisch für KI aktiv |
+| U03 | DE-/EN-/FR- und Bereichsfilter, Schlüssel-/Textsuche, Vorschau; Testpool ändern, Abbruch, bestätigtes Speichern und Priorität prüfen | Nur ausgewählte Datei und Pool; Altbestand geschützt; alte Datei gesichert; bei laufendem WoW oder geändertem Snapshot Speicherung blockiert |
+| U04 | Einzelentwurf/fehlende Pools/Überarbeitung vorbereiten, Sprach- und Zielvorgabe prüfen; bestehenden Testarbeitsstand öffnen und abbrechen | Keine Anfrage beim Öffnen, keine ungewollt markierten Pools, Freigabe und Kostenhinweis; keine ungefragte Übernahme |
+| U05 | DE→EN und EN→FR wählen, vorhandene und fehlende Zielpools ansehen; fehlende Übersetzung vorbereiten und abbrechen | Vorhandene persönliche Sprachpools bleiben erhalten, uneindeutige Quellen und inkompatible Platzhalter werden nicht als sichere Ziele angeboten |
+| U06 | Persönlich/Standard wählen, Zielnamen setzen, einzelne und zufällige Varianten testen; bei belegter Priorität 0/100 testen | Platzhalter korrekt, keine Textdatei geändert; gewichtete Tests nachvollziehbar und klar als Modell gekennzeichnet; keine WoW-Laufzeitbehauptung |
+| U07 | Testpaketbestand auswählen und exportieren, Import prüfen/abbrechen; Sammlung mit fehlenden Pools testen, vorhandene Sicherung explizit auswählen und in Testkopie wiederherstellen | Kein automatischer Import; keine neuen SavedVariables; Vorschau, Konfliktprüfung, neue Sicherung; nur lokalisierte persönliche Pools bei Wiederherstellung |
+| U08 | KI-Einstellungen/Handbuch/Diagnose/Feedback/Unterstützung/Update-Dialog öffnen und jeweils abbrechen oder rein lokal prüfen; bei Bedarf ausdrücklich Metadaten abfragen | Übersicht startet keine Anfrage, Feedback nur Entwurf, Browserlinks erst auf Klick; Zugangsdaten fehlen in Diagnose/Feedback; bestehende Update-Sicherheit bleibt |
+| UI-01 | Anwender-/Expertenansicht mehrfach wechseln, Quellenentwurf öffnen, ändern, nicht speichern, zurückkehren; Programm ohne Entwurf neu starten | Editorinstanz/Entwurf erhalten, Quellaktionen in Anwenderansicht gesperrt, ausdrückliche Ansicht lokal gemerkt |
+| UI-02 | Alle Seiten auf 1920 × 1080 und kompakterem Bildschirm prüfen; Windows-Skalierung 100 %, 125 %, 150 %, ggf. 200 %; Tab/Shift+Tab, Enter, Escape, F1 | Aktionen erreichbar, kein unfreiwilliges Abschneiden oder blockierter Dialog; sinnvolle Fokusfolge, übersichtliche Statusmeldungen und Darstellung |
+| UI-03 | Testcharakter entfernen/umbenennen, Installation wechseln, erneut laden; danach andere gleichnamige Figur ausdrücklich wählen | Keine automatische Ersatzwahl; alte Vorschau/Backup-Auswahl wird nicht auf neues Ziel übertragen |
+
+### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
+
+- [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
+      RP-Texte an Anbieter senden. Bei optionaler KI-Generierung nur künstliche
+      Texte, nach ausdrücklicher Daten-/Kostenfreigabe. Ollama nur falls vorhanden.
+- [ ] Reale Spielausgabe in WoW Forever (bzw. anderen tatsächlich unterstützten
+      Clients) separat mit Testfigur vergleichen; kein Äquivalenzversprechen
+      für den Simulator.
+- [ ] Manuelle Offlineprüfung der Unterstützungslinks im abgemeldeten Browser
+      auf gewünschte öffentliche Angaben und Bestellbarkeit, ohne Kauf oder Spende.
+- [ ] Letzte offene Punkte der [2.6.2-Upgrade-Abnahme](../releases/2.6.2-checklist.md#d-gesonderte-spätere-freigabe)
+      und [Installer-/Signierungsanleitung](../../UPDATE-SIGNING.md) für
+      den späteren Release übernehmen. Kein Installerstart oder Release jetzt.
+
+## C. Auswertung und nächste Schritte
+
+| Feld | Ergebnis |
+| --- | --- |
+| Test-Commit / Build / Datum | offen |
+| Technische CI des Abnahme-Commits | offen |
+| Bildstrecke 18 PNGs und Manifest | offen |
+| Visuelle Abnahme / Abweichungen | offen |
+| Praktische Windows-Abnahme | offen |
+| Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
+| Freigabeentscheidung | noch nicht erteilt |
+
+Melde einen Fehler mit Bereich/ID, reproduzierbaren Schritten, Erwartung,
+tatsächlichem Verhalten, Auflösung/Skalierung sowie ggf. **bereinigtem**
+Screenshot. Datenverlust, falsche Zielidentität, ungewollte Anfrage/Übermittlung,
+blockierte Kernaufgaben und nicht erreichbare Bestätigungs-/Abbruchaktionen
+haben Vorrang vor optischen Verbesserungen.
+
+Offene Querschnittsthemen (Aktionssuche, Designsystem, Barrierearmut,
+geführter Einstieg und weitere Statusanzeigen) stehen weiterhin im
+[Entwicklungsfahrplan](../entwicklungsfahrplan.md). Nach Sichtung der Bilder
+und praktischen Tests entscheiden Maintainer und Tester über Korrekturen,
+Releasenumfang und Versionsnummer. **Keine Veröffentlichung allein aufgrund
+einer grünen CI.**

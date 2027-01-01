@@ -1054,6 +1054,8 @@ class UserAddonManagerPanel(QWidget):
         review_batch = self._operation == "prepare_updates" and self.update_batch is not None
         completed_install = self._operation == "install" and self._batch_waiting_install
         if self.thread:
+            # finished can arrive before worker-thread deferred deletion completes.
+            self.thread.wait()
             self.thread.deleteLater()
         self.thread = None
         self.worker = None
