@@ -35,6 +35,7 @@ try:
     from diagnostics_dialog import DiagnosticsDialog
     from app_update_launch import launch_verified_installer, running_app_mutex
     from update_trust import UpdateTrustError
+    from ui_language import create_qt_application, install_german_dialog_translator
     from PySide6.QtCore import Qt, QSettings
     from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer
@@ -1618,5 +1619,13 @@ def run_studio(app, argv):
 
 
 if __name__=='__main__':
-    app=QApplication(sys.argv)
+    app = create_qt_application(sys.argv)
+    try:
+        install_german_dialog_translator(app)
+    except RuntimeError as exc:
+        QMessageBox.warning(
+            None, "Dialogsprache",
+            f"{exc}\n\nQt-Standardtexte können englisch erscheinen. "
+            "Bitte RPTextStudio bzw. PySide6 erneut installieren."
+        )
     sys.exit(run_studio(app, sys.argv))

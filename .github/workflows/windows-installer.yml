@@ -77,6 +77,15 @@ jobs:
       - name: Build source-identified EXE and installer
         shell: cmd
         run: build_installer.bat < NUL
+      - name: Test German Qt dialogs and packaged language file
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: windows
+        run: |
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_ui_language.py -v
+          if ($LASTEXITCODE -ne 0) { throw "German dialog regression test failed" }
+          .\.venv\Scripts\python.exe -c "from PyInstaller.archive.readers import CArchiveReader; from pathlib import Path; archive=CArchiveReader('dist/RPTextStudio.exe'); member=next(k for k in archive.toc if k.replace(chr(92), '/') == 'translations/qtbase_de.qm'); assert archive.extract(member) == Path('build/qtbase_de.qm').read_bytes()"
+          if ($LASTEXITCODE -ne 0) { throw "German Qt catalog missing from EXE or differs from build input" }
       - name: Test inventory, quality, MusicRP and update dialogs with installed Qt
         shell: pwsh
         env:

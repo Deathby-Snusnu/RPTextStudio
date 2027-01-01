@@ -33,7 +33,7 @@ class RelationshipSuggestionDialog(QDialog):
         self.worker = self.cancelled = None
         self.draft = None
         self.accepted_text = None
-        self.setWindowTitle("Character Workshop · KI-Beziehungsvorschlag")
+        self.setWindowTitle("KI-Textwerkstatt · KI-Beziehungsvorschlag")
         self.resize(790, 730)
         layout = QVBoxLayout(self)
         header = QLabel(f"{main.name} → {contact.name}")

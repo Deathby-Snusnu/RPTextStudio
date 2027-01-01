@@ -187,6 +187,15 @@ frischen temporären Ordner; bestehende Ziele werden abgewiesen.
 Windows-Kurztest und Rückmeldeprotokoll, keine Änderung an der Anwendung
 oder ihrer Versionsnummer. Reale Windows-/WoW-/Releaseabnahme offen.
 
+**Nachfolgende Entwicklung – A02d (unveröffentlicht):** Praktische Abnahme
+begonnen; persönliche Alpha-/Beta-Pools getrennt angezeigt. Gemischtsprachige
+Qt-Standardbuttons zentral auf Deutsch vereinheitlicht (beide Ansichten);
+Qt-eigene Datei- und Ordnerdialoge statt betriebssystemsprachabhängiger
+nativer Dialoge, deutsche Qt-Sprachdatei ausdrücklich in die EXE eingebettet.
+Englische KI-Dialogtitel vereinheitlicht. RP-Sprachen, Button-Funktionen und
+Schreibschutz unverändert. Windows-Regression und praktische Nachprüfung offen.
+Kein Release.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben

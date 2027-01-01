@@ -836,7 +836,7 @@ class _CharacterTexts:
             finally:
                 dialog.deleteLater()
         except (OSError, ProfileError, GenerationError) as exc:
-            warning = QMessageBox(QMessageBox.Warning, "Character Workshop",
+            warning = QMessageBox(QMessageBox.Warning, "KI-Textwerkstatt",
                                   str(exc), QMessageBox.Ok, self)
             warning.setTextFormat(Qt.PlainText)
             warning.exec()

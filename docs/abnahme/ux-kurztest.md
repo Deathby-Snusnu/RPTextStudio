@@ -78,7 +78,7 @@ Durchlauf sind die folgenden Fälle vorgesehen:
 | --- | --- | --- |
 | U01 | Anwenderansicht → Meine AddOns → Pfad wählen, Test-A; danach zu den Charakteren. | RPChatMod 0.7.9 erkennbar, andere AddOns fehlen; keine Installation oder Onlineprüfung automatisch ausgelöst. |
 | U02 | Alpha (Konto-A/Realm-A) wählen, Charakterprofil öffnen; z. B. Arko Testbart anlegen. Bezugsperson Fiora anlegen; Beta wählen und zurückwechseln. | Profil/Kontakt nur bei Alpha, andere Figur bleibt unverändert. |
-| U03 | Alpha → Meine RP-Texte → RPChatMod → Deutsch, AGREE/Ziel; „Bearbeiten…“ öffnen, abbrechen. | Vorschau „Alpha grüßt %s“, keine Speicherung beim Abbruch. |
+| U03 | Alpha → Meine RP-Texte → RPChatMod → Deutsch, AGREE/Ziel; „Bearbeiten…“ öffnen, abbrechen. | Vorschau „Alpha grüßt %s“, bei Beta „Beta grüßt %s“; „Abbrechen“ statt „Cancel“, keine Speicherung beim Abbruch. |
 | U04 | KI-Textwerkstatt → Entwurf/Überarbeitung in DE, fehlende Pools in FR vorbereiten; Hinweise prüfen, vor einer Anfrage abbrechen. | Ohne Schlüssel keine echte Anfrage, keine automatische Übernahme. |
 | U05 | Übersetzungen DE → EN, AGREE/Gruppe und AGREE/Ziel ansehen. | Gruppe hat EN-Zielpool; Ziel fehlt, ist übersetzbar. Vorbereitung darf bestehende EN-Texte nicht ersetzen; abbrechen. |
 | U06 | RP-Simulator → Deutsch, AGREE/Ziel, Persönlich, Zielname Testziel, Variante auswählen und Testausgabe erzeugen. | „Alpha grüßt Testziel“; rein lokale Vorschau, keine Dateiänderung. |
