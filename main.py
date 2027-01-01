@@ -56,7 +56,8 @@ class Studio(QMainWindow):
         self._expert_tab = 0
         self._switching_mode = False
         self.user_addons_panel = None
-        self.setWindowTitle(window_title())
+        # Qt renders the modified marker itself (only while the window is dirty).
+        self.setWindowTitle(window_title() + ' [*]')
         logo_path = Path(__file__).resolve().parent / 'assets' / 'rp_text_studio_icon.svg'
         logo_renderer = QSvgRenderer(str(logo_path))
         if not logo_renderer.isValid():
@@ -579,7 +580,6 @@ class Studio(QMainWindow):
         if home:
             self.user_home.refresh_context(self.personal_workspace.panel, bool(pending or self.links_dirty))
         self.setWindowModified(bool(pending or self.links_dirty))
-        self.setWindowTitle(window_title() + (' *' if pending or self.links_dirty else ''))
 
     def open_folder(self):
         folder=QFileDialog.getExistingDirectory(self,'AddOns-Hauptordner auswählen')

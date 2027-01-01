@@ -52,7 +52,7 @@ class ViewPreferenceTests(unittest.TestCase):
 
 
 try:
-    from PySide6.QtCore import QSettings
+    from PySide6.QtCore import QSettings, qInstallMessageHandler
     from PySide6.QtWidgets import QApplication
 except ImportError:
     QApplication = None
@@ -134,6 +134,31 @@ class ViewModeGuiTests(unittest.TestCase):
         self.assertEqual(studio.changes[path][("TEST",)], ["draft"])
         self.assertTrue(studio.links_dirty)
         self.assertEqual(path.read_text(encoding="utf-8"), "original")
+
+    def test_modified_title_uses_qt_marker_without_warning(self):
+        from app_build_info import window_title
+
+        messages = []
+        previous = qInstallMessageHandler(lambda _type, _context, message: messages.append(message))
+        try:
+            studio = self.create()
+            expected_title = window_title() + " [*]"
+            self.assertEqual(studio.windowTitle(), expected_title)
+            self.assertFalse(studio.isWindowModified())
+            path = Path(self.temp.name) / "example.lua"
+            for pool_dirty, links_dirty in ((True, False), (False, True), (True, True), (False, False)):
+                with self.subTest(pool_dirty=pool_dirty, links_dirty=links_dirty):
+                    studio.changes = {path: {("TEST",): ["draft"]}} if pool_dirty else {}
+                    studio.links_dirty = links_dirty
+                    for mode in (USER, EXPERT):
+                        studio.set_view_mode(mode)
+                        studio.update_status()
+                        self.app.processEvents()
+                        self.assertEqual(studio.windowTitle(), expected_title)
+                        self.assertEqual(studio.isWindowModified(), pool_dirty or links_dirty)
+        finally:
+            qInstallMessageHandler(previous)
+        self.assertFalse([message for message in messages if "setWindowModified" in message and "placeholder" in message], messages)
 
     def test_user_buttons_reuse_existing_handlers_only_on_click(self):
         studio = self.create()
