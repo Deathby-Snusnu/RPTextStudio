@@ -24,16 +24,26 @@ from character_text_transfer import Bundle, prepare_import, apply_transfer
 from character_texts import LOCALES, CharacterDataError
 
 
+def _character_scope_label(character, prefix):
+    # The same account/realm/name can occur in two local client installations.
+    # This label is for local review only, never part of the portable package.
+    label = QLabel(
+        f"{prefix}: {character.name} – {character.realm} ({character.account})\n"
+        f"WoW-Installation: {character.client_root}"
+    )
+    label.setTextFormat(Qt.PlainText)
+    label.setWordWrap(True)
+    return label
+
+
 class LocalReviewDialog(QDialog):
     def __init__(self, character, title, preview, explanation, parent=None):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(820, 650)
         layout = QVBoxLayout(self)
-        target = QLabel(f"Ziel: {character.name} – {character.realm} ({character.account})")
-        target.setTextFormat(Qt.PlainText)
-        target.setWordWrap(True)
-        layout.addWidget(target)
+        self.target_label = _character_scope_label(character, "Ziel")
+        layout.addWidget(self.target_label)
         note = QLabel(explanation)
         note.setWordWrap(True)
         note.setTextFormat(Qt.PlainText)
@@ -59,12 +69,10 @@ class CharacterPackageDialog(QDialog):
         self.setWindowTitle("Charakterpaket · Export und Import")
         self.resize(1050, 760)
         layout = QVBoxLayout(self)
-        heading = QLabel(f"Ausgewählter Charakter: {character.name} – {character.realm} ({character.account})")
-        heading.setTextFormat(Qt.PlainText)
-        heading.setWordWrap(True)
-        layout.addWidget(heading)
+        self.target_label = _character_scope_label(character, "Ausgewählter Charakter")
+        layout.addWidget(self.target_label)
         intro = QLabel("Export: lokale Paketbestandteile auswählen und als neue JSON-Datei speichern. "
-                       "Import: Paket öffnen, Zielcharakter oben prüfen und Bestandteile einzeln "
+                       "Import: Paket öffnen, Zielinstallation und Zielcharakter oben prüfen, Bestandteile einzeln "
                        "mit Vorschau übernehmen. Kein automatischer Import oder KI-Aufruf.")
         intro.setWordWrap(True)
         layout.addWidget(intro)

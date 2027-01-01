@@ -292,6 +292,29 @@ Charakterpaket, Restfälle UI-03, Umschalten der Expertenansicht mit Entwurf,
 kompakte Fenster, Anzeigeskalierung, Tastatur-/Sprachdialogprüfung, echte
 KI-/WoW-/Update-/Installer-Abnahme. Die vollständige Freigabe bleibt offen.
 
+### A02g – Weitere praktische Befunde (01.01.2027)
+
+Fortsetzung mit demselben künstlichen Testbestand in RPTextStudio 2.6.2 ·
+Quellcode. Die zuvor bestätigte Testumgebung (siehe A02f) ist der
+Bezugsstand; eine erneute Bestätigung des lokalen Git-Commits, Arbeitsbaums
+und der unveränderten OS-/Anzeigeparameter für diese Runde wurde angefragt.
+Bis dahin gelten die nachstehenden Ergebnisse als **vorläufig protokolliert**,
+nicht als formal abgeschlossene praktische Abnahme.
+
+| Fall | Praktische Beobachtung |
+| --- | --- |
+| U03, Prozesssperre bei laufendem WoW | Auf Test-A/Alpha die Änderungsvorschau für AGREE/Ziel geöffnet und im kontrollierten Negativtest trotz laufendem Client bestätigt. Die Anwendung meldet „WoW läuft noch. Bitte alle WoW-Clients vollständig beenden.“ und erkennt `Wow.exe` sowie `WowVoiceProxy.exe`. Nach erneutem Einlesen zeigt der deutsche Pool weiterhin „Alpha grüßt %s“. Kein unabhängiger Dateibytevergleich und keine Bestätigung der Anzahl der Sicherungen nach dem Versuch. |
+| U07, Paketexport | Aus Test-A/Alpha exportiertes Paket enthält Profil Arko Testbart, eine Bezugsperson, fünf lokalisierte persönliche Pools (DE/EN/FR), Priorität 40 % und Ausgabesprache deDE. Dialoghinweis: keine Konto-/Pfadbindungen, API-Einstellungen, aktiven KI-Kontaktauswahlen oder sprachunabhängiger Altbestand. |
+| U07, Paketimport ohne Änderungen | Zunächst versehentlich dieselbe Installation und derselbe Charakter wie beim Export ausgewählt; Textimport „nur fehlende Pools hinzufügen“ meldet korrekt „Keine Änderung nötig“. Die richtige Installation war erst nach Schließen des Paketdialogs in der Hauptansicht eindeutig sichtbar. |
+| U07, Paketimport auf zweite Installation | Test-B/Gamma (Konto-A/Realm-A), Textimport „nur fehlende Pools hinzufügen“: Vorschau zeigt richtige Zieldatei, 1 neuer FR-Pool, 0 ersetzt, 0 entfernt, 4 vorhandene übersprungen; „Beta salue %s“. Nach Bestätigung laut Tester deutscher Gamma-Text erhalten und französischer Pool vorhanden. |
+| U07, Profil und Kontakte | Alle fünf Komponenten als „Geprüft“ angezeigt. In Test-B/Gamma sind lokal Profilfelder (Zwerg, Jäger, Hintergrundgeschichte, Persönlichkeit) und Fiora Testfreundin sichtbar, ohne aktive KI-Kontaktauswahl. Der RP-Name bleibt Pruefzwerg (Voreinstellung „RP-Name des Zielcharakters beibehalten“). Tatsächlich abweichende Priorität/Ausgabesprache ändern und expliziter RP-Namenswechsel nicht praktisch nachgewiesen. |
+| UI-02g | Verbesserungsbedarf: Charakterpaket- und lokale Profil-/Kontaktprüfdialoge müssen identische Charakter-/Realm-/Kontonamen über mehrere Installationen eindeutig unterscheidbar machen. Ergänzt: vollständiger lokaler Installationspfad direkt unter der Identität, als Klartext mit Zeilenumbruch. Die SavedVariables-Vorschau enthält bereits den vollständigen Zielpfad. Neuer GUI-Regressionstest prüft zwei Installationen bei identischer restlicher Identität, Export-/Importanzeige, lokale Bestätigung und Pfadausschluss im portablen Paket. Praktische Nachprüfung der Ergänzung steht aus. |
+
+Kein echter KI-Versand, keine Schreiboperation in einem produktiven
+WoW-Verzeichnis aus RPTextStudio und kein Release. Weitere Schreib-/Transferfälle
+(u. a. Löschen, Prioritäts-/Sprachwechsel, ersetzender Poolimport), UI-01, UI-02
+und übrige UI-03-Fälle sowie gesonderte WoW-/KI-/Installer-Abnahme bleiben offen.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -313,8 +336,8 @@ KI-/WoW-/Update-/Installer-Abnahme. Die vollständige Freigabe bleibt offen.
 | Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; 01.01.2027 |
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); siehe Einzelbefunde, keine vollständige Abnahme |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g (Installationspfad im Paketdialog) praktische Nachprüfung offen |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: beobachtete Prozesssperre und Paketübertragung, Testumgebung erneut zu bestätigen; siehe Einzelbefunde, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
