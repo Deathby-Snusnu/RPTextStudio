@@ -18,6 +18,7 @@ from character_contacts import ContactBook, load_book, new_contact, save_book
 from character_relationships import RelatedCharacter
 from character_texts import Character, inventory_from_bytes
 from character_text_transfer import export_bundle, parse_bundle
+from character_workspace import workspace_path
 from view_mode import EXPERT, USER
 from wow_detection import inspect_client
 
@@ -367,7 +368,24 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.assertEqual(translations.state.character, self.first)
         self.assertGreater(translations.table.rowCount(), 0)
         translations.table.selectRow(0)
-        self.capture(studio, "05-uebersetzungen", (translations.prepare_button, translations.checkpoint_button))
+        self.assertEqual(translations.state.checkpoint, "absent")
+        self.assertTrue(translations.checkpoint_button.isHidden())
+        self.capture(studio, "05-uebersetzungen", (translations.prepare_button,))
+        checkpoint = workspace_path(self.first, ADDON)
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.write_bytes(b"synthetic checkpoint")
+        panel.reload()
+        self.assertEqual(translations.state.checkpoint, "present")
+        self.assertTrue(translations.checkpoint_button.isEnabled())
+        self.assertFalse(translations.prepare_button.isEnabled())
+        for width, height in ((1320, 800), (1024, 768)):
+            with self.subTest(page="05-uebersetzungen-checkpoint", requested=f"{width}x{height}"):
+                studio.resize(width, height)
+                self.app.processEvents()
+                self.assertEqual((studio.width(), studio.height()), (width, height))
+                self.verify_action_reachability((translations.checkpoint_button,))
+        checkpoint.unlink()
+        panel.reload()
 
         studio.user_navigation.simulator.click()
         simulator = panel.simulator_page
