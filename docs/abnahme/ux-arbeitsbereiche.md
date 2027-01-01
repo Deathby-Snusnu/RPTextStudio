@@ -41,7 +41,7 @@ wurde heruntergeladen und alle 18 PNGs bei beiden Größen gesichtet.
 
 A02b verbessert die Platzverteilung im gemeinsamen Charakter-Arbeitsbereich:
 nur die aktive Seite bestimmt dessen bevorzugte Größe; Tabellen haben eine
-kompakte, zeilenabhängige Größenempfehlung und bleiben scrollbar/resizable.
+kompakte, zeilenabhängige Größenempfehlung und bleiben scrollbar und größenveränderlich.
 Textpool- und Übersetzungsaktionen stehen vor der Tabelle, Spalten erhalten
 Schrift-/Stilreserve und vollständige Tooltips. Die bestehenden Seiteninstanzen,
 Zielauswahl, Dialoge und Schreib-/Freigabewege bleiben erhalten.
@@ -52,6 +52,41 @@ beiden Fenstergrößen (auch verschachtelte Scrollbereiche) und protokolliert
 deren initiale Sichtbarkeit sowie Erreichbarkeit. Die Scrollpositionen werden
 vor der Bildaufnahme wiederhergestellt. Das ersetzt keine Tastatur-, DPI-,
 Dialog- oder praktische Testabnahme.
+
+### A02c – technisches Ergebnis und Übergabe zur Praxis (01.01.2027)
+
+PR [#115](https://github.com/Deathby-Snusnu/RPTextStudio/pull/115) ist gemergt.
+Alle sechs Workflows des finalen PR-Commits
+`f73bdd01682fae120a163ddf3694930e73d8f617` sind erfolgreich; der optionale
+Draft-Release-Job wurde erwartungsgemäß übersprungen.
+Die [Windows-Bildstrecke 53081456483](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/53081456483/artifacts/18377949438)
+wurde heruntergeladen, das ZIP stimmt mit dem GitHub-SHA256-Digest überein,
+und alle 18 PNGs und Manifest-Einträge wurden erneut geprüft.
+
+| Kriterium | Ergebnis |
+| --- | --- |
+| Größen, Schrift, horizontale Arbeitsbereich-Scrollwege | 18/18 Widget-/Bildgrößen exakt, DPR 1; Segoe UI, Glyphentest bestanden; alle protokollierten horizontalen QScrollArea-Bereiche 0. |
+| RP-Texte und Übersetzungen | Hauptaktionen bei beiden Größen direkt sichtbar, Sprach-/Bereichsbezeichnungen vollständig dargestellt; Textvorschau per vertikalem Scrollen vollständig erreichbar zu prüfen. |
+| Übrige Seiten | Lesbare Überschriften, Bedienelemente und Daten; weiterhin vorgesehene vertikale Scrollwege, auch in der KI-Werkstatt, im Simulator und bei Sicherungen. |
+| Protokollierte Aktionsprüfungen | 42/42 vollständig in den sichtbaren Bereich scrollbar; 32/42 bereits initial sichtbar (je geprüfter Aktion und Größe). Die verbleibenden zehn betreffen Sammlungswerkstatt, Simulator und Sicherungswiederherstellung. |
+| Nicht abgedeckt | Keine vollständige Prüfung aller Dialoge, bedingter Aktionen (z. B. Übersetzungsarbeitsstand), langer realer Datenbestände, DPI-Skalierung, Tastatur-/Mausbedienung oder tatsächlicher Spielausgabe. |
+
+UI-02a/UI-02b und die technischen Kriterien für UI-02c sind damit an diesem
+synthetischen Windows-Stand ausreichend bestätigt, um in die praktische
+Abnahme überzugehen. Die übrigen vertikalen Scrollwege werden nicht als
+Barrierefreiheitsnachweis gewertet; Nutzerfeedback entscheidet über weitere
+Layoutkorrekturen. **Keine weitere Layoutänderung ohne konkreten Praxisbefund.**
+Die reale Windows-Abnahme ist offen; keine Freigabe und kein neues Release.
+
+Für einen reproduzierbaren manuellen Einstieg erzeugt das Entwicklerskript
+`dev_ux_fixture.py` einen neuen temporären Testbestand mit denselben zwei
+Clients, vier künstlichen Figuren und einer Sicherung wie in der CI.
+Es liest keine Produktionsdaten, konfiguriert Studio nicht und startet kein
+WoW. Der normale Programmstart bleibt nicht sandboxed; deshalb in einer
+isolierten Windows-VM bzw. einem getrennten Testbenutzer ohne Zugriff auf
+Produktionsdaten arbeiten. Der [Windows-Kurztest](ux-kurztest.md) beschreibt
+den Start, konkrete Soll-Ergebnisse und ein Rückmeldeprotokoll. Die
+vollständige Prüfliste in Abschnitt B bleibt maßgeblich.
 
 Der Windows-Workflow führt den bereichsübergreifenden Test
 `tests/test_user_workspace_acceptance.py` aus. Zwei künstliche WoW-Verzeichnisse
@@ -124,6 +159,8 @@ muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
 
 ### Vorbereitung und Protokoll
 
+Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
+
 - [ ] Datum, exakter Git-Commit/Build, Testsystem (Windows-Version, Auflösung,
       Anzeigeskalierung) und Tester notieren. Keine persönlichen Pfade,
       Zugangsdaten oder Rohkopien von SavedVariables veröffentlichen.
@@ -174,10 +211,10 @@ muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02a: `ef1b2b3acedf403e69c6c444752b20fc13626d28`, 01.01.2027; A02b-CI ausstehend |
-| Technische CI des Abnahme-Commits | A02a: 7/7 erfolgreich, Windows-GUI-Abnahmetest bestanden; A02b: ausstehend |
-| Bildstrecke 18 PNGs und Manifest | A02a: 18/18 vollständig, richtige Größe und lesbare Schrift; A02b: ausstehend |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b nach A02a-Korrektur bestanden; UI-02c: Platzverteilung und Spalten verbessert, neue Sichtung ausstehend |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`, 01.01.2027 |
+| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
+| Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; praktische Rückmeldung offen |
 | Praktische Windows-Abnahme | offen |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
