@@ -12,11 +12,58 @@ except ImportError:
 if QApplication is not None:
     from character_texts_dialog import CharacterTextsDialog
     from character_text_edit_dialog import PoolReviewDialog
-    from character_text_transfer import export_bundle, parse_bundle
+    from character_text_transfer import export_bundle, parse_bundle, prepare_restore
+    from character_texts import discover_characters
 
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class TransferDialogTests(unittest.TestCase):
+    def test_restore_readable_comparison_and_technical_diff(self):
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "WTF" / "Account" / "A" / "Realm" / "CharA" / "SavedVariables"
+            folder.mkdir(parents=True)
+            path = folder / "JaegerRP.lua"
+            original = (b'JaegerRP_CharacterDB = { other = "latest", personalTextsByLocale = {deDE = {'
+                        b'HUNTERS_MARK = {"Neu"}, PET_ATTACK = {"Weg"}, PET_FOLLOW = {"Bleibt"}}}}')
+            backup = folder / "JaegerRP.lua.rptextstudio.prev.bak"
+            backup_bytes = (b'JaegerRP_CharacterDB = { other = "old", personalTextsByLocale = {deDE = {'
+                            b'HUNTERS_MARK = {"Alt"}, SERPENT_STING = {"Frueher"}, PET_FOLLOW = {"Bleibt"}}}}')
+            path.write_bytes(original)
+            backup.write_bytes(backup_bytes)
+            character, = discover_characters(root)
+            plan = prepare_restore(character, "JaegerRP", original, backup.name)
+            review = PoolReviewDialog(plan)
+            try:
+                compare = review.transfer_comparison
+                self.assertEqual(review.review_tabs.currentIndex(), 0)
+                self.assertEqual(review.review_tabs.tabText(0), "Textvergleich")
+                self.assertEqual(compare.table.rowCount(), 3)
+                for row, change in enumerate(compare.changes):
+                    with self.subTest(change=change.key):
+                        compare.table.setCurrentCell(row, 0)
+                        self.assertEqual(compare.table.item(row, 1).text(), change.key)
+                        self.assertEqual(compare.table.item(row, 3).text(), change.status)
+                        self.assertEqual(compare.before_text.toPlainText(), "\n".join(change.before or ()))
+                        self.assertEqual(compare.after_text.toPlainText(), "\n".join(change.after or ()))
+                        if change.before is None:
+                            self.assertIn("kein Textpool", compare.before_label.text())
+                        if change.after is None:
+                            self.assertIn("kein Textpool", compare.after_label.text())
+                self.assertTrue(compare.before_text.isReadOnly())
+                self.assertTrue(compare.after_text.isReadOnly())
+                review.review_tabs.setCurrentIndex(1)
+                self.assertEqual(review.diff_view.toPlainText(), plan.diff())
+                self.assertFalse(review.save.isEnabled())
+                review.reject()
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(backup.read_bytes(), backup_bytes)
+                self.assertEqual(list(folder.glob("*.bak")), [backup])
+            finally:
+                review.close()
+                app.processEvents()
+
     def test_export_import_default_cancel_and_restore(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:

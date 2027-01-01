@@ -193,8 +193,17 @@ Qt-Standardbuttons zentral auf Deutsch vereinheitlicht (beide Ansichten);
 Qt-eigene Datei- und Ordnerdialoge statt betriebssystemsprachabhängiger
 nativer Dialoge, deutsche Qt-Sprachdatei ausdrücklich in die EXE eingebettet.
 Englische KI-Dialogtitel vereinheitlicht. RP-Sprachen, Button-Funktionen und
-Schreibschutz unverändert. Windows-Regression und praktische Nachprüfung offen.
+Schreibschutz unverändert. PR #117 gemergt, Windows-Regression und übrige CI erfolgreich; praktische Nachprüfung teilweise erfolgt.
 Kein Release.
+
+**Nachfolgende Entwicklung – A02e (unveröffentlicht):** Erster lokaler
+Praxiskurztest durch U01–U08 dokumentiert; keine tatsächliche KI-Generierung
+oder Wiederherstellung. Sammlungsfortschritt zeigt vor dem Lauf einen neutralen
+Status, Einzahl/Mehrzahl im Anfrageplan und Fortschritt korrigiert. Import-/
+Wiederherstellungs- und andere Transferpläne erhalten eine lesbare,
+schreibgeschützte Vorher-/Nachher-Ansicht pro geändertem Pool; technischer
+Lua-Diff weiterhin verfügbar. Schreibfreigabe, Sicherung und erneute
+Dateiprüfung unverändert. Windows-CI und praktische Nachprüfung offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

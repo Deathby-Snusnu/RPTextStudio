@@ -8,7 +8,7 @@ from unittest.mock import patch, Mock
 
 try:
     from PySide6.QtCore import QEventLoop, QTimer, Qt
-    from PySide6.QtWidgets import QApplication, QDialog, QLabel
+    from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 except ImportError:
     QApplication = None
 
@@ -82,6 +82,36 @@ class CollectionDialogTests(Fixture, unittest.TestCase):
             provider.assert_not_called()
         self.assertIsNone(dlg.job)
         self.assertIsNone(dlg.worker)
+
+    def test_idle_progress_and_single_request_consent(self):
+        dlg = self.dialog()
+        self.assertEqual(dlg.progress.text(), "Kein Lauf gestartet")
+        self.choose(dlg, 1)
+        self.assertIn("1 Anfrage", dlg.count.text())
+        self.assertNotIn("1 Anfragen", dlg.count.text())
+        self.assertEqual(dlg.progress.text(), "Kein Lauf gestartet")
+
+        def reject_preview(dialog):
+            buttons = [button.text() for button in dialog.findChildren(QPushButton)]
+            self.assertIn("Eine Anfrage an OpenAI senden", buttons)
+            self.assertIn("Abbrechen", buttons)
+            self.assertTrue(any("Eine API-Anfrage" in label.text()
+                                for label in dialog.findChildren(QLabel)))
+            return QDialog.Rejected
+
+        with patch.object(QDialog, "exec", reject_preview), \
+                patch("character_collection_dialog.OpenAIProvider.__call__") as provider:
+            dlg.start()
+            provider.assert_not_called()
+        self.assertEqual(dlg.progress.text(), "Kein Lauf gestartet")
+        self.assertIsNone(dlg.job)
+
+        # A confirmed fake run tracks real requests; resetting returns to idle.
+        self.start_success(dlg, 1)
+        self.assertEqual(dlg.progress.text(), "1/1 Anfrage")
+        with patch.object(dlg, "_confirm", return_value=True):
+            dlg.reset()
+        self.assertEqual(dlg.progress.text(), "Kein Lauf gestartet")
 
     def test_capacity_warning_in_selection_and_consent(self):
         dlg = self.dialog()
