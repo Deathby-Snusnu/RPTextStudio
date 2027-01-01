@@ -331,12 +331,13 @@ class PackageTests(Fixture, unittest.TestCase):
 
 
 try:
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QDialog
 except ImportError:
     QApplication = None
 
 if QApplication is not None:
-    from character_package_dialog import CharacterPackageDialog
+    from character_package_dialog import CharacterPackageDialog, LocalReviewDialog
     from character_texts_dialog import CharacterTextsDialog
 
 
@@ -354,6 +355,34 @@ class PackageDialogTests(Fixture, unittest.TestCase):
 
     def select(self, dlg, identity):
         dlg.table.selectRow(next(i for i, row in enumerate(dlg.rows) if row.identity == identity))
+
+    def test_package_and_local_reviews_show_distinct_client_roots(self):
+        same_identity_other_client = replace(self.target, client_root=self.root / "other client")
+        package = self.scan()
+        labels = []
+        for character in (self.target, same_identity_other_client):
+            with self.subTest(root=character.client_root):
+                dlg = CharacterPackageDialog(character, directory=self.directory)
+                self.addCleanup(dlg.deleteLater)
+                local = LocalReviewDialog(character, "Profilübernahme prüfen", "Vorschau", "Hinweis", dlg)
+                for mode in ("export", "import"):
+                    dlg.set_package(package, mode)
+                    for scope, prefix in ((dlg.target_label, "Ausgewählter Charakter"),
+                                          (local.target_label, "Ziel")):
+                        self.assertEqual(scope.text(), (
+                            f"{prefix}: {character.name} – {character.realm} ({character.account})\n"
+                            f"WoW-Installation: {character.client_root}"
+                        ))
+                        self.assertEqual(scope.textFormat(), Qt.PlainText)
+                        self.assertTrue(scope.wordWrap())
+                labels.append(dlg.target_label.text())
+        self.assertNotEqual(*labels)
+        # Client paths are needed on screen, but must never become portable bindings.
+        portable_json = encode_package(package).decode("utf-8")
+        for character in (self.target, same_identity_other_client):
+            # JSON escapes Windows backslashes; look for the escaped path too.
+            self.assertNotIn(json.dumps(str(character.client_root), ensure_ascii=False)[1:-1],
+                             portable_json)
 
     def test_export_selection_and_roundtrip(self):
         dlg = self.dialog("export")

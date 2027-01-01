@@ -214,6 +214,15 @@ Pools sowie Ablehnung einer veralteten Speichervorschau. Einzelbefunde und
 verbleibende Prüfungen im Abnahmeprotokoll dokumentiert. Keine Änderung an
 der Anwendung oder Versionsnummer; vollständige Release-Abnahme offen.
 
+**Nachfolgende Entwicklung – A02g (unveröffentlicht):** Weitere praktische
+Beobachtungen zur laufenden WoW-Prozesssperre und zum komponentenweisen
+Charakterpaket-Import zwischen zwei künstlichen Installationen festgehalten.
+Charakterpaket-Dialog und lokale Profil-/Kontaktprüfung zeigen jetzt zusätzlich
+den vollständigen WoW-Installationspfad, damit gleichnamige lokale Zielidentitäten
+unterscheidbar sind. Paketformat, Schreibpfade und Schutzprüfungen unverändert.
+Testumgebung der praktischen Fälle nach PR #120 bestätigt; GUI-CI und
+praktische Nachprüfung der neuen Anzeige offen.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben
