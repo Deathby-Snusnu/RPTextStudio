@@ -146,6 +146,8 @@ class UserWorkspaceAcceptance(unittest.TestCase):
     def studio(self):
         from main import Studio
         studio = Studio(ui_settings=self.ui_settings)
+        # Windows otherwise limits resize tracking to the runner's desktop size.
+        studio.setMaximumSize(4096, 4096)
         studio.app_updates.settings = self.ui_settings
         self.addCleanup(self.close_studio, studio)
         studio.show()
