@@ -324,6 +324,28 @@ WoW-Verzeichnis aus RPTextStudio und kein Release. Weitere Schreib-/Transferfäl
 (u. a. Löschen, Prioritäts-/Sprachwechsel, ersetzender Poolimport), UI-01, UI-02
 und übrige UI-03-Fälle sowie gesonderte WoW-/KI-/Installer-Abnahme bleiben offen.
 
+### A02h – Dialognachprüfung und Ansichtswechsel (01.01.2027)
+
+Vor dem Start der Quellcode-Anwendung bestätigte der Tester den lokalen
+Merge-Stand von PR #121 (`5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`)
+per `git pull --ff-only` und `git rev-parse HEAD`. Die nachfolgenden
+Beobachtungen betreffen denselben künstlichen Testbestand. Alle sechs
+Main-Workflows dieses Commits waren erfolgreich. Der unmittelbar
+vorherige Lauf (A02g) nutzte Windows 10 Pro 22H2, Build 19045.7943,
+1920 × 1080 bei 100 %; ein erneuter Nachweis von OS-/Anzeigeparametern und
+`git status --short` für A02h ist noch nicht protokolliert.
+
+| Fall | Praktische Beobachtung |
+| --- | --- |
+| UI-02g | Charakterpaket-Importdialog zeigt sichtbar Test-B neben Charakter, Realm und Konto; die separate lokale Profil-/Kontaktprüfung ist nicht erneut praktisch gesichtet. |
+| UI-01, Entwurf | Tester bestätigt den erfolgreichen Wechsel zur Anwenderansicht und zurück; Screenshot der Expertenansicht zeigt „JAWOLL, %s!“ einschließlich Vorschau, Stern im Titel und einen geänderten Pool. Kein Speichern beauftragt; unabhängiger Dateibytevergleich nicht protokolliert. |
+| UI-01, Präferenz | Tester bestätigt die Wiederherstellung der zuletzt gewählten Ansicht nach Neustarts. Beim Lauf mit ungespeichertem Entwurf traten wiederholt Qt-Warnungen auf; zwei weitere Starts ohne Warnung laut Konsolenausgabe. |
+| UI-02h | `QWidget::setWindowModified: The window title does not contain a '[*]' placeholder`. Ursache: manuelles Anhängen des Sterns statt Qt-Platzhalter. Korrektur: Titel einmal mit `[*]` setzen, Änderungsstatus weiter durch `setWindowModified` steuern. Neuer GUI-Regressionstest prüft Titel, Änderungsstatus und Abwesenheit dieser Warnung bei Pool-/Zuordnungsänderungen und beiden Ansichten. Praktische Nachprüfung der Korrektur offen. |
+
+Keine Änderung der Schreib-/Freigabepfade oder Startpräferenz. Kein KI-Versand
+und kein Release. Die positiven UI-01-Funktionsbefunde ersetzen nicht die
+vollständige Querschnittsabnahme; übrige Fälle bleiben offen.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -342,11 +364,11 @@ und übrige UI-03-Fälle sowie gesonderte WoW-/KI-/Installer-Abnahme bleiben off
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; 01.01.2027 |
-| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, Umgebungsnachweis noch offen; 01.01.2027 |
+| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g (Installationspfad im Paketdialog) praktische Nachprüfung offen |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle bei bestätigter Testumgebung; siehe Einzelbefunde, keine vollständige Abnahme |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog bestätigt, lokale Profil-/Kontaktprüfung nicht erneut gesichtet; UI-02h: Titelkorrektur praktisch nachzuprüfen |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle bei bestätigter Testumgebung; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt, Umgebungsnachweis und Titel-Nachprüfung offen; siehe Einzelbefunde, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
