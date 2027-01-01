@@ -260,6 +260,9 @@ reichte im Anschluss an die Nachprüfung am 01.01.2027 folgende Angaben nach:
 - Lokaler Checkout: `git rev-parse HEAD` =
   `c4d02b0fda1996ba26d5a6ab51c79985e7f47002` (Merge-Stand von PR #118).
   `git status --short` ohne Ausgabe (keine lokalen Änderungen bei der Kontrolle).
+- Betriebssystem: Windows 10 Pro, Version 22H2, Build 19045.7943
+  (`CurrentBuild` 19045, `UBR` 7943), nachträglich durch die lokale
+  PowerShell-Abfrage der Windows-Versionsinformationen bestätigt.
 - Testanzeige: 1920 × 1080 Pixel, Windows-Anzeigeskalierung 100 %,
   Querformat; durch Anzeigeeinstellungen belegt.
 - Anwendung: RPTextStudio 2.6.2 · Quellcode, kein installiertes Release.
@@ -307,7 +310,7 @@ KI-/WoW-/Update-/Installer-Abnahme. Die vollständige Freigabe bleibt offen.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, 1920 × 1080, 100 %; 01.01.2027 |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; 01.01.2027 |
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
 | Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI |
