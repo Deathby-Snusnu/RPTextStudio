@@ -98,4 +98,4 @@ def fit_workspace_columns(table):
             item = table.item(row, col)
             if item is not None:
                 width = max(width, metrics.horizontalAdvance(item.text()))
-        table.setColumnWidth(col, max(table.columnWidth(col), min(width + 24, 320)))
+        table.setColumnWidth(col, min(max(table.columnWidth(col), width + 24), 320))
