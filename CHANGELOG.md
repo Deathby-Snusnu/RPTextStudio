@@ -203,7 +203,16 @@ Status, Einzahl/Mehrzahl im Anfrageplan und Fortschritt korrigiert. Import-/
 Wiederherstellungs- und andere Transferpläne erhalten eine lesbare,
 schreibgeschützte Vorher-/Nachher-Ansicht pro geändertem Pool; technischer
 Lua-Diff weiterhin verfügbar. Schreibfreigabe, Sicherung und erneute
-Dateiprüfung unverändert. Windows-CI und praktische Nachprüfung offen.
+Dateiprüfung unverändert. PR #118 gemergt, 6/6 PR- und 6/6 Main-Workflows
+erfolgreich; neutrale Leerlaufanzeige und Textvergleich praktisch bestätigt.
+
+**Nachfolgende Entwicklung – A02f (unveröffentlicht):** Gezielte praktische
+Nachprüfung im künstlichen Windows-Testbestand: Trennung von vier gleichnamigen
+Figuren über zwei Installationen, bestätigtes Schreiben mit Sicherung,
+Wiederherstellung mit neuer Sicherung, Sammlungsexport und Import nur fehlender
+Pools sowie Ablehnung einer veralteten Speichervorschau. Einzelbefunde und
+verbleibende Prüfungen im Abnahmeprotokoll dokumentiert. Keine Änderung an
+der Anwendung oder Versionsnummer; vollständige Release-Abnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
