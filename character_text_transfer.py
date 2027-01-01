@@ -230,6 +230,24 @@ def _patched_bytes(snapshot, source, parser, old, new, addon):
 
 
 @dataclass(frozen=True)
+class PoolChange:
+    """Display-only difference between two verified, localized personal pools."""
+    locale: str
+    key: str
+    context: str
+    before: tuple[str, ...] | None
+    after: tuple[str, ...] | None
+
+    @property
+    def status(self):
+        if self.before is None:
+            return "Neu"
+        if self.after is None:
+            return "Entfernt"
+        return "Ersetzt"
+
+
+@dataclass(frozen=True)
 class TransferPlan:
     character: Character
     addon: str
@@ -254,6 +272,14 @@ class TransferPlan:
         def tokens(lines):
             return Counter(t for line in lines for t in re.findall(r"%[sp%]", line))
         return any(tokens(a.get(k, ())) != tokens(b.get(k, ())) for k in set(a) | set(b))
+
+    @property
+    def pool_changes(self) -> tuple[PoolChange, ...]:
+        """Only actual differences; use the verified plan, never re-read files."""
+        a, b = _index(self.before), _index(self.after)
+        return tuple(PoolChange(*coord, a.get(coord), b.get(coord))
+                     for coord in sorted(a.keys() | b.keys())
+                     if a.get(coord) != b.get(coord))
 
     @property
     def review_description(self):

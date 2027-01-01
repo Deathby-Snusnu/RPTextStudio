@@ -210,6 +210,45 @@ Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
   Praktisch erneut öffnen und Abbrechen, Ja/Nein sowie Speicher-/Dateidialoge
   kontrollieren. Die praktische Freigabe bleibt offen.
 
+### Fortsetzung des lokalen Kurztests (01.01.2027, nach PR #117)
+
+- U04: KI-Textwerkstatt zeigt Profil und drei deutsche persönliche Pools.
+  Einzelentwurf und ausdrückliche Auswahl/Abwahl einer Bezugsperson geprüft.
+  Fehlende französische Pools und Überarbeitung vorhandener deutscher Pools
+  korrekt gefiltert, keine automatische Auswahl. Lokale Anfragevorschau für
+  einen französischen Pool mit vier Vorschlägen zeigt Nutzdaten und
+  Kostenhinweis (Modellpreis nicht hinterlegt); abgebrochen, keine Anfrage
+  abgeschickt. Tatsächlicher KI-Lauf und Wiederaufnahme bleiben offen.
+- U05: DE → EN: AGREE/Gruppe bereits vorhanden; AGREE/Ziel und THANK/Gruppe
+  fehlen und sind die einzigen angebotenen Zielpools. Kein Pool vorausgewählt.
+  Tatsächliche Übersetzung/Speicherung nicht durchgeführt.
+- U06: Persönliche Vorschau für AGREE/Ziel ergab „Alpha grüßt Testziel“,
+  Quelle persönlich, Platzhalter umgesetzt. Keine reale Spielausgabe getestet.
+- U07: Eine Sicherung bei Alpha erkannt, bei Beta keine angezeigt und
+  Wiederherstellung deaktiviert. Vorschau bei Alpha: vier ersetzte Pools,
+  keine neuen/entfernten Pools; Einstellungen und Altbestand im Diff
+  unverändert. Ohne Bestätigung Speichern gesperrt; Abbruch statt Wiederherstellung.
+- U08: Übersicht lokal; Zugang nicht geprüft, kein Release-Abgleich in der
+  Sitzung. Handbuch, Diagnose und Feedback-Entwurf laut Tester positiv;
+  keine echte Übermittlung/Update-Abfrage im Kurztest.
+- UI-02d: PR #117 gemergt; 6/6 PR- und 6/6 Main-Workflows erfolgreich.
+  Deutsche KI-Titel und „Abbrechen“ sichtbar. Vollständige sprachliche
+  Praxisprüfung einschließlich der Datei-/Speicherdialoge bleibt offen.
+- UI-02e: Fortschrittsanzeige zeigte vor dem Start „0/1 Anfragen“ trotz
+  leerer Auswahl; Einzahl im Versandbutton fehlerhaft. Korrektur: neutraler
+  Leerlauftext und korrekte Einzahl/Mehrzahl in Auswahl, Vorschau und Fortschritt.
+- UI-02f: Wiederherstellungs-Diff ist bei einzeiligen Lua-Dateien für
+  Anwender schwer lesbar. Ergänzt: schreibgeschützter Textvergleich pro
+  geändertem lokalisiertem Pool (Sprache, Schlüssel, Kontext, Änderung,
+  Vorher/Nachher); unveränderte Pools ausgeblendet. Technischer Lua-Diff im
+  zweiten Reiter vollständig verfügbar. Speicherfreigabe und geprüfter Plan
+  unverändert. UI-02e/UI-02f nach Implementierung praktisch erneut prüfen.
+
+Erster lokaler Durchlauf durch U01–U08 abgeschlossen, jedoch keine vollständige
+Abnahme: Testclient B, bestätigte Speicher-/Import-/Wiederherstellungsfälle,
+Konflikt- und Prozessprüfungen, Tastatur-/Skalierungstests sowie echte
+WoW-/KI-/Update-Prüfungen nicht vollständig ausgeführt. Kein Release.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -231,8 +270,8 @@ Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
 | Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`, 01.01.2027 |
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; praktische Rückmeldung offen |
-| Praktische Windows-Abnahme | begonnen: U01–U03 teilweise geprüft; UI-02d gefunden, Nachprüfung und restliche Fälle offen |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; praktische Rückmeldung: UI-02d korrigiert, UI-02e/UI-02f Nachprüfung offen |
+| Praktische Windows-Abnahme | erster lokaler Kurztest U01–U08 durchgeführt; siehe Einzelbefunde und verbleibende Prüfungen |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 

@@ -214,6 +214,15 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(list_backups(self.char, ADDON), (first.name,))
         plan = prepare_restore(self.char, ADDON, live, first.name)
         self.assertIn("Wiederherstellung", plan.review_description)
+        changes = {(c.locale, c.key, c.context): c for c in plan.pool_changes}
+        replacement = changes["deDE", "HUNTERS_MARK", "direkt"]
+        self.assertEqual((replacement.status, replacement.before, replacement.after),
+                         ("Ersetzt", ("Neu %s",), ("Alt", "Alt 2")))
+        removed = changes["frFR", "HUNTERS_MARK", "direkt"]
+        self.assertEqual((removed.status, removed.before, removed.after),
+                         ("Entfernt", ("Bonjour",), None))
+        self.assertNotIn(("enUS", "HUNTERS_MARK", "direkt"), changes)
+        self.assertNotIn(("deDE", "PET_ATTACK", "direkt"), changes)
         self.assertIn(b'outputLanguage = "frFR"', plan.updated)
         self.assertIn(b'{"New legacy"}', plan.updated)
         self.assertIn(b'musicChance = 0.75', plan.updated)
@@ -225,6 +234,18 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(actual["deDE", "HUNTERS_MARK", "direkt"], ("Alt", "Alt 2"))
         self.assertNotIn(("frFR", "HUNTERS_MARK", "direkt"), actual)
         self.assertNotIn(("deDE", "SERPENT_STING", "gruppe"), actual)
+
+    def test_comparison_for_import_addition_and_replacement(self):
+        plan = prepare_import(self.char, ADDON, SOURCE, BUNDLE, mode="replace")
+        changes = {(c.locale, c.key, c.context): c for c in plan.pool_changes}
+        added = changes["frFR", "HUNTERS_MARK", "direkt"]
+        self.assertEqual((added.status, added.before, added.after),
+                         ("Neu", None, ("Bonjour",)))
+        replacement = changes["deDE", "HUNTERS_MARK", "ziel"]
+        self.assertEqual((replacement.status, replacement.before, replacement.after),
+                         ("Ersetzt", ("Ziel %s",), ("Ziel neu %s",)))
+        self.assertEqual(len(changes), 4)
+        self.assertEqual(self.path.read_bytes(), SOURCE)
 
     def test_restore_backup_before_branch_existed(self):
         initial = b'JaegerRP_CharacterDB = { other = "old" }'

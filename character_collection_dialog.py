@@ -81,8 +81,12 @@ def preview_job(parent, job, provider, *, resumed=False):
     if job.mode == "translate":
         choices = tuple(request.target for request in job.requests if isinstance(request, TranslationRequest))
     warning = capacity_warning(job.collection, job.mode, choices)
-    label = QLabel(f"{MODES[job.mode]}\n{len(job.requests)} aufeinanderfolgende API-Anfragen, "
-                   f"bis zu {job.line_count} Vorschläge. "
+    request_count = len(job.requests)
+    request_description = ("Eine API-Anfrage" if request_count == 1
+                           else f"{request_count} aufeinanderfolgende API-Anfragen")
+    suggestion_description = f"{job.line_count} " + ("Vorschlag" if job.line_count == 1 else "Vorschläge")
+    label = QLabel(f"{MODES[job.mode]}\n{request_description}, "
+                   f"bis zu {suggestion_description}. "
                    + consent_text(provider) +
                    " Abbruch stoppt lokale Verarbeitung und weitere Anfragen. Keine automatische Wiederholung."
                    + ("\nNur noch nicht erfolgreich gespeicherte Anfragen. Bereits übermittelte, "
@@ -107,7 +111,9 @@ def preview_job(parent, job, provider, *, resumed=False):
     choices.currentIndexChanged.connect(show)
     show(0)
     row = QHBoxLayout()
-    send = QPushButton(f"Alle {len(job.requests)} Anfragen an {provider_name(provider)} senden")
+    send_label = (f"Eine Anfrage an {provider_name(provider)} senden" if request_count == 1
+                  else f"Alle {request_count} Anfragen an {provider_name(provider)} senden")
+    send = QPushButton(send_label)
     send.setAutoDefault(False)
     send.clicked.connect(dialog.accept)
     cancel = QPushButton("Abbrechen")
@@ -349,9 +355,7 @@ class CollectionDialog(QDialog):
         self.tabs.setTabEnabled(1, False)
 
         self.progress = QProgressBar()
-        self.progress.setRange(0, 1)
-        self.progress.setValue(0)
-        self.progress.setFormat("%v/%m Anfragen")
+        self._idle_progress()
         layout.addWidget(self.progress)
         self.status = QLabel("Keine KI-Anfrage gestartet.")
         self.status.setTextFormat(Qt.PlainText)
@@ -477,7 +481,7 @@ class CollectionDialog(QDialog):
             self.selection_page.setEnabled(False)
             self.tabs.setTabEnabled(1, True)
             self.tabs.setCurrentIndex(1)
-            self.progress.setRange(0, len(self.job.requests))
+            self._request_progress(len(self.job.requests))
             self.receive(saved.completed, tuple(row.draft for row in saved.rows))
             self.review.blockSignals(True)
             try:
@@ -568,7 +572,10 @@ class CollectionDialog(QDialog):
         fits = within_limits(mode, choices, variants)
         hidden = sum(self.pools.isRowHidden(i) and self.pools.item(i, 0).checkState() == Qt.Checked
                      for i in range(len(self.choices)))
-        self.count.setText(f"{len(choices)} Pools ({hidden} ausgeblendet) · {requests} Anfragen · {lines} Zeilen")
+        pool_count = f"{len(choices)} " + ("Pool" if len(choices) == 1 else "Pools")
+        request_count = f"{requests} " + ("Anfrage" if requests == 1 else "Anfragen")
+        line_count = f"{lines} " + ("Zeile" if lines == 1 else "Zeilen")
+        self.count.setText(f"{pool_count} ({hidden} ausgeblendet) · {request_count} · {line_count}")
         hint = {
             "missing": "Vorhandene persönliche Pools sind von der Auswahl ausgeschlossen.",
             "append": "Freigegebene neue Varianten werden an vorhandene Texte angehängt.",
@@ -645,6 +652,18 @@ class CollectionDialog(QDialog):
         self.status.setText("Fortsetzung vorbereiten: KI-Anbieter und freigegebene Profildaten prüfen. "
                             "Vorhandene Entwürfe und Freigaben bleiben erhalten.")
 
+    def _idle_progress(self):
+        # A non-zero internal maximum avoids the indeterminate busy animation;
+        # the label must not imply a request was planned or sent.
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        self.progress.setFormat("Kein Lauf gestartet")
+
+    def _request_progress(self, total):
+        self.progress.setRange(0, total)
+        self.progress.setValue(0)
+        self.progress.setFormat("%v/%m Anfrage" if total == 1 else "%v/%m Anfragen")
+
     def _release_run_guard(self):
         if self.run_guard is not None:
             self.run_guard.close()
@@ -657,8 +676,10 @@ class CollectionDialog(QDialog):
         self.set_resume_controls(False)
         self.tabs.setTabEnabled(1, True)
         self.tabs.setCurrentIndex(1)
-        self.status.setText(f"{provider_name(provider)}-Lauf gestartet: {offset} erfolgreich, "
-                            f"{len(job.requests)} Anfragen werden ausgeführt. Keine automatische Wiederholung.")
+        execution = ("Eine Anfrage wird ausgeführt." if len(job.requests) == 1
+                     else f"{len(job.requests)} Anfragen werden ausgeführt.")
+        self.status.setText(f"{provider_name(provider)}-Lauf gestartet: {offset} erfolgreich. "
+                            f"{execution} Keine automatische Wiederholung.")
         self.usage_label.setText("Nutzungsdaten für diesen Ausführungsversuch werden erfasst; frühere Läufe nicht enthalten.")
         self.worker = _BatchWorker(job, provider, cancelled, self, offset=offset, prior=self.drafts)
         self.worker.step.connect(self.receive)
@@ -728,10 +749,10 @@ class CollectionDialog(QDialog):
             return
         self.job, self.cancelled = job, cancelled
         self.run_collection = job.collection
-        self.progress.setRange(0, len(job.requests))
-        self.progress.setValue(0)
+        self._request_progress(len(job.requests))
         if not self.persist_checkpoint():
             self.job, self.run_collection, self.cancelled = None, None, None
+            self._idle_progress()
             self._release_run_guard()
             self._warn("Lauf nicht gestartet: Arbeitsstand kann nicht sicher gespeichert werden.")
             self.refresh_selection()
@@ -774,7 +795,8 @@ class CollectionDialog(QDialog):
             message = "Lauf bei einer fehlgeschlagenen Anfrage gestoppt: " + result.error
         if self.checkpoint_error:
             message += " Achtung: letzter Arbeitsstand nicht sicher gespeichert."
-        self.status.setText(f"{message} {result.completed}/{result.total} Anfragen erfolgreich. "
+        unit = "Anfrage" if result.total == 1 else "Anfragen"
+        self.status.setText(f"{message} {result.completed}/{result.total} {unit} erfolgreich. "
                             "Vorhandene Vorschläge können geprüft werden.")
 
     def _finished(self):
@@ -1133,8 +1155,7 @@ class CollectionDialog(QDialog):
         self.set_resume_controls(False)
         self.tabs.setCurrentIndex(0)
         self.tabs.setTabEnabled(1, False)
-        self.progress.setRange(0, 1)
-        self.progress.setValue(0)
+        self._idle_progress()
         self.status.setText("Neuen Lauf vorbereiten.")
         self.refresh_checkpoint()
         if reloaded:

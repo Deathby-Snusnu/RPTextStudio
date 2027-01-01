@@ -2,10 +2,12 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
-    QPlainTextEdit, QVBoxLayout, QMessageBox,
+    QAbstractItemView, QHeaderView, QHBoxLayout, QPlainTextEdit, QTabWidget,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QMessageBox, QWidget,
 )
 from character_texts import LOCALES, CharacterDataError
 from character_text_edit import CONTEXTS, validate_key, validate_entries
+from character_text_transfer import TransferPlan
 from character_text_presentation import LANGUAGE_LABELS, AREA_LABELS, CONTEXT_LABELS
 from character_pool_kinds import (
     ORDINARY, AMBIENT, MUSIC, KIND_LABELS, available_kinds, ambient_keys,
@@ -145,6 +147,71 @@ class PoolEditDialog(QDialog):
         super().accept()
 
 
+class TransferComparison(QWidget):
+    """Readable before/after view of the same immutable plan as the raw diff."""
+    def __init__(self, plan, parent=None):
+        super().__init__(parent)
+        self.changes = plan.pool_changes
+        layout = QVBoxLayout(self)
+        hint = QLabel("Geänderte persönliche Textpools auswählen und vergleichen. "
+                      "Unveränderte Pools sind nicht aufgeführt; der technische Diff bleibt verfügbar.")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.table = QTableWidget(len(self.changes), 4, self)
+        self.table.setHorizontalHeaderLabels(("Sprache", "RP-Schlüssel", "Kontext", "Änderung"))
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().hide()
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for row, change in enumerate(self.changes):
+            values = (LANGUAGE_LABELS.get(change.locale, change.locale), change.key,
+                      CONTEXT_LABELS.get(change.context, change.context), change.status)
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setToolTip(value)
+                self.table.setItem(row, column, item)
+        layout.addWidget(self.table, 1)
+        row = QHBoxLayout()
+        self.before_label, self.after_label = QLabel("Vorher"), QLabel("Nachher")
+        self.before_text, self.after_text = QPlainTextEdit(), QPlainTextEdit()
+        for label, editor in ((self.before_label, self.before_text), (self.after_label, self.after_text)):
+            column = QVBoxLayout()
+            editor.setReadOnly(True)
+            editor.setAccessibleName(label.text())
+            column.addWidget(label)
+            column.addWidget(editor, 1)
+            row.addLayout(column, 1)
+        layout.addLayout(row, 2)
+        self.table.currentCellChanged.connect(self.show_pool)
+        if self.changes:
+            self.table.setCurrentCell(0, 0)
+            self.show_pool(0)
+        else:
+            self.show_pool(-1)
+
+    def show_pool(self, row, *_):
+        selected = self.changes[row] if 0 <= row < len(self.changes) else None
+        for title, label, editor, values in (
+                ("Vorher", self.before_label, self.before_text, selected.before if selected else None),
+                ("Nachher", self.after_label, self.after_text, selected.after if selected else None)):
+            if selected is None:
+                label.setText(title)
+                editor.setPlaceholderText("Kein geänderter Textpool ausgewählt.")
+            elif values is None:
+                label.setText(f"{title} · kein Textpool")
+                editor.setPlaceholderText("Nicht vorhanden")
+            else:
+                count = len(values)
+                unit = "Text" if count == 1 else "Texte"
+                label.setText(f"{title} · {count} {unit}")
+                editor.setPlaceholderText("")
+            editor.setPlainText("\n".join(values) if values is not None else "")
+
+
 class PoolReviewDialog(QDialog):
     def __init__(self, plan, parent=None):
         super().__init__(parent)
@@ -168,10 +235,17 @@ class PoolReviewDialog(QDialog):
                              "Bitte die Vorschau besonders sorgfältig prüfen.")
             warning.setWordWrap(True)
             layout.addWidget(warning)
-        diff = QPlainTextEdit()
-        diff.setReadOnly(True)
-        diff.setPlainText(plan.diff())
-        layout.addWidget(diff, 1)
+        self.diff_view = QPlainTextEdit()
+        self.diff_view.setReadOnly(True)
+        self.diff_view.setPlainText(plan.diff())
+        if isinstance(plan, TransferPlan):
+            self.review_tabs = QTabWidget()
+            self.transfer_comparison = TransferComparison(plan, self.review_tabs)
+            self.review_tabs.addTab(self.transfer_comparison, "Textvergleich")
+            self.review_tabs.addTab(self.diff_view, "Lua-Diff (technisch)")
+            layout.addWidget(self.review_tabs, 1)
+        else:
+            layout.addWidget(self.diff_view, 1)
         hint = QLabel("Vor dem atomaren Austausch wird eine eindeutige Sicherungskopie erstellt. "
                       "Wenn sich die gespeicherte Datei seit der Vorschau geändert hat, wird abgebrochen.")
         hint.setWordWrap(True)
