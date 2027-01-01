@@ -107,7 +107,7 @@ class GenerationDialog(QDialog):
         self.worker = None
         self.cancelled = None
         self.drafts = ()
-        self.setWindowTitle("Character Workshop · KI-Textentwurf")
+        self.setWindowTitle("KI-Textwerkstatt · KI-Textentwurf")
         self.resize(820, 730)
         layout = QVBoxLayout(self)
         header = QLabel(f"{character.name} – {character.realm} ({character.account}) · {addon}\n"
@@ -217,7 +217,7 @@ class GenerationDialog(QDialog):
         self.preview_button.setEnabled(self.worker is None and self.pool.currentData() is not None)
 
     def _warn(self, message):
-        box = QMessageBox(QMessageBox.Warning, "Character Workshop", message, QMessageBox.Ok, self)
+        box = QMessageBox(QMessageBox.Warning, "KI-Textwerkstatt", message, QMessageBox.Ok, self)
         box.setTextFormat(Qt.PlainText)
         box.exec()
 

@@ -74,7 +74,16 @@ class AcceptanceFixtureTests(unittest.TestCase):
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class UserWorkspaceAcceptance(unittest.TestCase):
     def setUp(self):
-        self.app = QApplication.instance() or QApplication([])
+        from ui_language import create_qt_application, install_german_dialog_translator
+        self.app = QApplication.instance() or create_qt_application([])
+        already_installed = hasattr(self.app, "_rptextstudio_qt_translator")
+        translator = install_german_dialog_translator(self.app)
+        if not already_installed:
+            def remove_test_translator():
+                self.app.removeTranslator(translator)
+                del self.app._rptextstudio_qt_translator
+                translator.deleteLater()
+            self.addCleanup(remove_test_translator)
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()

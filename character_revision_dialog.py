@@ -37,7 +37,7 @@ class RevisionDialog(QDialog):
         self.cancelled = None
         self.proposed_indices = set()
         self.backup = None
-        self.setWindowTitle("Character Workshop · KI-Überarbeitung")
+        self.setWindowTitle("KI-Textwerkstatt · KI-Überarbeitung")
         self.resize(1060, 760)
         layout = QVBoxLayout(self)
         header = QLabel(f"{character.name} – {character.realm} ({character.account})\n"

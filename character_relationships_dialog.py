@@ -70,7 +70,7 @@ class RelationshipDialog(QDialog):
                                "Datei prüfen oder Dialog neu öffnen." if management_only else
                                "Gespeicherter Bestand nicht sicher lesbar. Keine lokale Änderung möglich; "
                                "nur temporäre Auswahl. Datei prüfen oder Dialog neu öffnen.")
-        self.setWindowTitle("Gespeicherte Bezugspersonen" if management_only else "Character Workshop · Bezugspersonen")
+        self.setWindowTitle("Gespeicherte Bezugspersonen" if management_only else "KI-Textwerkstatt · Bezugspersonen")
         self.resize(880, 760)
         layout = QVBoxLayout(self)
         label = QLabel("Bezugspersonen dieses Charakters lokal pflegen. Hier wird keine KI-Auswahl "

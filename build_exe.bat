@@ -66,6 +66,11 @@ if errorlevel 1 (
 echo [4/5] Build-Version und Commit-ID erfassen ...
 "%VENV_PYTHON%" "%~dp0prepare_build.py"
 if errorlevel 1 goto :failed
+"%VENV_PYTHON%" -c "from ui_language import stage_german_qt_catalog; stage_german_qt_catalog()"
+if errorlevel 1 (
+    echo FEHLER: Deutsche Qt-Sprachdatei konnte nicht bereitgestellt werden.
+    goto :failed
+)
 
 echo [5/5] Alte EXE entfernen und aktuell bauen ...
 if exist "%~dp0dist\RPTextStudio.exe" del /f /q "%~dp0dist\RPTextStudio.exe"
@@ -82,6 +87,7 @@ if exist "%~dp0dist\RPTextStudio.exe" (
     --add-data "%MANUAL%;." ^
     --add-data "%~dp0addon_catalog.json;." ^
     --add-data "%~dp0build_info.json;." ^
+    --add-data "%~dp0build\qtbase_de.qm;translations" ^
     --add-data "%~dp0assets\rp_text_studio_icon.svg;assets" ^
     "%~dp0main.py"
 if errorlevel 1 (

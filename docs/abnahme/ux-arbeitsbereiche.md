@@ -193,6 +193,23 @@ Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
 | UI-02 | Alle Seiten auf 1920 × 1080 und kompakterem Bildschirm prüfen; Windows-Skalierung 100 %, 125 %, 150 %, ggf. 200 %; Tab/Shift+Tab, Enter, Escape, F1 | Aktionen erreichbar, kein unfreiwilliges Abschneiden oder blockierter Dialog; sinnvolle Fokusfolge, übersichtliche Statusmeldungen und Darstellung |
 | UI-03 | Testcharakter entfernen/umbenennen, Installation wechseln, erneut laden; danach andere gleichnamige Figur ausdrücklich wählen | Keine automatische Ersatzwahl; alte Vorschau/Backup-Auswahl wird nicht auf neues Ziel übertragen |
 
+### Rückmeldung aus der praktischen Abnahme (01.01.2027)
+
+- U01: Lokale Übersicht des künstlichen Testclients A zeigt RPChatMod
+  0.7.9/16001, ein installiertes und zehn fehlende AddOns. Kein Online-Abgleich.
+- U02: Testprofil Arko Testbart und Bezugsperson Fiora Testfreundin lokal
+  angelegt und angezeigt; keine aktive KI-Auswahl.
+- U03: Gleichnamige Figuren aus Konto-A/Realm-A und Konto-B/Realm-B zeigen
+  in der Bearbeitung unterschiedliche Texte (Alpha/Beta), mit jeweils korrekter
+  Zielidentität. Bestätigtes Schreiben und übrige Sicherheitsfälle bleiben offen.
+- UI-02d: Der persönliche Textpool-Dialog zeigte den englischen Standardbutton
+  „Cancel“ neben „Änderungsvorschau…“. Korrektur: zentrale deutsche Qt-Übersetzung
+  für beide Ansichten; Qt-eigene Datei-/Ordnerdialoge, unabhängig von der
+  Betriebssystemsprache. Keine Änderung der RP-Textsprachen. Windows-CI prüft
+  Standardbuttons, Abbruch des gemeldeten Dialogs und die eingebettete Sprachdatei.
+  Praktisch erneut öffnen und Abbrechen, Ja/Nein sowie Speicher-/Dateidialoge
+  kontrollieren. Die praktische Freigabe bleibt offen.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -215,7 +232,7 @@ Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
 | Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
 | Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; praktische Rückmeldung offen |
-| Praktische Windows-Abnahme | offen |
+| Praktische Windows-Abnahme | begonnen: U01–U03 teilweise geprüft; UI-02d gefunden, Nachprüfung und restliche Fälle offen |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 

@@ -165,7 +165,7 @@ class CollectionDialog(QDialog):
             self.checkpoint_available = False
             self.checkpoint_pending = True
             self.checkpoint_error = "Lokaler KI-Arbeitsstand ist nicht sicher lesbar. Keine neuen Läufe möglich."
-        self.setWindowTitle("Character Workshop · KI-Sammlung")
+        self.setWindowTitle("KI-Textwerkstatt · KI-Sammlung")
         self.resize(1080, 800)
         layout = QVBoxLayout(self)
         header = QLabel(f"{character.name} – {character.realm} ({character.account}) · {addon}")
