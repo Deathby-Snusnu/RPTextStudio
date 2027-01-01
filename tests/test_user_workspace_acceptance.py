@@ -16,7 +16,8 @@ from ai_provider_settings import ProviderPreferences
 from character_profiles import CharacterProfile, load_profile, save_profile
 from character_contacts import ContactBook, load_book, new_contact, save_book
 from character_relationships import RelatedCharacter
-from character_texts import Character, inventory_from_bytes
+from character_texts import discover_characters, inventory_from_bytes
+from dev_ux_fixture import ADDON, character_data, create_ux_fixture
 from character_text_transfer import export_bundle, parse_bundle
 from character_workspace import workspace_path
 from view_mode import EXPERT, USER
@@ -29,21 +30,6 @@ try:
     from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea, QVBoxLayout, QWidget
 except ImportError:
     QApplication = None
-
-ADDON = "RPChatMod"
-STANDARD = {
-    "deDE": 'addon.localeData.deDE.generalTexts = { AGREE = {gruppe={"Einverstanden"}, ziel={"Ja, %s!"}}, THANK = {gruppe={"Vielen Dank"}} }',
-    "enUS": 'addon.localeData.enUS.generalTexts = { AGREE = {gruppe={"Agreed"}, ziel={"Yes, %s!"}}, THANK = {gruppe={"Thank you"}} }',
-    "frFR": 'addon.localeData.frFR.generalTexts = { AGREE = {gruppe={"D’accord"}, ziel={"Oui, %s !"}}, THANK = {gruppe={"Merci"}} }',
-}
-
-
-def character_data(marker):
-    return (f'RPChatMod_CharacterDB = {{ personalTextChance = 40, outputLanguage = "deDE", '
-            f'personalTexts = {{ AGREE = {{gruppe={{"Altbestand"}}}} }}, '
-            f'personalTextsByLocale = {{ deDE = {{ AGREE = {{gruppe={{"{marker} stimmt zu"}}, '
-            f'ziel={{"{marker} grüßt %s"}}}}, THANK = {{gruppe={{"Danke von {marker}"}}}} }}, '
-            f'enUS = {{ AGREE = {{gruppe={{"{marker} agrees"}}}} }} }} }}').encode("utf-8")
 
 
 class AcceptanceFixtureTests(unittest.TestCase):
@@ -58,6 +44,32 @@ class AcceptanceFixtureTests(unittest.TestCase):
             self.assertTrue(all(marker in entry for pool in bundle.pools for entry in pool.entries))
         self.assertNotEqual(character_data("Alpha"), character_data("Beta"))
 
+    def test_manual_fixture_is_new_verified_and_never_overwritten(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / "test-clients"
+            fixture = create_ux_fixture(root)
+            for client, expected in ((fixture.client_a, (fixture.first, fixture.second)),
+                                     (fixture.client_b, (fixture.third, fixture.fourth))):
+                candidate = inspect_client(client, "synthetische Abnahme")
+                self.assertIsNotNone(candidate)
+                self.assertTrue(candidate.verified)
+                self.assertEqual((client / "Wow.exe").stat().st_size, 0)
+                self.assertEqual(set(discover_characters(client)), set(expected))
+            for character, marker in ((fixture.first, "Alpha"), (fixture.second, "Beta"),
+                                      (fixture.third, "Gamma"), (fixture.fourth, "Delta")):
+                self.assertEqual((character.saved_variables / f"{ADDON}.lua").read_bytes(),
+                                 character_data(marker))
+            self.assertEqual(fixture.backup.read_bytes(), character_data("Frueher"))
+            # Repeated invocation on the same path must fail before any writes,
+            # even after a manual edit was made in that test client.
+            edited = fixture.first.saved_variables / f"{ADDON}.lua"
+            edited.write_bytes(b"test edit")
+            before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            with self.assertRaises(FileExistsError):
+                create_ux_fixture(root)
+            after = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            self.assertEqual(before, after)
+
 
 @unittest.skipIf(QApplication is None, "PySide6 unavailable")
 class UserWorkspaceAcceptance(unittest.TestCase):
@@ -66,8 +78,6 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
-        self.client_a = self.root / "WoW-Test-A"
-        self.client_b = self.root / "WoW-Test-B"
         self.state = self.root / "local-state"
         self.state.mkdir()
         self.ui_settings = QSettings(str(self.root / "test-ui.ini"), QSettings.IniFormat)
@@ -85,14 +95,11 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.update = self.hook("app_update_dialog.check_for_update", side_effect=AssertionError("Unerwartete Update-Abfrage"))
         self.generation = self.hook("character_texts_dialog.GenerationDialog", side_effect=AssertionError("Unerwarteter KI-Dialog"))
         self.collection = self.hook("character_texts_dialog.CollectionDialog", side_effect=AssertionError("Unerwarteter KI-Dialog"))
-        for client in (self.client_a, self.client_b):
-            self.create_client(client)
-        self.first = self.create_character(self.client_a, "Konto-A", "Realm-A", "Alpha")
-        self.second = self.create_character(self.client_a, "Konto-B", "Realm-B", "Beta")
-        self.third = self.create_character(self.client_b, "Konto-A", "Realm-A", "Gamma")
-        self.fourth = self.create_character(self.client_b, "Konto-B", "Realm-B", "Delta")
-        self.backup = self.first.saved_variables / f"{ADDON}.lua.rptextstudio.prev.bak"
-        self.backup.write_bytes(character_data("Frueher"))
+        fixture = create_ux_fixture(self.root / "test-clients")
+        self.client_a, self.client_b = fixture.client_a, fixture.client_b
+        self.first, self.second = fixture.first, fixture.second
+        self.third, self.fourth = fixture.third, fixture.fourth
+        self.backup = fixture.backup
         self.profile = CharacterProfile("Arko Testbart", race="Zwerg", character_class="Jäger",
                                         lore="Eine frei erfundene Testfigur für die UI-Abnahme.",
                                         personality="Gelassen, freundlich und neugierig.")
@@ -122,22 +129,6 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         result = p.start()
         self.addCleanup(p.stop)
         return result
-
-    def create_client(self, client):
-        addon = client / "Interface" / "AddOns" / ADDON
-        addon.mkdir(parents=True)
-        (client / "Wow.exe").touch()  # empty detection marker, never executed
-        (addon / (ADDON + ".toc")).write_text("## Interface: 16001\n## Version: 0.7.9\n", encoding="utf-8")
-        for locale, source in STANDARD.items():
-            folder = addon / "locales" / locale
-            folder.mkdir(parents=True)
-            (folder / "General.lua").write_text(source, encoding="utf-8")
-
-    def create_character(self, root, account, realm, marker):
-        c = Character(root, account, realm, "Pruefzwerg")
-        c.saved_variables.mkdir(parents=True)
-        (c.saved_variables / (ADDON + ".lua")).write_bytes(character_data(marker))
-        return c
 
     def fixture_bytes(self):
         return {p.relative_to(self.root).as_posix(): p.read_bytes()

@@ -138,7 +138,15 @@ verdeckte Charakterseite bestimmt die Layoutgröße. Primäre Textpool- und
 Übersetzungsaktionen stehen vor der Liste; kompakte Tabellen und
 vollständige Zell-Tooltips erleichtern die Bedienung. Die erneute
 Windows-Bildstrecke prüft auch die Erreichbarkeit realer Aktionsbuttons.
-Neue CI, Bildsichtung und praktische Windows-Abnahme bleiben Pflicht.
+PR #115 gemergt, sechs Workflows erfolgreich. Alle 18 neuen Windows-PNGs
+gesichtet, 42/42 geprüfte Aktionswege erreichbar.
+
+**A02c – Windows-Praxisabnahme (unveröffentlicht):** Das Entwicklerskript
+`dev_ux_fixture.py` erzeugt einen neuen temporären synthetischen Testbestand
+für die manuelle Abnahme, ohne bestehende WoW-Dateien oder App-Einstellungen
+zu lesen oder zu verändern. Der [Windows-Kurztest](docs/abnahme/ux-kurztest.md)
+erklärt die getrennte Testumgebung und die Prüfschritte. Reale Abnahme und
+Releasefreigabe bleiben offen.
 
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.

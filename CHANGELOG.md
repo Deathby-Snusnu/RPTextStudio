@@ -174,8 +174,18 @@ verdeckte Aktionen. Aktivseitenabhängige Stack-Größe, kompakte Tabellen
 mit Schriftreserve/Tooltips, Textpool- und Übersetzungsaktionen oberhalb
 der Tabelle. GUI-Test für versteckte Seiten und Scroll-Erreichbarkeit
 realer Aktionen bei beiden Testgrößen. Alle vorhandenen Seiten und
-Freigabewege bleiben erhalten; neue Windows-Bildstrecke und praktische
-Abnahme ausstehend. Kein Release.
+Freigabewege bleiben erhalten; Windows-Bildstrecke bestätigt (PR #115).
+Praktische Abnahme ausstehend. Kein Release.
+
+**Nachfolgende Entwicklung – A02c (unveröffentlicht):** PR #115 gemergt,
+sechs Workflows erfolgreich; alle 18 Windows-Vorschaubilder erneut
+gesichtet und 42/42 protokollierte Aktionswege scrollbar erreichbar.
+Technische Bild-/Layoutprüfung dokumentiert. Gemeinsames
+Entwickler-Fixture für CI und manuelle Praxisabnahme: zwei künstliche
+Clientverzeichnisse, vier gleichnamige Figuren und Testsicherung im
+frischen temporären Ordner; bestehende Ziele werden abgewiesen.
+Windows-Kurztest und Rückmeldeprotokoll, keine Änderung an der Anwendung
+oder ihrer Versionsnummer. Reale Windows-/WoW-/Releaseabnahme offen.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
