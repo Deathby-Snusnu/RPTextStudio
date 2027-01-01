@@ -232,6 +232,16 @@ Regressionstest für Pool-/Zuordnungsänderungen, Ansichtswechsel und sauberen
 Zustand ergänzt; Windows-Nachprüfung der Korrektur offen. Keine Änderung
 der Speicherlogik oder Standardansicht.
 
+**Nachfolgende Entwicklung – A02i (unveröffentlicht):** Praktische
+Nachprüfung nach PR #122 im künstlichen Windows-Testbestand: bisherige
+Qt-Warnung nicht erneut aufgetreten. Prioritätsänderung und -import,
+abweichende Ausgabesprache, sprachselektiver ersetzender Import,
+Altbestandsschutz, Poollöschung mit Rücksicherung und Charakterumbenennung
+ohne automatische Ersatzwahl einschließlich getrennter Sicherungsanzeige
+bestätigt. Test-Commit, Umgebung, Einzelbefunde und Restprüfungen
+dokumentiert. Keine Änderung der Anwendung, Startpräferenz oder
+Versionsnummer; vollständige Release-Abnahme offen.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben

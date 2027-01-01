@@ -1,6 +1,6 @@
 # RPTextStudio – Abnahme der Anwenderbereiche U01–U08
 
-Stand: 01.01.2027. **Interner Entwicklungsstand, kein Release.**
+Stand: 02.01.2027. **Interner Entwicklungsstand, kein Release.**
 Die Aufgabenbereiche und A01 sind gemergt; die praktische Abnahme bleibt offen.
 PR [#112](https://github.com/Deathby-Snusnu/RPTextStudio/pull/112) enthält
 U08, und alle sechs Workflows des finalen PR-Commits
@@ -346,6 +346,50 @@ Keine Änderung der Schreib-/Freigabepfade oder Startpräferenz. Kein KI-Versand
 und kein Release. Die positiven UI-01-Funktionsbefunde ersetzen nicht die
 vollständige Querschnittsabnahme; übrige Fälle bleiben offen.
 
+### A02i – Sicherheits- und Transfernachprüfung (01.–02.01.2027)
+
+Die nachfolgende Runde fand mit RPTextStudio 2.6.2 · Quellcode im
+gleichen künstlichen Testbestand statt. Der Tester hat die Umgebung am
+Ende der Runde ausdrücklich bestätigt:
+
+- Lokaler Checkout vor dem Start und nach der Runde:
+  `d4cbcc822e891d02b3302955e2bbffb6de52375a` (Merge-Stand von PR #122).
+  `git pull --ff-only` meldete am Ende „Already up to date“;
+  `git status --short` ohne Ausgabe. Unveränderter Quellstand während
+  der Runde bestätigt.
+- Windows 10 Pro, Version 22H2, Build 19045.7943.
+- Bildschirmauflösung 1920 × 1080, Anzeigeskalierung 100 %; sowohl
+  maximiertes als auch verkleinertes Anwendungsfenster verwendet.
+- PR #122: 6/6 PR- und 6/6 Main-Workflows erfolgreich, einschließlich
+  GUI-Regression im Windows-Workflow.
+
+| Fall | Praktischer Befund |
+| --- | --- |
+| UI-02h, Warnungsnachprüfung | Nach Aktualisierung auf PR #122 und der Testanweisung (Entwurf, Ansichtswechsel und Verwerfen) enthält die zurückgemeldete PowerShell-Ausgabe nach Programmende keine frühere `setWindowModified`-Warnung. Eine erneute separate Aufnahme des sichtbaren Sternchens oder der einzelnen Umschaltschritte am korrigierten Stand liegt nicht vor; Titel und Qt-Änderungszustand sind per CI geprüft. |
+| U03, Priorität ändern | Test-B/Gamma: Vorschau zeigt richtige Datei und ausschließlich `personalTextChance` 40 → 75. Speicherbestätigung mit neuer Sicherung; danach 75 % und weiterhin fünf lokalisierte persönliche Pools sowie ein Alt-Pool sichtbar. |
+| U07, Priorität importieren | Denselben Gamma-Zielcharakter mit dem ursprünglichen Alpha-Paket (40 %) für die Komponente Textpriorität geprüft. Danach sind 40 % und unverändert fünf lokalisierte Pools sowie ein Alt-Pool sichtbar. |
+| U07, Ausgabesprache importieren | Testkopie des Pakets mit `output_language` frFR statt deDE. Nur Komponente Ausgabesprache, Vorschau deDE → frFR, richtige Zieldatei, Speichern zunächst ohne Bestätigung gesperrt. Lua-Diff zeigt unveränderte Priorität und Texte. Nach erneutem Einlesen des **lokalen** Bestands (nicht nur der importierten JSON-Datei): frFR, 40 %, fünf lokalisierte Pools, Profil Pruefzwerg und eine Bezugsperson. |
+| U07, ersetzender Sprachimport | Alpha-Paket auf Gamma, Modus „Gleichnamige Pools ersetzen“, Sprache deDE. Vorschau: 0 neu, 3 ersetzt (AGREE/Gruppe, AGREE/Ziel, THANK/Gruppe), 0 entfernt. Nach Übernahme bestätigt der Tester alle drei Kontrolltexte: DE AGREE/Ziel „Alpha grüßt %s“, EN AGREE/Gruppe „Gamma agrees“, FR AGREE/Ziel „Beta salue %s“. Weiterhin fünf lokalisierte Pools, ein Alt-Pool und 40 %. Der nachfolgende Lösch-Diff zeigt auch die übrigen ersetzten DE-Texte und unveränderte Ausgabesprache frFR. |
+| U03, Altbestand schützen | Sprachunabhängigen Alt-Pool ausgewählt: Inhalt „Altbestand“ lesbar, Bearbeiten und Löschen deaktiviert, Kennzeichnung „nur lesbar“. |
+| U03, gezielt löschen | Auf Gamma den deutschen AGREE/Ziel-Pool (statt des ursprünglich vorgesehenen FR-Pools) mit „Alpha grüßt %s“ ausgewählt. Vorschau 1 → 0 Texte mit Platzhalterhinweis; Lua-Diff zeigt gezielte Entfernung und unveränderte restliche Inhalte/Einstellungen. Danach vier lokalisierte Pools, der Alt-Pool und 40 % vorhanden; FR-Pool weiterhin gelistet. |
+| U07, gelöschten Pool wiederherstellen | Neueste der acht Gamma-Sicherungen (390 Bytes) ausgewählt und geprüft. Vorschau: 1 neu, 0 ersetzt, 0 entfernt; DE AGREE/Ziel „Alpha grüßt %s“. Nach Bestätigung neun Sicherungen, darunter eine neue mit 365 Bytes; wieder fünf lokalisierte Pools plus ein Alt-Pool und 40 % sichtbar. |
+| UI-03, umbenannter Charakter | Nur im Testbestand den Ordner Gamma (Test-B, Konto-A/Realm-A) vorübergehend umbenannt. „Neu einlesen“ zeigt den umbenannten Charakter als neue Auswahlmöglichkeit und Delta als anderen Charakter, wählt aber keinen automatisch. Texttabelle und Vorschau leer, Priorität ohne Wert, AddOn-Auswahl sowie Anlegen/Bearbeiten/Löschen/Prioritätsänderung deaktiviert. |
+| UI-03, Gegenprobe | Delta (Test-B, Konto-B/Realm-B) ausdrücklich ausgewählt: eigener DE AGREE/Ziel-Text „Delta grüßt %s“, vier lokalisierte Pools, ein Alt-Pool, 40 %. Sicherungsseite meldet keine RPTextStudio-Sicherungen für Delta; die neun Gamma-Sicherungen sind nicht sichtbar und Wiederherstellen ist deaktiviert. |
+
+Damit sind die aufgeführten gezielten Schreib-, Transfer-, Rücksicherungs-
+und Zieltrennungsfälle einschließlich Umbenennung praktisch positiv
+nachvollzogen. Kein vollständiger Dateibytevergleich sämtlicher Figuren
+oder Sicherungsinhalte, keine Simulation einer tatsächlichen Löschung
+des Charakterordners und kein erneuter Nachweis einer zuvor aktiv
+ausgewählten Sicherung beim Verschwinden der Figur. Kein produktiver
+Schreibvorgang, kein echter KI-Aufruf und kein Release.
+
+Weitere praktische Abnahme bleibt offen: lokale Profil-/Kontakt-Prüfdialoge
+mit vollständigem Installationspfad, expliziter RP-Namenswechsel, zusätzliche
+Ziel-/Schreibvarianten, kompakte Fenster (insbesondere 1024 × 768), weitere
+Windows-Skalierungsstufen, Tastatur/Fokus sowie vollständige Dialog- und
+Sprachprüfung. Echte KI-/WoW-/Update-/Installer-Prüfungen separat freigeben.
+
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
 - [ ] Echte Metadatenabfrage für App/AddOn/Modell; keine realen persönlichen
@@ -364,11 +408,11 @@ vollständige Querschnittsabnahme; übrige Fälle bleiben offen.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, Umgebungsnachweis noch offen; 01.01.2027 |
-| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, damals nicht erneut separat bestätigte Umgebungsparameter; A02i: `d4cbcc822e891d02b3302955e2bbffb6de52375a`, OS-/Anzeigeparameter wie A02g ausdrücklich bestätigt; 01.–02.01.2027 |
+| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich; A02i (Basis PR #122): 6/6 PR- und 6/6 Main-Workflows erfolgreich |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog bestätigt, lokale Profil-/Kontaktprüfung nicht erneut gesichtet; UI-02h: Titelkorrektur praktisch nachzuprüfen |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle bei bestätigter Testumgebung; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt, Umgebungsnachweis und Titel-Nachprüfung offen; siehe Einzelbefunde, keine vollständige Abnahme |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog bestätigt, lokale Profil-/Kontaktprüfung nicht erneut gesichtet; UI-02h: frühere Qt-Warnung im Nachtest nicht mehr aufgetreten, Titelzustand per CI geprüft |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt; A02i: Prioritäts-/Sprachtransfer, sprachselektiver Ersatz, Altbestandsschutz, Löschen/Rücksicherung und Zieltrennung nach Charakterumbenennung bei bestätigter Umgebung; siehe Einzelbefunde und verbleibende Restabnahme, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
