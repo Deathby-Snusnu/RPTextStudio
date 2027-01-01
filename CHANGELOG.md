@@ -155,6 +155,17 @@ KI- oder Browseraktionen. Windows-CI erzeugt 18 Offscreen-Qt-Screenshots
 Abnahme-Artefakt. Screenshot-Erstellung ist keine visuelle oder praktische
 Windows-/WoW-Abnahme. Prüfliste, Kriterien, Testprotokoll und getrennte
 Releaseregeln dokumentiert. Kein neuer Release, Version unverändert.
+PR #113 gemergt; alle sieben Workflows des finalen Commits erfolgreich.
+
+**Nachfolgende Entwicklung – A02a (unveröffentlicht):** Sichtung der 18
+A01-PNGs zeigt 1944 statt 1024/1320 Widget-Breite und fehlende Schriftglyphen.
+Expertentab, Charakter-Arbeitsbereich, eingebettete AddOn-Verwaltung und
+Navigation erhalten eigene Scrollbereiche; Originalwidgets und vorhandene
+Aktionen bleiben erhalten. Breite Bediengruppen auf mehrere Zeilen
+verteilt. Windows-Bilder mit nativer Qt-Plattform, Glyphen-/Größenprüfung
+und Scroll-/DPR-Manifest; Test für scrollbare breite/hohe Inhalte. Neuer
+Windows-Lauf, Bildsichtung und praktische Abnahme noch offen. Keine
+Änderung der Version, kein Release.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

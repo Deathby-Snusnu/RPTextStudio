@@ -1,8 +1,8 @@
 """Cross-page U01–U08 smoke test with disposable synthetic client data.
 
-Optional RPTEXTSTUDIO_UX_CAPTURE_DIR writes offscreen Qt screenshots at two
-requested viewport sizes and a manifest. No installed client, account, API
-key, external link, request or real SavedVariables are needed.
+Optional RPTEXTSTUDIO_UX_CAPTURE_DIR writes Qt widget screenshots at two
+verified viewport sizes and a font/geometry manifest. No installed client,
+account, API key, external link, request or real SavedVariables are needed.
 """
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,9 +22,10 @@ from view_mode import EXPERT, USER
 from wow_detection import inspect_client
 
 try:
-    from PySide6.QtCore import QSettings
+    from PySide6.QtCore import QSettings, Qt
+    from PySide6.QtGui import QFontInfo, QRawFont
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea, QWidget
 except ImportError:
     QApplication = None
 
@@ -103,6 +104,16 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.hook("user_addon_manager_gui.discover_wow_installations", return_value=candidates)
         self.capture_dir = os.environ.get("RPTEXTSTUDIO_UX_CAPTURE_DIR")
         self.captures = []
+        if self.capture_dir:
+            # Offscreen on the previous Windows runner produced tofu boxes.
+            # Do not publish a readable-looking manifest without real glyphs.
+            sample = "RPTextStudio ÄÖÜäöüß éèàçœ…"
+            raw = QRawFont.fromFont(self.app.font())
+            self.assertTrue(raw.isValid(), "Keine gültige Qt-Vorschauschrift")
+            glyphs = raw.glyphIndexesForString(sample)
+            self.assertEqual(len(glyphs), len(sample))
+            self.assertTrue(all(glyphs), "Vorschauschrift enthält fehlende Glyphen")
+            self.font_family = QFontInfo(self.app.font()).family()
         self.before = self.fixture_bytes()
 
     def hook(self, target, **kwargs):
@@ -158,33 +169,80 @@ class UserWorkspaceAcceptance(unittest.TestCase):
         self.app.processEvents()
 
     def capture(self, studio, name):
-        if not self.capture_dir:
-            return
-        dest = Path(self.capture_dir)
-        dest.mkdir(parents=True, exist_ok=True)
+        dest = Path(self.capture_dir) if self.capture_dir else None
+        if dest is not None:
+            dest.mkdir(parents=True, exist_ok=True)
         for width, height in ((1320, 800), (1024, 768)):
             with self.subTest(page=name, requested=f"{width}x{height}"):
                 studio.resize(width, height)
                 self.app.processEvents()
                 QTest.qWait(20)
+                # Must hold even without capture: no hidden editor may force
+                # a larger window and invalidate the compact viewport test.
+                self.assertEqual((studio.width(), studio.height()), (width, height),
+                                 f"Mindestgröße für {name}: {studio.minimumSizeHint()}")
+                visible_scrolls = [scroll for scroll in studio.findChildren(QScrollArea)
+                                   if scroll.isVisible()]
+                for scroll in visible_scrolls:
+                    scroll.horizontalScrollBar().setValue(0)
+                    scroll.verticalScrollBar().setValue(0)
+                    self.assertGreater(scroll.viewport().width(), 0)
+                    self.assertGreater(scroll.viewport().height(), 0)
+                self.app.processEvents()
+                if dest is None:
+                    continue
                 pixmap = studio.grab()
                 filename = f"{name}-{width}x{height}.png"
                 target = dest / filename
                 self.assertFalse(target.exists(), "Screenshot-Verzeichnis muss neu sein.")
                 self.assertFalse(pixmap.isNull())
+                dpr = pixmap.devicePixelRatio()
+                self.assertAlmostEqual(pixmap.width(), width * dpr, delta=1)
+                self.assertAlmostEqual(pixmap.height(), height * dpr, delta=1)
                 self.assertTrue(pixmap.save(str(target), "PNG"))
                 self.captures.append({"file": filename, "requested": [width, height],
                                       "actual_widget": [studio.width(), studio.height()],
-                                      "image_pixels": [pixmap.width(), pixmap.height()]})
+                                      "image_pixels": [pixmap.width(), pixmap.height()],
+                                      "device_pixel_ratio": dpr,
+                                      "scroll_ranges": [
+                                          {"viewport": [scroll.viewport().width(), scroll.viewport().height()],
+                                           "horizontal": scroll.horizontalScrollBar().maximum(),
+                                           "vertical": scroll.verticalScrollBar().maximum()}
+                                          for scroll in visible_scrolls]})
         studio.resize(1320, 800)
         self.app.processEvents()
+
+    def test_workspace_scroll_reaches_wide_and_tall_controls(self):
+        from workspace_layout import scroll_body
+        host = QWidget()
+        self.addCleanup(host.close)
+        scroll, body, layout = scroll_body(host)
+        body.setMinimumSize(1500, 1100)
+        layout.addStretch(1)
+        button = QPushButton("Testaktion")
+        layout.addWidget(button, 0, Qt.AlignRight)
+        host.resize(640, 480)
+        host.show()
+        self.app.processEvents()
+        self.assertEqual((host.width(), host.height()), (640, 480))
+        self.assertGreater(scroll.horizontalScrollBar().maximum(), 0)
+        self.assertGreater(scroll.verticalScrollBar().maximum(), 0)
+        scroll.ensureWidgetVisible(button, 0, 0)
+        self.app.processEvents()
+        point = button.mapTo(scroll.viewport(), button.rect().center())
+        self.assertTrue(scroll.viewport().rect().contains(point))
+        self.assertEqual(self.fixture_bytes(), self.before)
+        self.assert_no_external_calls()
 
     def write_manifest(self):
         if self.capture_dir:
             path = Path(self.capture_dir) / "manifest.json"
             self.assertFalse(path.exists())
             path.write_text(json.dumps({
-                "kind": "offscreen-Qt-source-preview",
+                "kind": "Qt-source-preview",
+                "platform": self.app.platformName(),
+                "font_family": self.font_family,
+                "glyph_check": "passed",
                 "commit": os.environ.get("RPTEXTSTUDIO_UX_COMMIT", "local-not-recorded"),
                 "synthetic_data_only": True, "manual_visual_acceptance": "pending",
                 "captures": self.captures,

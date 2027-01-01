@@ -125,6 +125,13 @@ Bildstrecke und die noch offenen praktischen Bedien-, Sicherheits- und
 Releaseprüfungen. Kein unveröffentlichtes Setup über die produktive
 Installation installieren.
 
+**A02a – Erste Bildbefunde (unveröffentlicht):** A01-CI ist grün; die
+18 A01-Vorschauen hatten jedoch eine erzwungene Breite von 1944 und
+fehlende Schriftglyphen. Scrollbare Arbeitsbereiche und kompaktere
+Bediengruppen beheben die Mindestgrößenfalle; die Windows-Bildstrecke
+prüft nun native Schriftglyphen und tatsächliche Widget-Größen.
+Neue CI, Bildsichtung und praktische Windows-Abnahme bleiben Pflicht.
+
 - App-Updates mit optionalem Hinweis beim Start und unabhängig signiertem
   Installer-Download für spätere neuere Releases.
 - Verfügbare KI-Modelle ausdrücklich abfragen, differenzierte API-Fehler

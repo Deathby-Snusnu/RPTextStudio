@@ -90,6 +90,7 @@ class Studio(QMainWindow):
         from character_workspace_page import CharacterWorkspacePage
         from user_workspace import UserHomePage, UserNavigation
         from user_settings_page import UserSettingsPage
+        from workspace_layout import scroll_body
         shell = QWidget(self)
         shell_layout = QHBoxLayout(shell)
         shell_layout.setContentsMargins(0, 0, 0, 0)
@@ -111,7 +112,7 @@ class Studio(QMainWindow):
         self.personal_workspace = CharacterWorkspacePage(self.workspaces)
         self.personal_workspace.texts_requested.connect(self.open_personal_texts)
         self.workspaces.addTab(self.personal_workspace, 'Persönliche RP-Texte')
-        main=QVBoxLayout(center)
+        self.expert_scroll, _expert_body, main = scroll_body(center)
         filters=QHBoxLayout()
         self.addonfilter=QComboBox();self.addonfilter.addItem('Alle AddOns');self.addonfilter.setToolTip('Nur Textpools dieses AddOns anzeigen.')
         self.addonfilter.currentIndexChanged.connect(self.rebuild_tree)
@@ -146,7 +147,9 @@ class Studio(QMainWindow):
         self.preview=QLabel('');self.preview.setWordWrap(True);self.preview.setMinimumHeight(90)
         self.preview.setStyleSheet('QLabel { border: 1px solid palette(mid); padding: 10px; }')
         r.addWidget(self.preview)
-        r.addWidget(QLabel('Konvention: *Handlung* = /me · normaler Text = /say · %s = Ziel · %p = Pet/Dämon'))
+        convention = QLabel('Konvention: *Handlung* = /me · normaler Text = /say · %s = Ziel · %p = Pet/Dämon')
+        convention.setWordWrap(True)
+        r.addWidget(convention)
         splitter.addWidget(right)
         splitter.setSizes([350,430,520]);main.addWidget(splitter,2)
         compare_group=QGroupBox('Übersetzungen zuordnen · DE | EN | FR')

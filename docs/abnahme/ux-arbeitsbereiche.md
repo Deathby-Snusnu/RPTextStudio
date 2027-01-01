@@ -1,7 +1,7 @@
 # RPTextStudio – Abnahme der Anwenderbereiche U01–U08
 
-Stand: 31.12.2026. **Interner Entwicklungsstand, kein Release.**
-Die Aufgabenbereiche sind gemergt; die praktische Abnahme bleibt offen.
+Stand: 01.01.2027. **Interner Entwicklungsstand, kein Release.**
+Die Aufgabenbereiche und A01 sind gemergt; die praktische Abnahme bleibt offen.
 PR [#112](https://github.com/Deathby-Snusnu/RPTextStudio/pull/112) enthält
 U08, und alle sechs Workflows des finalen PR-Commits
 `c409b95fc2bf3788565e78bc121a68980be4fe54` sind erfolgreich.
@@ -10,6 +10,25 @@ baute auch ein CI-Setup. Das ist **nicht** der veröffentlichte und signierte
 2.6.2-Installer. Die Versionsnummer des Entwicklungsstands ist noch unverändert.
 
 ## A. Reproduzierbare technische Vorprüfung (A01)
+
+PR [#113](https://github.com/Deathby-Snusnu/RPTextStudio/pull/113) wurde
+gemergt. Alle sieben Workflows von
+`1b0987f037984aedb9ec36a7e949e45fcf0d234d` waren erfolgreich, darunter
+der [Windows-Workflow 53073984324](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/53073984324)
+mit dem bestandenen neuen GUI-Regressionstest und dem Vorschauartefakt
+[RPTextStudio-UX-Vorschau](https://github.com/Deathby-Snusnu/RPTextStudio/actions/runs/53073984324/artifacts/18374993629).
+Die anschließende Bildsichtung (A02a) zeigte jedoch zwei Abnahmehindernisse:
+
+| Befund | Nachweis aus A01 | Korrektur (A02a) |
+| --- | --- | --- |
+| UI-02a: Fenster zu breit | Alle 18 PNGs und Manifest-Einträge: 1944 Pixel/Widget-Einheiten Breite, statt 1320 bzw. 1024; Höhe wie angefordert. | Editor-, Charakter-, eingebetteten AddOn-Bereich und Seitenleiste scrollbar kapseln, lange Gruppen auf mehrere Zeilen verteilen. Keine Verkleinerung der Schrift oder Abschneiden von Buttons erzwingen. |
+| UI-02b: Schrift unlesbar | Alle 18 PNGs zeigen Kästchen statt lesbarer Buchstaben; vollständiger Text-/Kontrast-/Umbruchcheck daher nicht möglich. | Bildstrecke mit Qt-Plattform `windows` (native Font-Engine), Glyphentest für DE/EN/FR-Zeichen, Plattform/Schrift im Manifest protokollieren. Kein Rückschluss auf die Schrift der installierten App aus dem fehlerhaften Offscreen-Artefakt. |
+
+Die Korrekturen müssen im nächsten Windows-Lauf bestätigt und anschließend
+erneut visuell gesichtet werden (A02b). Der Scrollbereich ist ein Fallback
+für breite/hohe Inhalte, kein Nachweis einer vollständig horizontal
+scrollfreien oder barrierefreien Oberfläche. Keine Änderung der Daten-,
+Schreib-, Freigabe- oder Sicherheitslogik.
 
 Der Windows-Workflow führt den bereichsübergreifenden Test
 `tests/test_user_workspace_acceptance.py` aus. Zwei künstliche WoW-Verzeichnisse
@@ -40,15 +59,18 @@ des **zu prüfenden** Commits das Artefakt **RPTextStudio-UX-Vorschau**
 herunterladen. Es enthält 18 PNG-Dateien (Startseite und acht Anwenderbereiche
 jeweils bei angeforderten 1320 × 800 und 1024 × 768 Widget-Einheiten) sowie
 `manifest.json` mit Commit, Dateinamen, angeforderter und tatsächlicher
-Widget-/Bildgröße. Qt kann wegen Mindestgrößen oder Skalierung eine andere
-tatsächliche Größe verwenden. Vorhandene PNGs, vollständiges Manifest und
-grüne CI **beweisen keine visuelle Abnahme**. Inhalte sind ausschließlich
+Widget-/Bildgröße, Geräte-Pixelverhältnis (DPR), Qt-Plattform,
+Schriftfamilie/Glyphenprüfung und Scrollbereiche. Die erfasste Widget-Größe
+muss der Anforderung entsprechen; Bildpixel dürfen sich durch DPR
+unterscheiden. Fehlende Glyphen oder abweichende Widget-Größen lassen den
+Test fehlschlagen. Vorhandene PNGs, vollständiges Manifest und grüne CI
+**beweisen keine visuelle Abnahme**. Inhalte sind ausschließlich
 Testdaten und temporäre Pfade des Test-Runners.
 
 Abnahme der Bilder: je Seite Überschriften, Bedienelemente, lesbare Tabellen,
 Zeilenumbrüche, sichtbare Aktionen, Scrollmöglichkeiten und Statusmeldungen
-prüfen. Bei größerer tatsächlicher Mindestgröße die kompakte Darstellung
-als auffällig markieren, nicht als bestanden. Auf echtem Windows zusätzlich
+prüfen. Horizontale Scrollwege, Fokus und erreichbare Buttons besonders beachten;
+auch bei passender Fenstergröße bleibt der Inhalt zu prüfen. Auf echtem Windows zusätzlich
 Tastaturfokus, Hoch-DPI-Skalierung und gewünschte Farbschemata prüfen.
 
 ### Quellcode lokal unter Windows prüfen (optional Entwicklerweg)
@@ -60,7 +82,7 @@ In einem **separaten** Checkout des konkret zu prüfenden Commits mit Python
 git rev-parse HEAD
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:QT_QPA_PLATFORM = "offscreen"
+$env:QT_QPA_PLATFORM = "windows"  # native Qt-Schrift unter Windows
 $env:RPTEXTSTUDIO_UX_COMMIT = (git rev-parse HEAD).Trim()
 $env:RPTEXTSTUDIO_UX_CAPTURE_DIR = Join-Path $env:TEMP ("RPTextStudio-UX-" + [guid]::NewGuid())
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_user_workspace_acceptance.py -v
@@ -71,7 +93,8 @@ Remove-Item Env:QT_QPA_PLATFORM, Env:RPTEXTSTUDIO_UX_COMMIT, Env:RPTEXTSTUDIO_UX
 Der letzte Befehl entfernt nur die drei Prozess-Umgebungsvariablen, **nicht**
 die Bilddateien. Der Test muss mit installiertem PySide6 tatsächlich laufen;
 übersprungene GUI-Tests gelten nicht als bestanden. Die neue Bildstrecke kann
-in dem ausgegebenen temporären Ordner angesehen werden. Das Ausgangsverzeichnis
+in dem ausgegebenen temporären Ordner angesehen werden. Sie wird mit
+QWidget.grab erzeugt, nicht als Screenshot des persönlichen Desktops. Das Ausgangsverzeichnis
 muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
 
 ## B. Praktische Windows-Abnahme
@@ -128,10 +151,10 @@ muss eindeutig sein; bestehende Screenshots werden nicht überschrieben.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | offen |
-| Technische CI des Abnahme-Commits | offen |
-| Bildstrecke 18 PNGs und Manifest | offen |
-| Visuelle Abnahme / Abweichungen | offen |
+| Test-Commit / Build / Datum | A01: `1b0987f037984aedb9ec36a7e949e45fcf0d234d`, 01.01.2027; neuer A02a-Stand noch zu prüfen |
+| Technische CI des Abnahme-Commits | A01: 7/7 erfolgreich, Windows-GUI-Abnahmetest bestanden; A02a: Windows-CI abzuwarten |
+| Bildstrecke 18 PNGs und Manifest | A01: vollständig, aber falsche Breite und fehlende Glyphendarstellung; A02a: neue Bildstrecke ausstehend |
+| Visuelle Abnahme / Abweichungen | A01: UI-02a/UI-02b nicht bestanden, übrige visuelle Kriterien nicht bewertbar; A02b: erneute Sichtung ausstehend |
 | Praktische Windows-Abnahme | offen |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |

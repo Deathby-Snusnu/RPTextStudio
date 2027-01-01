@@ -98,7 +98,11 @@ class UserAddonManagerPanel(QWidget):
         self._reviewing = False
         self._cleanup_pending = False
         self._local_read = False
-        layout = QVBoxLayout(self)
+        if embedded:
+            from workspace_layout import scroll_body
+            self.scroll, _body, layout = scroll_body(self)
+        else:
+            layout = QVBoxLayout(self)
         layout.setSpacing(8)
         heading = QLabel("Meine AddOns")
         font = heading.font(); font.setBold(True); font.setPointSizeF(max(13, font.pointSizeF() * 1.35))
@@ -133,6 +137,10 @@ class UserAddonManagerPanel(QWidget):
         self.toc_button = QPushButton("TOC-Vorschau…")
         self.toc_button.clicked.connect(self.preview_selected_toc)
         top.addWidget(self.toc_button)
+        if embedded:
+            top.addStretch(1)
+            layout.addLayout(top)
+            top = QHBoxLayout()
         self.character_texts_button = QPushButton("Zu meinen Charakteren" if embedded else "Persönliche RP-Texte…")
         self.character_texts_button.setEnabled(False)
         self.character_texts_button.clicked.connect(self.open_character_texts)
@@ -176,6 +184,10 @@ class UserAddonManagerPanel(QWidget):
         self.table.currentCellChanged.connect(lambda *_: self._set_busy(self.thread is not None))
         actions.addWidget(self.channel)
         actions.addWidget(self.check_button)
+        if embedded:
+            actions.addStretch(1)
+            layout.addLayout(actions)
+            actions = QHBoxLayout()
         actions.addWidget(self.stage_button)
         actions.addStretch(1)
         layout.addLayout(actions)
@@ -189,14 +201,17 @@ class UserAddonManagerPanel(QWidget):
         self.update_button = QPushButton("Einzeln aktualisieren…")
         self.update_button.setToolTip("Ausgewählte AddOns mit individueller Dateifreigabe aktualisieren")
         self.update_button.clicked.connect(self.update_selected)
-        actions.addWidget(self.update_button, 0, 2)
+        actions.addWidget(self.update_button, 1 if embedded else 0, 0 if embedded else 2)
         self.install_button = QPushButton("Geprüftes Paket installieren…")
         self.install_button.clicked.connect(self.install_selected)
         self.install_button.setEnabled(False)
-        actions.addWidget(self.install_button, 1, 0)
+        actions.addWidget(self.install_button, 1, 1 if embedded else 0)
         self.missing_button = QPushButton('AddOns auswählen und installieren…')
         self.missing_button.clicked.connect(self.handle_missing)
-        actions.addWidget(self.missing_button, 1, 1, 1, 2)
+        if embedded:
+            actions.addWidget(self.missing_button, 2, 0, 1, 2)
+        else:
+            actions.addWidget(self.missing_button, 1, 1, 1, 2)
         layout.addLayout(actions)
         self.status = QLabel("WoW-Installation suchen oder auswählen.")
         self.status.setTextFormat(Qt.PlainText)

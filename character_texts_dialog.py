@@ -113,8 +113,12 @@ class _CharacterTexts:
         self.show_all_addons = QCheckBox("Alle unterstützten AddOns anzeigen")
         self.show_all_addons.setToolTip("Auch AddOns ohne lokal belegten Ordner oder Charakterdatei anzeigen. "
                                        "Der tatsächliche Ladezustand im Spiel ist nicht bekannt.")
-        controls.addWidget(self.show_all_addons)
-        scope_layout.addLayout(controls)
+        if with_overview:
+            scope_layout.addLayout(controls)
+            scope_layout.addWidget(self.show_all_addons)
+        else:
+            controls.addWidget(self.show_all_addons)
+            scope_layout.addLayout(controls)
         self.addon_hint = QLabel()
         self.addon_hint.setTextFormat(Qt.PlainText)
         self.addon_hint.setWordWrap(True)
@@ -154,8 +158,13 @@ class _CharacterTexts:
         filters.addWidget(self.kind)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Textschlüssel oder RP-Text suchen")
-        filters.addWidget(self.search, 1)
-        layout.addLayout(filters)
+        if with_overview:
+            filters.addStretch(1)
+            layout.addLayout(filters)
+            layout.addWidget(self.search)
+        else:
+            filters.addWidget(self.search, 1)
+            layout.addLayout(filters)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(("Sprache", "Bereich", "Schlüssel", "Kontext", "Texte"))
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -203,6 +212,10 @@ class _CharacterTexts:
         for button in (self.add_button, self.edit_button, self.revision_button, self.delete_button):
             button.setEnabled(False)
             actions.addWidget(button)
+        if with_overview:
+            actions.addStretch(1)
+            layout.addLayout(actions)
+            actions = QHBoxLayout()
         actions.addWidget(self.comparison_button)
         self.more_button = QPushButton("Weitere Werkzeuge")
         self.more_menu = QMenu(self.more_button)
