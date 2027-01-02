@@ -53,6 +53,7 @@ class QualityDialogTests(unittest.TestCase):
     def test_editor_navigation_does_not_change_source(self):
         # Run against real Qt controls, not mocked selector behavior.
         from main import Studio
+        from view_mode import EXPERT
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -62,6 +63,7 @@ class QualityDialogTests(unittest.TestCase):
             path.write_text(content,encoding="utf-8")
             studio = Studio()
             try:
+                studio.set_view_mode(EXPERT, persist=False)
                 studio.load(root)
                 self.assertEqual(studio.language.currentText(),"deDE")
                 report = build_quality_report(studio.files)

@@ -446,9 +446,46 @@ mehrzeilige Texteingabe, Dialogbestätigung und Expertenansicht.
 Kein zusätzlicher globaler Tastaturfilter, keine Änderung der
 Speicher-/Backup-/Prozesssicherungen oder Standardansicht.
 
-Nachtest des Rücknahmestands und eine kurze DPI-/Sprachdialog-Stichprobe
-bleiben offen; echte KI-/WoW-/Update-/Installer-Prüfungen gesondert
-freigeben. Kein Release in diesem Schritt.
+Beim Erstellen von PR #125 waren der Nachtest des Rücknahmestands und eine
+kurze DPI-/Sprachdialog-Stichprobe noch offen; echte KI-/WoW-/Update-/Installer-
+Prüfungen gesondert freigeben. Kein Release in diesem Schritt.
+
+Nachgereichte praktische Bestätigung des Rücknahmestands (02.01.2027):
+PR #125 gemergt, 6/6 PR- und 6/6 Main-Workflows erfolgreich. Tester
+bestätigt lokalen Checkout `7fdb1d613b28d084ea748eb625373334f14c1874`,
+sauberen Arbeitsbaum und erfolgreichen Programmstart. Alle drei ausdrücklich
+angeforderten Stichproben positiv: Leertaste für Navigation, Enter als
+Zeilenumbruch im mehrzeiligen RP-Texteditor mit anschließendem Abbruch,
+Erreichbarkeit der wichtigen Bedienelemente in „Meine RP-Texte“ und im
+Charakterpaket-Dialog bei vorübergehend 150 % Windows-Anzeigeskalierung.
+Keine neue vollständige Dialog-/DPI-Matrix, kein praktischer Nachweis
+des Enter-Standards in Bestätigungsdialogen (GUI-Regression vorhanden).
+Die Wiederherstellung der vorherigen Skalierung wurde nicht separat bestätigt.
+
+### A03a – Standardansicht und Einstellungsübernahme
+
+Nach der vereinbarten Produktentscheidung gilt für den lokalen
+Ansichtswert `ui/view_mode` folgende Startregel:
+
+| Ausgangslage | Startansicht | Automatische Änderung der Einstellung |
+| --- | --- | --- |
+| Kein gespeicherter Wert | Anwender-Startseite | Keine |
+| Gespeichert: user | Anwender-Startseite | Keine |
+| Gespeichert: expert | Experteneditor | Keine |
+| Vorhandener ungültiger Wert | Experteneditor (bisheriger Fallback) | Keine |
+| Vorhandener Projektordner als Startargument | Experteneditor für diese Sitzung | Keine |
+
+Ein vorhandenes Altprofil ohne Ansichtswert ist hinsichtlich dieser
+Präferenz nicht von einem neuen Profil unterscheidbar; es erhält ebenfalls
+die Anwender-Startseite. Kein Versuch einer Installationsalter-Erkennung
+oder automatischen Migration anderer Einstellungen, keine Anpassung des
+Installers. Erst ein ausdrücklicher Ansichtswechsel schreibt die Vorliebe.
+
+Regressionen prüfen die Startregel, unveränderte Einstellungen, Quellaktionen,
+die gespeicherte Perspektive bei erneutem Öffnen und den expliziten
+Projektstart. Das manuelle Erststart-/Upgrade-Szenario soll ein isoliertes
+Testprofil verwenden, keine Löschung realer Benutzereinstellungen.
+Windows-CI und praktische Nachprüfung dieser Änderung stehen offen.
 
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
@@ -468,11 +505,11 @@ freigeben. Kein Release in diesem Schritt.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, damals nicht erneut separat bestätigte Umgebungsparameter; A02i: `d4cbcc822e891d02b3302955e2bbffb6de52375a`, OS-/Anzeigeparameter wie A02g ausdrücklich bestätigt; A02j: `715f223b114420f5ddc1d25213cd8fa34e5c3547`, 1920 × 1080 bei 100 %, A02k: `2bd963d99cc7f1bce53c062a95447db507013439`, Umgebung nicht erneut separat bestätigt; 01.–02.01.2027 |
-| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich; A02i (Basis PR #122): 6/6 PR- und 6/6 Main-Workflows erfolgreich; A02k (Basis PR #124): 6/6 PR- und 6/6 Main-Workflows erfolgreich |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, damals nicht erneut separat bestätigte Umgebungsparameter; A02i: `d4cbcc822e891d02b3302955e2bbffb6de52375a`, OS-/Anzeigeparameter wie A02g ausdrücklich bestätigt; A02j: `715f223b114420f5ddc1d25213cd8fa34e5c3547`, 1920 × 1080 bei 100 %, A02k: `2bd963d99cc7f1bce53c062a95447db507013439`, Umgebung nicht erneut separat bestätigt, Rücknahmestand `7fdb1d613b28d084ea748eb625373334f14c1874` mit zusätzlicher 150-%-Stichprobe; 01.–02.01.2027 |
+| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich; A02i (Basis PR #122): 6/6 PR- und 6/6 Main-Workflows erfolgreich; A02k (Basis PR #124 und Rücknahme PR #125): jeweils 6/6 PR- und 6/6 Main-Workflows erfolgreich |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
 | Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, gezielte kompakte Fenster praktisch gesichtet, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog sowie in beiden lokalen Prüfdialogen bestätigt; UI-02h: frühere Qt-Warnung im Nachtest nicht mehr aufgetreten, Titelzustand per CI geprüft; UI-02i: Tastaturgrundbedienung bestätigt, zusätzliche Enter-Aktivierung nicht durchgängig bestätigt; Rücknahme des Filters, native Bedienung als Soll |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt; A02i: Prioritäts-/Sprachtransfer, sprachselektiver Ersatz, Altbestandsschutz, Löschen/Rücksicherung und Zieltrennung nach Charakterumbenennung bei bestätigter Umgebung; A02j: explizite RP-Namensübernahme, ergänzender Kontaktimport, lokale Zielpfade, kompakte Fenster und Tastaturgrundbedienung; A02k: Leertaste erneut bestätigt, Enter-Komforterweiterung nicht durchgängig und zurückgenommen; siehe Einzelbefunde und verbleibende Restabnahme, keine vollständige Abnahme |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt; A02i: Prioritäts-/Sprachtransfer, sprachselektiver Ersatz, Altbestandsschutz, Löschen/Rücksicherung und Zieltrennung nach Charakterumbenennung bei bestätigter Umgebung; A02j: explizite RP-Namensübernahme, ergänzender Kontaktimport, lokale Zielpfade, kompakte Fenster und Tastaturgrundbedienung; A02k: Enter-Komforterweiterung nicht durchgängig und zurückgenommen, anschließend Leertaste, RP-Texteditor-Zeilenumbruch mit Abbruch und gezielte 150-%-Stichprobe positiv; siehe Einzelbefunde und verbleibende Restabnahme, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 

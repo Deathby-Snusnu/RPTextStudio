@@ -94,6 +94,7 @@ class ProjectPathTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PySide6 unavailable")
         from main import Studio
+        from view_mode import EXPERT
 
         app = QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as directory:
@@ -108,6 +109,7 @@ class ProjectPathTests(unittest.TestCase):
             write_links(root, {})
             studio = Studio()
             try:
+                studio.set_view_mode(EXPERT, persist=False)
                 with patch.object(QMessageBox, "warning") as warning:
                     for selected in (root, root / "addons"):
                         studio.load(selected)

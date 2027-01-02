@@ -56,6 +56,9 @@ gewählte Stichproben mit Kostenfreigabe. Keine automatische Korrektur.
 Werkzeugleiste oder Menü wechseln. Aufgabenorientierte Startseite mit
 Anwendernavigation; alle bestehenden Editoren/Workflows bleiben erhalten,
 auch ungespeicherte Quellentwürfe. Ansicht lokal merken.
+Ohne gespeicherte Ansicht startet RPTextStudio jetzt in der Anwenderansicht.
+Eine ausdrücklich gespeicherte Ansicht bleibt beim Update erhalten; ein
+Projektordner als Startargument öffnet nur für diese Sitzung den Experteneditor.
 
 **U01 (unveröffentlicht):** „Meine AddOns“ direkt im Hauptfenster:
 WoW-Installation wählen, lokalen Bestand nach Status filtern,

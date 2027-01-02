@@ -1078,9 +1078,15 @@ Alles bleibt schreibgeschützt; keine automatischen Korrekturen.
 
 Oben in der Werkzeugleiste oder unter **Ansicht** zwischen
 **Anwenderansicht** und **Expertenansicht** wählen. Die ausdrücklich gewählte
-Ansicht wird lokal gespeichert; ohne bekannte Einstellung startet die bisherige
-Expertenansicht. Mit einem Projektordner als Startargument öffnet sich der
-Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschreiben.
+Ansicht wird lokal gespeichert. Ist noch keine Ansicht gespeichert, öffnet sich
+die Anwender-Startseite (auch beim Update eines älteren Profils, in dem noch
+keine Ansicht gewählt wurde). Eine gültige gespeicherte Ansicht bleibt erhalten.
+Ein vorhandener ungültiger Einstellungswert führt wie bisher zur Expertenansicht;
+der Start überschreibt ihn nicht. Mit einem vorhandenen Projektordner als
+Startargument öffnet sich der Experteneditor für diese Sitzung, ohne die
+gespeicherte Vorliebe zu überschreiben. Ein Wechsel zur Expertenansicht ist
+jederzeit über die Werkzeugleiste, das Menü „Ansicht“ oder „Einstellungen
+und Hilfe“ möglich.
 
 - Die Anwender-Startseite bietet „Meine AddOns“, „Meine Charaktere“, „Meine RP-Texte“,
   „KI-Textwerkstatt“, „Übersetzungen“, „RP-Simulator“, „Sichern und übertragen“, „Einstellungen und Hilfe“, Auswahl der WoW-Installation sowie KI-Einstellungen. Die Seitennavigation

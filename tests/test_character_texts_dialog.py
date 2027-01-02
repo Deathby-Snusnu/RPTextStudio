@@ -191,9 +191,11 @@ class CharacterDialogTests(unittest.TestCase):
     def test_main_window_keeps_dirty_source_separate_and_disables_shortcuts(self):
         app = QApplication.instance() or QApplication([])
         from main import Studio
+        from view_mode import EXPERT
         with patch("app_update_dialog.startup_check_supported", return_value=False):
             studio = Studio()
         try:
+            studio.set_view_mode(EXPERT, persist=False)
             self.assertEqual(studio.workspaces.count(), 2)
             studio.changes = {Path("example.lua"): {("TEST",): ["not saved"]}}
             studio.links_dirty = True

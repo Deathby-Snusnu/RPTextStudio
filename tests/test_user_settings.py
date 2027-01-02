@@ -52,6 +52,7 @@ class UserSettingsTests(unittest.TestCase):
 
     def test_entry_offline_and_navigation_preserves_editor_drafts(self):
         studio = self.create()
+        studio.set_view_mode(EXPERT, persist=False)
         editor = studio.editor
         file = self.root / "example.lua"
         file.write_text("original", encoding="utf-8")
@@ -152,6 +153,7 @@ class UserSettingsTests(unittest.TestCase):
 
     def test_expert_has_original_menu_entries_and_explicit_hub_entry(self):
         studio = self.create()
+        studio.set_view_mode(EXPERT, persist=False)
         self.assertEqual(studio.view_mode, EXPERT)
         menu = next(a.menu() for a in studio.menuBar().actions() if a.text() == "Hilfe")
         entries = {a.text(): a for a in menu.actions()}
