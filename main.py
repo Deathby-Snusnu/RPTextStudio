@@ -36,7 +36,7 @@ try:
     from app_update_launch import launch_verified_installer, running_app_mutex
     from update_trust import UpdateTrustError
     from ui_language import create_qt_application, install_german_dialog_translator
-    from PySide6.QtCore import Qt, QSettings, QEvent
+    from PySide6.QtCore import Qt, QSettings
     from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPainter, QPixmap
     from PySide6.QtSvg import QSvgRenderer
     from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
@@ -53,7 +53,6 @@ class Studio(QMainWindow):
         super().__init__()
         self.ui_settings = ui_settings if ui_settings is not None else QSettings("RPTextStudio", "RPTextStudio")
         self.view_mode = None
-        self._user_enter_press = None
         self._expert_tab = 0
         self._switching_mode = False
         self.user_addons_panel = None
@@ -88,38 +87,6 @@ class Studio(QMainWindow):
         self.setup()
         self.app_updates = AppUpdateController(self, self.app_update_action)
         self.app_updates.state_changed.connect(self.user_settings.refresh_updates)
-        # Scope the extra keyboard gesture to the live user main window,
-        # including dynamically created embedded workspace buttons.
-        QApplication.instance().installEventFilter(self)
-
-    def eventFilter(self, watched, event):
-        kind = event.type()
-        if kind == QEvent.Type.FocusOut:
-            if self._user_enter_press is not None and watched is self._user_enter_press[0]:
-                self._user_enter_press = None
-        elif kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and event.key() in (
-                Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            eligible = (self.view_mode == USER
-                        and isinstance(watched, QPushButton)
-                        and watched.window() is self
-                        and watched.hasFocus() and watched.isEnabled() and watched.isVisible()
-                        and QApplication.activeModalWidget() is None
-                        and QApplication.activePopupWidget() is None
-                        and event.modifiers() in (Qt.KeyboardModifier.NoModifier,
-                                                  Qt.KeyboardModifier.KeypadModifier))
-            if kind == QEvent.Type.KeyPress:
-                if not event.isAutoRepeat():
-                    self._user_enter_press = (watched, event.key()) if eligible else None
-            elif not event.isAutoRepeat():
-                pressed, self._user_enter_press = self._user_enter_press, None
-                if eligible and pressed == (watched, event.key()):
-                    # Activate on release so a held key cannot also confirm
-                    # a dialog opened by this very button.
-                    watched.click()
-                    return True
-            if eligible:
-                return True
-        return super().eventFilter(watched, event)
 
     def setup(self):
         from character_workspace_page import CharacterWorkspacePage
@@ -248,7 +215,6 @@ class Studio(QMainWindow):
             self.mode_actions[self.view_mode].setChecked(True)
             return False
         if mode != self.view_mode:
-            self._user_enter_press = None
             previous = self.view_mode
             if previous == EXPERT:
                 self._expert_tab = self.workspaces.currentIndex()

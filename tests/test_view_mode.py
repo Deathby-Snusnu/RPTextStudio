@@ -182,57 +182,23 @@ class ViewModeGuiTests(unittest.TestCase):
         self.app.processEvents()
         self.assertTrue(widget.hasFocus())
 
-    def test_enter_activates_focused_user_button_once_on_release(self):
-        from PySide6.QtCore import QEvent, Qt
-        from PySide6.QtGui import QKeyEvent
-        from PySide6.QtTest import QSignalSpy, QTest
-
-        studio = self.create()
-        studio.set_view_mode(USER)
-        button = studio.user_navigation.personal
-        self.show_focus(studio, button)
-        spy = QSignalSpy(button.clicked)
-        QTest.keyPress(button, Qt.Key.Key_Return)
-        self.assertEqual(spy.count(), 0)
-        for kind in (QEvent.Type.KeyRelease, QEvent.Type.KeyPress):
-            event = QKeyEvent(kind, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier,
-                              "\r", True, 1)
-            self.app.sendEvent(button, event)
-        self.assertEqual(spy.count(), 0)
-        QTest.keyRelease(button, Qt.Key.Key_Return)
-        self.assertEqual(spy.count(), 1)
-        self.assertEqual(studio.personal_workspace.section, "texts")
-
-        self.show_focus(studio, button)
-        QTest.keyClick(button, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
-        self.assertEqual(spy.count(), 2)
-        self.show_focus(studio, button)
-        QTest.keyClick(button, Qt.Key.Key_Space)
-        self.assertEqual(spy.count(), 3)
-
-    def test_enter_ignores_disabled_button_and_focus_change(self):
+    def test_space_activates_focused_user_button(self):
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QSignalSpy, QTest
 
         studio = self.create()
         studio.set_view_mode(USER)
         button = studio.user_navigation.personal
-        other = studio.user_navigation.characters
         self.show_focus(studio, button)
         spy = QSignalSpy(button.clicked)
-        other_spy = QSignalSpy(other.clicked)
-        QTest.keyRelease(button, Qt.Key.Key_Return)
-        QTest.keyPress(button, Qt.Key.Key_Return)
-        self.show_focus(studio, other)
-        QTest.keyRelease(other, Qt.Key.Key_Return)
-        self.show_focus(studio, button)
-        button.setEnabled(False)
-        QTest.keyClick(button, Qt.Key.Key_Return)
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            QTest.keyClick(button, key)
         self.assertEqual(spy.count(), 0)
-        self.assertEqual(other_spy.count(), 0)
-        self.assertIs(studio.workspace_stack.currentWidget(), studio.user_home)
+        QTest.keyClick(button, Qt.Key.Key_Space)
+        self.assertEqual(spy.count(), 1)
+        self.assertEqual(studio.personal_workspace.section, "texts")
 
-    def test_enter_preserves_text_expert_and_modal_dialog_behavior(self):
+    def test_native_enter_text_expert_and_modal_dialog_behavior(self):
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QSignalSpy, QTest
         from PySide6.QtWidgets import QDialog, QPlainTextEdit, QPushButton, QVBoxLayout
