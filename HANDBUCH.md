@@ -1095,6 +1095,11 @@ Experteneditor für diese Sitzung, ohne die gespeicherte Vorliebe zu überschrei
   Bearbeitung. Beim Beenden gilt weiterhin die bisherige Speicherabfrage.
   Ansichtswechsel allein startet keine WoW-Erkennung, Installation, Änderung
   von Spieldateien oder KI-Anfrage.
+- Mit Tab bzw. Umschalt+Tab zwischen Bedienelementen wechseln und eine
+  fokussierte Schaltfläche mit der Leertaste betätigen. Enter folgt dem
+  nativen Dialog- und Texteingabeverhalten; im Hauptfenster ist es kein
+  allgemeiner Ersatz für die Leertaste. Esc bricht Dialoge ab, F1 öffnet
+  die Hilfe.
 
 ### Meine AddOns (U01, unveröffentlicht)
 

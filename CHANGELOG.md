@@ -246,11 +246,20 @@ Versionsnummer; vollständige Release-Abnahme offen.
 Nachprüfung beider lokalen Profil-/Kontakt-Übernahmedialoge mit Zielpfad,
 explizitem RP-Namenswechsel und ergänzendem Kontaktimport. Kompaktes
 Hauptfenster bis etwa 592 × 500 Pixel und Tastaturgrundbedienung erprobt.
-Enter bzw. Eingabetaste am Ziffernblock aktiviert zusätzlich eine fokussierte,
+Experimentell aktiviert Enter bzw. die Eingabetaste am Ziffernblock eine fokussierte,
 sichtbare und freigegebene Schaltfläche im Anwender-Hauptfenster einmal
 beim Loslassen. Leertaste, Eingabefelder, Dialoge, Expertenansicht und
 bestehende Freigaben unverändert. GUI-Regression und Windows-Nachprüfung
-der Ergänzung vorgesehen; vollständige Skalierungs-/Sprachprüfung offen.
+der Ergänzung vorgesehen (Ergebnis und Rücknahme siehe A02k);
+vollständige Skalierungs-/Sprachprüfung offen.
+
+**Nachfolgende Entwicklung – A02k (unveröffentlicht):** Praktische
+Enter-Aktivierung im Anwender-Hauptfenster nicht durchgängig bestätigt;
+Leertaste funktioniert. Den experimentellen globalen Tastaturfilter aus
+PR #124 wieder entfernt: native Qt-Tastaturbedienung in beiden Ansichten,
+Zeilenumbrüche und Dialog-Standardaktionen unverändert. Anleitung und
+GUI-Regressionen darauf ausgerichtet. Abnahmebefunde und CI-Stand ergänzt;
+keine Änderung der Version oder der Startpräferenz.
 
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im

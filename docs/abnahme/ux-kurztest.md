@@ -85,7 +85,7 @@ Durchlauf sind die folgenden Fälle vorgesehen:
 | U07 | Sichern und übertragen → Alpha: vorhandene Sicherung wählen, Prüf-/Wiederherstellungsdialog öffnen, abbrechen; auf Beta wechseln. | Sicherung bei Alpha, keine bei Beta; keine automatische Wiederherstellung. |
 | U08 | Einstellungen und Hilfe → Handbuch, lokale Diagnose und KI-Einstellungen öffnen und abbrechen; Update-Status nur ansehen (der Button „Nach Updates suchen…“ löst eine ausdrückliche Anfrage aus). | Keine ungefragte Übermittlung oder Installation; keine privaten Schlüssel im Diagnosebericht. |
 | UI-01 | Anwender-/Expertenansicht mehrfach wechseln. | Navigation funktioniert, bestehende Ansicht bleibt erhalten. Entwurfsproben nur mit künstlicher Datei, nie produktiven AddOns. |
-| UI-02 | Fenster verkleinern, alle Seiten und wichtigen Dialoge öffnen; scrollen, Tab/Shift+Tab, Enter/Escape. | Schaltflächen, Einstellungen, Bestätigen/Abbrechen erreichbar; keine abgeschnittenen Inhalte ohne Scrollmöglichkeit. Simulator- und Wiederherstellungsaktionen liegen ggf. unterhalb des ersten Ausschnitts. |
+| UI-02 | Fenster verkleinern, alle Seiten und wichtigen Dialoge öffnen; scrollen, Tab/Shift+Tab, Leertaste auf fokussierter Schaltfläche, Enter in Texteditor/Dialog, Esc und F1. | Schaltflächen, Einstellungen, Bestätigen/Abbrechen erreichbar; keine abgeschnittenen Inhalte ohne Scrollmöglichkeit. Simulator- und Wiederherstellungsaktionen liegen ggf. unterhalb des ersten Ausschnitts. |
 | UI-03 | Test-B explizit auswählen; Konto-A/Realm-A wählen, AGREE/Ziel prüfen. | Gamma statt Alpha, keine stille Auswahl aus dem alten Client. |
 
 Der Kurztest deckt nicht alle Schreib-/Sicherheitsfälle ab. Weitere

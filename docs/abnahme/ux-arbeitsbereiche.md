@@ -190,7 +190,7 @@ Für einen schnellen Einstieg siehe [Windows-Kurztest](ux-kurztest.md).
 | U07 | Testpaketbestand auswählen und exportieren, Import prüfen/abbrechen; Sammlung mit fehlenden Pools testen, vorhandene Sicherung explizit auswählen und in Testkopie wiederherstellen | Kein automatischer Import; keine neuen SavedVariables; Vorschau, Konfliktprüfung, neue Sicherung; nur lokalisierte persönliche Pools bei Wiederherstellung |
 | U08 | KI-Einstellungen/Handbuch/Diagnose/Feedback/Unterstützung/Update-Dialog öffnen und jeweils abbrechen oder rein lokal prüfen; bei Bedarf ausdrücklich Metadaten abfragen | Übersicht startet keine Anfrage, Feedback nur Entwurf, Browserlinks erst auf Klick; Zugangsdaten fehlen in Diagnose/Feedback; bestehende Update-Sicherheit bleibt |
 | UI-01 | Anwender-/Expertenansicht mehrfach wechseln, Quellenentwurf öffnen, ändern, nicht speichern, zurückkehren; Programm ohne Entwurf neu starten | Editorinstanz/Entwurf erhalten, Quellaktionen in Anwenderansicht gesperrt, ausdrückliche Ansicht lokal gemerkt |
-| UI-02 | Alle Seiten auf 1920 × 1080 und kompakterem Bildschirm prüfen; Windows-Skalierung 100 %, 125 %, 150 %, ggf. 200 %; Tab/Shift+Tab, Enter, Escape, F1 | Aktionen erreichbar, kein unfreiwilliges Abschneiden oder blockierter Dialog; sinnvolle Fokusfolge, übersichtliche Statusmeldungen und Darstellung |
+| UI-02 | Alle Seiten auf 1920 × 1080 und kompakterem Bildschirm prüfen; Windows-Skalierung 100 %, 125 %, 150 %, ggf. 200 %; Tab/Shift+Tab, Leertaste auf fokussierter Schaltfläche, Enter in Texteditor/Dialog, Escape, F1 | Aktionen erreichbar, kein unfreiwilliges Abschneiden oder blockierter Dialog; sinnvolle Fokusfolge, übersichtliche Statusmeldungen und Darstellung |
 | UI-03 | Testcharakter entfernen/umbenennen, Installation wechseln, erneut laden; danach andere gleichnamige Figur ausdrücklich wählen | Keine automatische Ersatzwahl; alte Vorschau/Backup-Auswahl wird nicht auf neues Ziel übertragen |
 
 ### Rückmeldung aus der praktischen Abnahme (01.01.2027)
@@ -393,10 +393,13 @@ Sprachprüfung. Echte KI-/WoW-/Update-/Installer-Prüfungen separat freigeben.
 ### A02j – lokale Paketkomponenten, kompaktes Fenster und Tastatur (02.01.2027)
 
 Ergänzende manuelle Prüfungen mit RPTextStudio 2.6.2 · Quellcode und dem
-künstlichen Testbestand. Der vorige Dokumentations-PR #123 wurde als
-gemergt gemeldet; der genaue lokale Checkout, Arbeitsbaum und OS-/DPI-Stand
-für diese Runde sind noch nicht separat bestätigt. Die folgenden Befunde
-beziehen sich auf die gezeigten bzw. bestätigten einzelnen Bedienwege.
+künstlichen Testbestand. Nachgereichte Bestätigung (PR #124, 02.01.2027):
+lokaler Checkout `715f223b114420f5ddc1d25213cd8fa34e5c3547` (Merge PR #123),
+`git pull --ff-only` aktuell, `git status --short` ohne Ausgabe.
+1920 × 1080 bei 100 % Windows-Anzeigeskalierung ausdrücklich bestätigt;
+die OS-Buildnummer wurde in dieser Runde nicht erneut separat abgefragt.
+Die folgenden Befunde beziehen sich auf die gezeigten bzw. bestätigten
+einzelnen Bedienwege.
 
 | Fall | Praktischer Befund |
 | --- | --- |
@@ -405,7 +408,8 @@ beziehen sich auf die gezeigten bzw. bestätigten einzelnen Bedienwege.
 | UI-02c, Fenstergröße | Meine Charaktere bei ca. 1502 × 901 Pixeln; Meine RP-Texte bei ca. 1339 × 823 und 592 × 500 Pixeln (Bildabmessungen einschließlich Rahmen). Bei kleinstem Fenster Navigation und Inhalt scrollbar, Hinweise umgebrochen, keine sichtbaren Überlagerungen; unteres Vorschaufeld und Bestandszählung durch Scrollen erreichbar. Kein vollständiger Durchlauf aller Seiten/Dialoge bei 1024 × 768 oder abweichender Windows-Skalierung, keine neue Bildschirmauflösung erzwungen. |
 | UI-02i, Tastatur | Tester bestätigt Tab, Shift+Tab, Leertaste auf fokussierter Schaltfläche, Esc und F1. Enter auf Schaltflächen im Hauptfenster zunächst ohne Aktion (Leertaste funktioniert). Enter in Dialogen wurde nicht separat bestätigt. |
 
-Komfortkorrektur UI-02i: Enter (einschließlich Ziffernblock) für
+Experimentelle Komfortkorrektur UI-02i (PR #124, in A02k zurückgenommen):
+Enter (einschließlich Ziffernblock) für
 fokussierte sichtbare und aktivierte QPushButtons im Anwender-Hauptfenster,
 einschließlich eingebetteter Arbeitsbereiche. Auslösen beim Loslassen nach
 passendem Tastendruck, ohne Wiederholungen oder Aktivierung nach Fokusverlust.
@@ -420,6 +424,31 @@ Restabnahme: weitere kleinere Fenster/Arbeitsbereiche, Windows-DPI-Stufen,
 vollständige Sprach-/Dialog- und Fokusfolgeprüfung, weitere Ziel-/
 Schreibvarianten (tatsächliches Entfernen und zuvor ausgewählte Sicherung),
 sowie gesondert freizugebende Zusatzprüfungen.
+
+### A02k – native Tastaturbedienung statt zusätzlichem Enter-Filter (02.01.2027)
+
+PR #124 gemergt; 6/6 PR- und 6/6 Main-Workflows erfolgreich, einschließlich
+Windows-GUI-Regression. Lokale Aktualisierung auf
+`2bd963d99cc7f1bce53c062a95447db507013439` mit sauberem Arbeitsbaum und
+Programmstart vom Tester bestätigt. Praktische Rückmeldung:
+„Enter Funktioniert nicht immer Space allerdings schon“. Keine separate
+Bestätigung aller vier angeforderten Nachtestschritte, insbesondere für
+Ziffernblock, Wiederholung, Textzeilenumbruch bzw. einzelne Dialoge.
+Die genaue Ursache der uneinheitlichen Enter-Nutzung bleibt ungeklärt.
+
+Entscheidung: Die zusätzliche Hauptfenster-Enter-Aktivierung ist keine
+Freigabeanforderung. Den anwendungsweiten Ereignisfilter einschließlich
+Tastenzustand zurücknehmen; `main.py` entspricht wieder dem Stand nach
+PR #123. Qt-Standardbedienung mit Tab/Shift+Tab und Leertaste für
+fokussierte Schaltflächen, nativen Enter-Aktionen im Dialog/Texteditor,
+Esc und F1 dokumentieren. Beibehaltene GUI-Regressionen für Leertaste,
+mehrzeilige Texteingabe, Dialogbestätigung und Expertenansicht.
+Kein zusätzlicher globaler Tastaturfilter, keine Änderung der
+Speicher-/Backup-/Prozesssicherungen oder Standardansicht.
+
+Nachtest des Rücknahmestands und eine kurze DPI-/Sprachdialog-Stichprobe
+bleiben offen; echte KI-/WoW-/Update-/Installer-Prüfungen gesondert
+freigeben. Kein Release in diesem Schritt.
 
 ### B2. Zusatzprüfungen (nur bei gezielter Freigabe und passenden Testdaten)
 
@@ -439,11 +468,11 @@ sowie gesondert freizugebende Zusatzprüfungen.
 
 | Feld | Ergebnis |
 | --- | --- |
-| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, damals nicht erneut separat bestätigte Umgebungsparameter; A02i: `d4cbcc822e891d02b3302955e2bbffb6de52375a`, OS-/Anzeigeparameter wie A02g ausdrücklich bestätigt; 01.–02.01.2027 |
-| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich; A02i (Basis PR #122): 6/6 PR- und 6/6 Main-Workflows erfolgreich |
+| Test-Commit / Build / Datum | A02b: `f73bdd01682fae120a163ddf3694930e73d8f617`; A02f: `c4d02b0fda1996ba26d5a6ab51c79985e7f47002`, RPTextStudio 2.6.2 · Quellcode, Windows 10 Pro 22H2 (Build 19045.7943), 1920 × 1080, 100 %; A02g: `90593817f9d4a6c95f1af13a319e2920d35a3556`, identische OS-/Anzeigeparameter; A02h: `5deadb9c721343fbca7f7a2ad672e7b55fcb2fed`, damals nicht erneut separat bestätigte Umgebungsparameter; A02i: `d4cbcc822e891d02b3302955e2bbffb6de52375a`, OS-/Anzeigeparameter wie A02g ausdrücklich bestätigt; A02j: `715f223b114420f5ddc1d25213cd8fa34e5c3547`, 1920 × 1080 bei 100 %, A02k: `2bd963d99cc7f1bce53c062a95447db507013439`, Umgebung nicht erneut separat bestätigt; 01.–02.01.2027 |
+| Technische CI des Abnahme-Commits | A02b: 6/6 Workflows erfolgreich, Windows-GUI-Abnahmetest bestanden; A02h (Basis PR #121): 6/6 Main-Workflows erfolgreich; A02i (Basis PR #122): 6/6 PR- und 6/6 Main-Workflows erfolgreich; A02k (Basis PR #124): 6/6 PR- und 6/6 Main-Workflows erfolgreich |
 | Bildstrecke 18 PNGs und Manifest | A02b: 18/18 vollständig, richtige Größe und lesbare Schrift; 42/42 protokollierte Aktionswege erreichbar |
-| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, gezielte kompakte Fenster praktisch gesichtet, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog sowie in beiden lokalen Prüfdialogen bestätigt; UI-02h: frühere Qt-Warnung im Nachtest nicht mehr aufgetreten, Titelzustand per CI geprüft; UI-02i: Tastaturgrundbedienung bestätigt, Enter-Ergänzung nachzuprüfen |
-| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt; A02i: Prioritäts-/Sprachtransfer, sprachselektiver Ersatz, Altbestandsschutz, Löschen/Rücksicherung und Zieltrennung nach Charakterumbenennung bei bestätigter Umgebung; A02j: explizite RP-Namensübernahme, ergänzender Kontaktimport, lokale Zielpfade, kompakte Fenster und Tastaturgrundbedienung; siehe Einzelbefunde und verbleibende Restabnahme, keine vollständige Abnahme |
+| Visuelle Abnahme / Abweichungen | UI-02a/UI-02b bestätigt; UI-02c technisch bestätigt, gezielte kompakte Fenster praktisch gesichtet, vertikale Scrollwege bleiben; UI-02d korrigiert, vollständige Sprachprüfung offen; UI-02e (Leerlauf) und UI-02f praktisch bestätigt, Singular/Plural per CI; UI-02g: Installationspfad im Paketdialog sowie in beiden lokalen Prüfdialogen bestätigt; UI-02h: frühere Qt-Warnung im Nachtest nicht mehr aufgetreten, Titelzustand per CI geprüft; UI-02i: Tastaturgrundbedienung bestätigt, zusätzliche Enter-Aktivierung nicht durchgängig bestätigt; Rücknahme des Filters, native Bedienung als Soll |
+| Praktische Windows-Abnahme | lokaler Kurztest U01–U08 und gezielte Nachprüfung nach PR #118 (beide Testinstallationen, Schreiben, Wiederherstellen, Sammlungsexport/-import, Konflikt-Ablehnung); A02g: praktische Prozesssperren- und Paketfälle; A02h: Entwurfserhalt und Ansichtsvorliebe bestätigt; A02i: Prioritäts-/Sprachtransfer, sprachselektiver Ersatz, Altbestandsschutz, Löschen/Rücksicherung und Zieltrennung nach Charakterumbenennung bei bestätigter Umgebung; A02j: explizite RP-Namensübernahme, ergänzender Kontaktimport, lokale Zielpfade, kompakte Fenster und Tastaturgrundbedienung; A02k: Leertaste erneut bestätigt, Enter-Komforterweiterung nicht durchgängig und zurückgenommen; siehe Einzelbefunde und verbleibende Restabnahme, keine vollständige Abnahme |
 | Echte WoW-/KI-/Upgrade-Prüfungen | offen bzw. separat zu entscheiden |
 | Freigabeentscheidung | noch nicht erteilt |
 
