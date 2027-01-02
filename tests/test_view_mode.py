@@ -191,6 +191,9 @@ class ViewModeGuiTests(unittest.TestCase):
         button = studio.user_navigation.personal
         self.show_focus(studio, button)
         spy = QSignalSpy(button.clicked)
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            QTest.keyClick(button, key)
+        self.assertEqual(spy.count(), 0)
         QTest.keyClick(button, Qt.Key.Key_Space)
         self.assertEqual(spy.count(), 1)
         self.assertEqual(studio.personal_workspace.section, "texts")
