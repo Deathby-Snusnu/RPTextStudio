@@ -313,6 +313,7 @@ class UserWorkspaceAcceptance(unittest.TestCase):
 
     def test_u01_to_u08_shared_target_and_expert_draft(self):
         studio = self.studio()
+        studio.set_view_mode(EXPERT, persist=False)
         editor = studio.editor
         draft_file = self.root / "fictitious-draft.lua"
         draft_file.write_text("Original", encoding="utf-8")

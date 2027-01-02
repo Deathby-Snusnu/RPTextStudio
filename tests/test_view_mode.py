@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from view_mode import EXPERT, KEY, USER, read_mode, valid_mode, write_mode
 
@@ -23,10 +23,20 @@ class Settings:
 
 
 class ViewPreferenceTests(unittest.TestCase):
-    def test_missing_and_invalid_preferences_keep_existing_editor(self):
+    def test_missing_preference_opens_user_view_without_writing(self):
+        for data in ({}, {"updates/check_on_start": False}):
+            with self.subTest(data=data):
+                settings = Settings()
+                settings.data.update(data)
+                self.assertEqual(read_mode(settings), USER)
+                self.assertEqual(settings.data, data)
+                self.assertEqual(settings.synced, 0)
+
+    def test_invalid_stored_preferences_keep_existing_editor(self):
         for value in (None, "unsupported", "", 42, [USER], True):
             with self.subTest(value=value):
-                settings = Settings(value)
+                settings = Settings()
+                settings.data[KEY] = value
                 original = dict(settings.data)
                 self.assertEqual(read_mode(settings), EXPERT)
                 self.assertEqual(settings.data, original)
@@ -84,21 +94,68 @@ class ViewModeGuiTests(unittest.TestCase):
 
     def test_default_and_saved_mode_on_reopen(self):
         studio = self.create()
-        self.assertEqual(studio.view_mode, EXPERT)
-        self.assertIs(studio.workspaces.currentWidget(), studio.expert_workspace)
-        self.assertFalse(self.settings.contains(KEY))
-        studio.mode_combo.setCurrentIndex(studio.mode_combo.findData(USER))
         self.assertEqual(studio.view_mode, USER)
         self.assertIs(studio.workspace_stack.currentWidget(), studio.user_home)
         self.assertTrue(studio.mode_actions[USER].isChecked())
-        self.assertEqual(read_mode(self.settings), USER)
+        self.assertIsNone(studio.personal_workspace.panel)
+        self.assertIsNone(studio.user_addons_panel)
+        self.assertTrue(all(not action.isEnabled() for action in studio.source_actions))
+        self.assertFalse(self.settings.contains(KEY))
+        studio.mode_combo.setCurrentIndex(studio.mode_combo.findData(EXPERT))
+        self.assertEqual(studio.view_mode, EXPERT)
+        self.assertIs(studio.workspaces.currentWidget(), studio.expert_workspace)
+        self.assertEqual(read_mode(self.settings), EXPERT)
         reopened = self.create(QSettings(str(self.path), QSettings.IniFormat))
-        self.assertEqual(reopened.view_mode, USER)
-        self.assertIs(reopened.workspace_stack.currentWidget(), reopened.user_home)
-        self.assertTrue(all(not action.isEnabled() for action in reopened.source_actions))
+        self.assertEqual(reopened.view_mode, EXPERT)
+        self.assertIs(reopened.workspaces.currentWidget(), reopened.expert_workspace)
+        self.assertTrue(all(action.isEnabled() for action in reopened.source_actions))
+        reopened.mode_actions[USER].trigger()
+        user_again = self.create(QSettings(str(self.path), QSettings.IniFormat))
+        self.assertEqual(user_again.view_mode, USER)
+        self.assertIs(user_again.workspace_stack.currentWidget(), user_again.user_home)
+        self.assertTrue(all(not action.isEnabled() for action in user_again.source_actions))
+
+    def test_invalid_stored_mode_is_not_overwritten_on_start(self):
+        self.settings.setValue(KEY, "unsupported")
+        self.settings.sync()
+        studio = self.create()
+        self.assertEqual(studio.view_mode, EXPERT)
+        self.assertEqual(self.settings.value(KEY), "unsupported")
+
+    def test_project_argument_temporarily_opens_expert_view(self):
+        import main
+        from contextlib import nullcontext
+
+        # A fresh profile and an existing explicit preference both keep their
+        # setting untouched, even when starting with a project directory.
+        for explicit in (False, True):
+            with self.subTest(explicit=explicit):
+                settings = QSettings(str(Path(self.temp.name) / f"cli-{explicit}.ini"),
+                                     QSettings.IniFormat)
+                if explicit:
+                    write_mode(settings, USER)
+                studio = self.create(settings)
+                self.assertEqual(studio.view_mode, USER)
+                app = Mock()
+                app.exec.return_value = 0
+
+                def verify_load(path):
+                    self.assertEqual(path, Path(self.temp.name))
+                    self.assertEqual(studio.view_mode, EXPERT)
+                    self.assertIs(studio.workspaces.currentWidget(), studio.expert_workspace)
+                    self.assertTrue(all(action.isEnabled() for action in studio.source_actions))
+
+                with patch.object(main, "Studio", return_value=studio), \
+                        patch.object(main, "running_app_mutex", return_value=nullcontext()), \
+                        patch.object(studio, "load", side_effect=verify_load) as load:
+                    self.assertEqual(main.run_studio(app, ["rptextstudio", self.temp.name]), 0)
+                    load.assert_called_once_with(Path(self.temp.name))
+                self.assertEqual(read_mode(settings), USER)
+                self.assertEqual(settings.contains(KEY), explicit)
 
     def test_switching_preserves_same_widgets_drafts_and_tab(self):
         studio = self.create()
+        studio.set_view_mode(EXPERT, persist=False)
         editor, workspace = studio.editor, studio.personal_workspace
         path = Path(self.temp.name) / "example.lua"
         path.write_text("original", encoding="utf-8")
@@ -162,6 +219,7 @@ class ViewModeGuiTests(unittest.TestCase):
 
     def test_user_buttons_reuse_existing_handlers_only_on_click(self):
         studio = self.create()
+        studio.set_view_mode(EXPERT, persist=False)
         with patch.object(studio, "open_user_addon_manager") as addons, \
              patch.object(studio, "open_ai_settings") as ai, \
              patch.object(studio.personal_workspace, "choose_installation") as choose:
@@ -246,6 +304,7 @@ class ViewModeGuiTests(unittest.TestCase):
 
     def test_expert_personal_tab_restored_and_temporary_override_not_persisted(self):
         studio = self.create()
+        studio.set_view_mode(EXPERT, persist=False)
         studio.open_personal_texts()
         studio.set_view_mode(USER)
         studio.set_view_mode(EXPERT, persist=False)

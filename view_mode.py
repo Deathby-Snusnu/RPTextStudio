@@ -11,8 +11,8 @@ def valid_mode(value):
 
 
 def read_mode(settings):
-    """Existing installations keep their editor unless a view was chosen."""
-    value = settings.value(KEY, EXPERT)
+    """Missing preference starts in user view; malformed stored values retain the old fallback."""
+    value = settings.value(KEY, USER)
     return value if valid_mode(value) else EXPERT
 
 

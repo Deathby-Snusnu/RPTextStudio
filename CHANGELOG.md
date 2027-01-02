@@ -261,6 +261,17 @@ Zeilenumbrüche und Dialog-Standardaktionen unverändert. Anleitung und
 GUI-Regressionen darauf ausgerichtet. Abnahmebefunde und CI-Stand ergänzt;
 keine Änderung der Version oder der Startpräferenz.
 
+**Nachfolgende Entwicklung – A03a (unveröffentlicht):** Die Anwenderansicht
+ist der Standard, wenn noch keine Ansicht im lokalen Benutzerprofil
+gespeichert ist (auch für ältere unkonfigurierte Profile). Gültige bestehende
+Ansichtseinstellungen bleiben unverändert; ungültige gespeicherte Werte
+verwenden weiterhin den Experten-Fallback. Der Start schreibt keine
+Ansichtsvorliebe; Projektordner als Startargument öffnet weiterhin temporär
+den Experteneditor. Beide Ansichten bleiben vollständig erreichbar.
+Regressionen für Erststart, gespeicherte Werte und temporären Projektstart,
+Dokumentation und positive A02k-Stichprobe ergänzt. Windows-CI und
+Erststart-/Upgrade-Nachtest offen. Kein Release und keine Versionsänderung.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben
