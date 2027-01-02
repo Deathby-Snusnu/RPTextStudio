@@ -242,6 +242,16 @@ bestätigt. Test-Commit, Umgebung, Einzelbefunde und Restprüfungen
 dokumentiert. Keine Änderung der Anwendung, Startpräferenz oder
 Versionsnummer; vollständige Release-Abnahme offen.
 
+**Nachfolgende Entwicklung – A02j (unveröffentlicht):** Praktische
+Nachprüfung beider lokalen Profil-/Kontakt-Übernahmedialoge mit Zielpfad,
+explizitem RP-Namenswechsel und ergänzendem Kontaktimport. Kompaktes
+Hauptfenster bis etwa 592 × 500 Pixel und Tastaturgrundbedienung erprobt.
+Enter bzw. Eingabetaste am Ziffernblock aktiviert zusätzlich eine fokussierte,
+sichtbare und freigegebene Schaltfläche im Anwender-Hauptfenster einmal
+beim Loslassen. Leertaste, Eingabefelder, Dialoge, Expertenansicht und
+bestehende Freigaben unverändert. GUI-Regression und Windows-Nachprüfung
+der Ergänzung vorgesehen; vollständige Skalierungs-/Sprachprüfung offen.
+
 **Nachfolgende Entwicklung – C01a (unveröffentlicht):** Ein eigener Reiter
 „Persönliche RP-Texte“ bietet die bestehende Charakterverwaltung direkt im
 Hauptfenster. WoW-Installation explizit auswählen; Quelltextänderungen bleiben
